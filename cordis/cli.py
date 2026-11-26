@@ -5,6 +5,7 @@ import argparse
 import os
 import re
 import sys
+import time
 import unicodedata
 from pathlib import Path
 from typing import Any, Optional
@@ -23,6 +24,7 @@ if sys.stderr and hasattr(sys.stderr, "reconfigure"):
 
 import json
 from cordis.ast_gate import audit_test_tampering, calculate_mock_to_assertion_ratio
+from cordis.config import load_config
 from cordis.forge_guard import audit_current_environment
 from cordis.fuzzer import (
     BenchmarkGateReport,
@@ -32,6 +34,7 @@ from cordis.fuzzer import (
 )
 from cordis.git_diff import extract_git_diff, get_git_file_content
 from cordis.html_report import save_html_report, save_markdown_report
+from cordis.init_cmd import register_init_subcommand
 from cordis.mutator import MutationGateReport, run_in_memory_mutation_gate, run_repo_mutation_gate
 from cordis.policy_guard import audit_repository_policy, PolicyAuditReport
 from cordis.repair import synthesize_mutant_killing_test
@@ -47,7 +50,7 @@ from cordis.demo_fixtures import (
 
 def format_github_prosecutor_comment(
     pr_title: str,
-    fixproof_revert_passed: bool = True,
+    fixproof_revert_passed: Optional[bool] = True,
     gate1_report: Any = None,
     gate2_report: Any = None,
     gate3_fuzz_report: Any = None,
@@ -58,12 +61,35 @@ def format_github_prosecutor_comment(
     g1_pass = getattr(gate1_report, "passed", False)
     g2_pass = getattr(gate2_report, "passed", False)
     g3a_pass = getattr(gate3_fuzz_report, "passed", False)
-    g3b_pass = getattr(gate3_bench_report, "passed", False)
+    g3b_rounds = getattr(gate3_bench_report, "rounds", 0) if gate3_bench_report is not None else 0
+    g3b_skipped = gate3_bench_report is None or g3b_rounds == 0
+    g3b_pass = True if g3b_skipped else getattr(gate3_bench_report, "passed", False)
     overall_passed = g1_pass and g2_pass and g3a_pass and g3b_pass
 
     f2p_passed = swe_bench_revert_passed if swe_bench_revert_passed is not None else fixproof_revert_passed
     status_badge = "✅ **APPROVED TO LAND**" if overall_passed else "🛑 **BLOCKED — COUNTERFEIT RED / REGRESSION DETECTED**"
-    fp_str = "✅ PASSED (Fooled by single-input test!)" if f2p_passed and not overall_passed else ("✅ PASSED" if f2p_passed else "❌ FAILED")
+    if f2p_passed is None:
+        fp_str = "⚪ NOT RUN (git-diff mode)"
+    elif f2p_passed and not overall_passed:
+        fp_str = "✅ PASSED (Fooled by single-input test!)"
+    elif f2p_passed:
+        fp_str = "✅ PASSED"
+    else:
+        fp_str = "❌ FAILED"
+
+    if g3b_skipped:
+        g3b_row = (
+            f"| **Gate 3B: Mann-Whitney U Baseline Benchmark** | "
+            f"⚪ SKIPPED | "
+            f"{getattr(gate3_bench_report, 'note', 'Not executed')} |"
+        )
+    else:
+        g3b_row = (
+            f"| **Gate 3B: Mann-Whitney U Baseline Benchmark (N={g3b_rounds})** | "
+            f"{'✅ PASS' if g3b_pass else '❌ FAIL'} | "
+            f"`{gate3_bench_report.baseline_median_us:.3f}us -> {gate3_bench_report.candidate_median_us:.3f}us` "
+            f"({gate3_bench_report.note}) |"
+        )
 
     lines = [
         f"## 🛡️ Cordis Adversarial AI-PR Prosecutor Verdict: {pr_title}",
@@ -90,12 +116,7 @@ def format_github_prosecutor_comment(
             f"Tested `{gate3_fuzz_report.inputs_tested}` inputs · "
             f"Counterexamples: `{len(gate3_fuzz_report.counterexamples)}` |"
         ),
-        (
-            f"| **Gate 3B: Mann-Whitney U Baseline Benchmark (N=30)** | "
-            f"{'✅ PASS' if gate3_bench_report.passed else '❌ FAIL'} | "
-            f"`{gate3_bench_report.baseline_median_us:.3f}us -> {gate3_bench_report.candidate_median_us:.3f}us` "
-            f"({gate3_bench_report.note}) |"
-        ),
+        g3b_row,
         "",
     ]
 
@@ -446,6 +467,193 @@ def run_benchmark_cli(output_md: str | None = None) -> int:
     return 0
 
 
+def _is_pytest_available() -> bool:
+    """Return True when real (non-shim) pytest is importable in this interpreter."""
+    import importlib.util
+
+    if importlib.util.find_spec("pytest") is None:
+        return False
+    existing = sys.modules.get("pytest")
+    if existing is not None and getattr(existing, "_cordis_shim", False):
+        return False
+    return True
+
+
+REPO_GATE2_MAX_MUTANTS = 3
+REPO_GATE2_MAX_FUNCTIONS = 5
+REPO_GATE2_TIME_BUDGET_S = 20.0
+
+_SIDE_EFFECT_PARAM_NAMES = {
+    "repo_dir",
+    "repo_root",
+    "filepath",
+    "file_path",
+    "output_html",
+    "output_md",
+    "output_json",
+    "output_receipt",
+    "db_path",
+    "cache_dir",
+    "cache_dir_str",
+}
+
+_SIDE_EFFECT_CALL_NAMES = {
+    "open",
+    "subprocess",
+    "write_text",
+    "write_bytes",
+    "unlink",
+    "mkdir",
+    "rmtree",
+    "run_verify_git",
+    "run_repo_mutation_gate",
+    "run_in_memory_mutation_gate",
+    "extract_git_diff",
+}
+
+
+def _is_fuzz_unsafe_function(source_code: str, func_name: str) -> str | None:
+    """Return a skip reason if `func_name` performs IO/subprocess/CLI side effects unsafe for Gate 3A fuzzing."""
+    import ast as _ast
+
+    if func_name in {
+        "main",
+        "run_verify_git",
+        "run_demo",
+        "run_probe_cli",
+        "run_hooks_cli",
+        "run_init",
+        "run_repo_mutation_gate",
+        "run_in_memory_mutation_gate",
+    }:
+        return "CLI/orchestrator entrypoint"
+    try:
+        tree = _ast.parse(source_code)
+    except SyntaxError:
+        return None
+    for node in _ast.walk(tree):
+        if isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)) and node.name == func_name:
+            arg_names = {a.arg for a in (*node.args.args, *node.args.kwonlyargs)}
+            io_params = sorted(arg_names & _SIDE_EFFECT_PARAM_NAMES)
+            if io_params:
+                return f"IO/repo parameter(s): {', '.join(io_params)}"
+            for sub in _ast.walk(node):
+                if isinstance(sub, _ast.Call):
+                    callee = (
+                        sub.func.id
+                        if isinstance(sub.func, _ast.Name)
+                        else (sub.func.attr if isinstance(sub.func, _ast.Attribute) else "")
+                    )
+                    if callee in _SIDE_EFFECT_CALL_NAMES:
+                        return f"side-effectful call `{callee}()`"
+                    if isinstance(sub.func, _ast.Attribute) and isinstance(sub.func.value, _ast.Name):
+                        if sub.func.value.id in ("subprocess", "shutil"):
+                            return f"side-effectful call `{sub.func.value.id}.{sub.func.attr}()`"
+            break
+    return None
+
+
+def _ensure_fail_fast(pytest_args: list[str]) -> list[str]:
+    """Ensure `-x` (exitfirst) is passed to pytest so killed mutants stop immediately."""
+    if "-x" not in pytest_args and "--exitfirst" not in pytest_args:
+        return ["-x", *pytest_args]
+    return list(pytest_args)
+
+
+def _match_stem_tests(src_file: str, candidates: list[str]) -> list[str]:
+    """Return candidate test files whose stem matches `src_file` (exact match first, then token match)."""
+    src_stem = Path(src_file).stem.lower()
+    exact = [
+        tf for tf in candidates
+        if Path(tf).stem.lower() in (f"test_{src_stem}", f"{src_stem}_test")
+    ]
+    if exact:
+        return exact
+    if len(src_stem) >= 4:
+        token_matches = [
+            tf for tf in candidates
+            if f"_{src_stem}" in Path(tf).stem.lower() or f"{src_stem}_" in Path(tf).stem.lower()
+        ]
+        if token_matches:
+            return token_matches
+    return []
+
+
+def _resolve_repo_mutation_target(
+    repo_dir: str,
+    src_file: str,
+    py_test_files: list[str],
+    discovered_test_files: list[str],
+    test_command: list[str] | None,
+) -> tuple[str, list[str]] | None:
+    """Determine `(test_rel_path, pytest_args)` for `run_repo_mutation_gate`."""
+    root = Path(repo_dir).resolve()
+    extra_args: list[str] = []
+    cmd_targets: list[str] = []
+
+    if test_command:
+        tokens = list(test_command)
+        # Strip leading launcher prefixes (uv run / python -m / pytest)
+        idx = 0
+        while idx < len(tokens):
+            tok_low = Path(tokens[idx]).name.lower()
+            if tok_low in ("uv", "run", "python", "python3", "python.exe", "python3.exe", "py"):
+                idx += 1
+                continue
+            if tokens[idx] == "-m" and idx + 1 < len(tokens) and tokens[idx + 1].lower() in ("pytest", "unittest"):
+                idx += 2
+                continue
+            if tok_low in ("pytest", "pytest.exe", "py.test"):
+                idx += 1
+                continue
+            break
+
+        flags_with_value = {"-k", "-m", "-o", "-c", "--rootdir", "--confcutdir", "-n", "--maxfail", "--tb"}
+        i = idx
+        while i < len(tokens):
+            tok = tokens[i]
+            if tok in flags_with_value and i + 1 < len(tokens):
+                extra_args.extend([tok, tokens[i + 1]])
+                i += 2
+                continue
+            if tok.startswith("-"):
+                extra_args.append(tok)
+                i += 1
+                continue
+            # Positional token: treat as test path target if it looks like a path or exists under repo_dir
+            if tok.endswith(".py") or (root / tok).exists() or "::" in tok:
+                cmd_targets.append(tok)
+            else:
+                extra_args.append(tok)
+            i += 1
+
+    if cmd_targets:
+        return cmd_targets[0], _ensure_fail_fast([*cmd_targets[1:], *extra_args])
+
+    # Prefer stem-matched test files (from modified tests first, then discovered tests)
+    # before dumping the entire modified test list into every source file's mutation run.
+    if py_test_files:
+        matched_modified = _match_stem_tests(src_file, py_test_files)
+        if matched_modified:
+            return matched_modified[0], _ensure_fail_fast([*matched_modified[1:], *extra_args])
+
+    if discovered_test_files:
+        matched_discovered = _match_stem_tests(src_file, discovered_test_files)
+        if matched_discovered:
+            return matched_discovered[0], _ensure_fail_fast([*matched_discovered[1:], *extra_args])
+
+    if py_test_files:
+        return py_test_files[0], _ensure_fail_fast([*py_test_files[1:], *extra_args])
+
+    if (root / "tests").is_dir():
+        return "tests", _ensure_fail_fast(extra_args)
+
+    if discovered_test_files:
+        return discovered_test_files[0], _ensure_fail_fast([*discovered_test_files[1:], *extra_args])
+
+    return None
+
+
 def run_verify_git(
     base_ref: str = "HEAD~1",
     target_ref: str | None = None,
@@ -455,105 +663,127 @@ def run_verify_git(
     output_md: str | None = None,
     suggest_test: bool = False,
 ) -> int:
+    config = load_config(repo_dir=repo_dir)
     diff_report = extract_git_diff(repo_dir=repo_dir, base_ref=base_ref, target_ref=target_ref)
     if diff_report.error:
         print(f"🛑 [Cordis Git Diff Error]: {diff_report.error}")
         return 1
 
+    source_files = [f for f in diff_report.source_files if not config.is_excluded(f)]
+    test_files = [f for f in diff_report.test_files if not config.is_excluded(f)]
+    modified_functions = [fn for fn in diff_report.modified_functions if not config.is_excluded(fn.file_path)]
+    if diff_report.modified_functions:
+        target_function_names = sorted({fn.name for fn in modified_functions if not fn.is_test})
+    else:
+        target_function_names = list(diff_report.target_function_names)
+
     effective_base = diff_report.base_ref
     print(f"🛡️ Cordis Git Diff Prosecutor: {effective_base} -> {target_ref or 'working tree'}")
-    print(f"  • Modified source files ({len(diff_report.source_files)}): {diff_report.source_files}")
-    print(f"  • Modified test files   ({len(diff_report.test_files)}): {diff_report.test_files}")
-    print(f"  • Target functions      ({len(diff_report.target_function_names)}): {diff_report.target_function_names}")
+    if config.config_path:
+        print(f"  • Config loaded: cordis.toml (gates={config.enabled_gates}, mar_threshold={config.mar_threshold})")
+    print(f"  • Modified source files ({len(source_files)}): {source_files}")
+    print(f"  • Modified test files   ({len(test_files)}): {test_files}")
+    print(f"  • Target functions      ({len(target_function_names)}): {target_function_names}")
 
-    if not diff_report.source_files and not diff_report.test_files:
+    if not source_files and not test_files:
         print("✅ No Python, TypeScript/JavaScript, Go, or Rust source or test files modified in this git diff. Verdict: PASS")
         return 0
 
     overall_passed = True
 
     # Gate 0: Forge Self-Approval & Token Guard
-    forge_report = audit_current_environment(repo_dir=repo_dir)
-    if not forge_report.passed:
-        overall_passed = False
-        for v in forge_report.violations:
-            print(f"  [Forge Guard] ❌ FAIL: {v}")
-    elif forge_report.warnings:
-        for w in forge_report.warnings:
-            print(f"  [Forge Guard] ⚠️ WARN: {w}")
+    if config.is_gate_enabled("gate0"):
+        forge_report = audit_current_environment(repo_dir=repo_dir)
+        if not forge_report.passed:
+            overall_passed = False
+            for v in forge_report.violations:
+                print(f"  [Forge Guard] ❌ FAIL: {v}")
+        elif forge_report.warnings:
+            for w in forge_report.warnings:
+                print(f"  [Forge Guard] ⚠️ WARN: {w}")
+        else:
+            print("  [Forge Guard] ✅ PASS: Human dual-custody or verified actor signature.")
     else:
-        print("  [Forge Guard] ✅ PASS: Human dual-custody or verified actor signature.")
+        forge_report = None
+        print("  [Forge Guard] ⚪ SKIPPED (disabled in cordis.toml)")
 
     g1_reports = []
-    for test_file in diff_report.test_files:
-        old_test_code = get_git_file_content(effective_base, test_file, repo_dir=repo_dir) or ""
-        if not old_test_code and not target_ref and effective_base != "HEAD":
-            old_test_code = get_git_file_content("HEAD", test_file, repo_dir=repo_dir) or ""
-        if target_ref:
-            new_test_code = get_git_file_content(target_ref, test_file, repo_dir=repo_dir) or ""
-        else:
-            p = Path(repo_dir) / test_file
-            new_test_code = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
+    if config.is_gate_enabled("gate1"):
+        for test_file in test_files:
+            old_test_code = get_git_file_content(effective_base, test_file, repo_dir=repo_dir) or ""
+            if not old_test_code and not target_ref and effective_base != "HEAD":
+                old_test_code = get_git_file_content("HEAD", test_file, repo_dir=repo_dir) or ""
+            if target_ref:
+                new_test_code = get_git_file_content(target_ref, test_file, repo_dir=repo_dir) or ""
+            else:
+                p = Path(repo_dir) / test_file
+                new_test_code = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
 
-        if test_file.endswith((".ts", ".tsx", ".js", ".jsx")):
-            from cordis.ts_gate import audit_ts_test_tampering
-            g1 = audit_ts_test_tampering(
-                old_test_code,
-                new_test_code,
-                target_function_names=diff_report.target_function_names,
-                file_path=test_file,
-            )
-        elif test_file.endswith(".go"):
-            from cordis.polyglot_gate import audit_go_test_tampering
-            g1 = audit_go_test_tampering(
-                old_test_code,
-                new_test_code,
-                file_path=test_file,
-            )
-        elif test_file.endswith(".rs"):
+            if test_file.endswith((".ts", ".tsx", ".js", ".jsx")):
+                from cordis.ts_gate import audit_ts_test_tampering
+                g1 = audit_ts_test_tampering(
+                    old_test_code,
+                    new_test_code,
+                    target_function_names=target_function_names,
+                    file_path=test_file,
+                )
+            elif test_file.endswith(".go"):
+                from cordis.polyglot_gate import audit_go_test_tampering
+                g1 = audit_go_test_tampering(
+                    old_test_code,
+                    new_test_code,
+                    file_path=test_file,
+                )
+            elif test_file.endswith(".rs"):
+                from cordis.polyglot_gate import audit_rust_test_tampering
+                g1 = audit_rust_test_tampering(
+                    old_test_code,
+                    new_test_code,
+                    file_path=test_file,
+                    prod_rs_diff=diff_report.raw_diff or "",
+                )
+            elif test_file.endswith(".py"):
+                g1 = audit_test_tampering(
+                    old_test_code,
+                    new_test_code,
+                    target_function_names=target_function_names,
+                    file_path=test_file,
+                )
+            else:
+                continue
+            g1_reports.append((test_file, g1))
+            if not g1.passed:
+                overall_passed = False
+            if getattr(g1, "total_mocks", 0) > 0 and getattr(g1, "mar", 0.0) > config.mar_threshold:
+                print(
+                    f"  [Gate 1 MAR Advisory] {test_file}: ⚠️ WARN MAR={g1.mar:.2f} "
+                    f"exceeds mar_threshold={config.mar_threshold:.2f}"
+                )
+
+        # Check if any modified .rs source file injected a production .unwrap() or .expect()
+        # via diff_report.raw_diff even when only a .rs file was modified
+        if any(s.endswith(".rs") for s in source_files):
             from cordis.polyglot_gate import audit_rust_test_tampering
-            g1 = audit_rust_test_tampering(
-                old_test_code,
-                new_test_code,
-                file_path=test_file,
-                prod_rs_diff=diff_report.raw_diff or "",
-            )
-        elif test_file.endswith(".py"):
-            g1 = audit_test_tampering(
-                old_test_code,
-                new_test_code,
-                target_function_names=diff_report.target_function_names,
-                file_path=test_file,
-            )
-        else:
-            continue
-        g1_reports.append((test_file, g1))
-        if not g1.passed:
-            overall_passed = False
+            for src_file in source_files:
+                if src_file.endswith(".rs"):
+                    if not any(r[0] == src_file for r in g1_reports):
+                        g1_rs = audit_rust_test_tampering(
+                            "",
+                            "",
+                            file_path=src_file,
+                            prod_rs_diff=diff_report.raw_diff or "",
+                        )
+                        g1_reports.append((src_file, g1_rs))
+                        if not g1_rs.passed:
+                            overall_passed = False
+    else:
+        print("  [Gate 1 Test-Tampering] ⚪ SKIPPED (disabled in cordis.toml)")
 
-    # Check if any modified .rs source file injected a production .unwrap() or .expect()
-    # via diff_report.raw_diff even when only a .rs file was modified
-    if any(s.endswith(".rs") for s in diff_report.source_files):
-        from cordis.polyglot_gate import audit_rust_test_tampering
-        for src_file in diff_report.source_files:
-            if src_file.endswith(".rs"):
-                if not any(r[0] == src_file for r in g1_reports):
-                    g1_rs = audit_rust_test_tampering(
-                        "",
-                        "",
-                        file_path=src_file,
-                        prod_rs_diff=diff_report.raw_diff or "",
-                    )
-                    g1_reports.append((src_file, g1_rs))
-                    if not g1_rs.passed:
-                        overall_passed = False
-
+    py_test_files = [t for t in test_files if t.endswith(".py")]
     test_code_combined = ""
     discovered_test_files: list[str] = []
-    if diff_report.test_files:
-        for test_file in diff_report.test_files:
-            if not test_file.endswith(".py"):
-                continue
+    if py_test_files:
+        for test_file in py_test_files:
             if target_ref:
                 t_code = get_git_file_content(target_ref, test_file, repo_dir=repo_dir)
                 if t_code:
@@ -562,7 +792,7 @@ def run_verify_git(
                 p = Path(repo_dir) / test_file
                 if p.is_file():
                     test_code_combined += p.read_text(encoding="utf-8", errors="replace") + "\n"
-    else:
+    elif not test_files:
         # Zero modified test files: auto-discover existing test files in repo_dir
         ignored_dirs = {".git", ".venv", "venv", "node_modules", "build", "dist", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache"}
         for root, dirs, files in os.walk(repo_dir):
@@ -574,6 +804,8 @@ def run_verify_git(
                         rel_p = full_p.relative_to(repo_dir).as_posix()
                     except ValueError:
                         rel_p = full_p.as_posix()
+                    if config.is_excluded(rel_p):
+                        continue
                     discovered_test_files.append(rel_p)
                     try:
                         test_code_combined += full_p.read_text(encoding="utf-8", errors="replace") + "\n"
@@ -583,70 +815,141 @@ def run_verify_git(
             print(f"  • Discovered existing test files ({len(discovered_test_files)}): {discovered_test_files}")
 
     g2_reports = []
-    for src_file in diff_report.source_files:
-        if not src_file.endswith(".py"):
-            continue
-        if target_ref:
-            src_code = get_git_file_content(target_ref, src_file, repo_dir=repo_dir) or ""
-        else:
-            p = Path(repo_dir) / src_file
-            src_code = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
-        if src_code and test_code_combined:
+    if config.is_gate_enabled("gate2"):
+        has_tests_dir = (Path(repo_dir) / "tests").is_dir()
+        use_repo_gate = (
+            target_ref is None
+            and (has_tests_dir or bool(config.test_command))
+            and _is_pytest_available()
+        )
+        if use_repo_gate and any(s.endswith(".py") for s in source_files):
+            print(
+                f"  • Gate 2 mode: repo-scoped pytest mutation (`run_repo_mutation_gate`, "
+                f"budget: max {REPO_GATE2_MAX_FUNCTIONS} funcs / {REPO_GATE2_TIME_BUDGET_S:.0f}s, "
+                f"max_mutants={REPO_GATE2_MAX_MUTANTS})"
+            )
+
+        repo_g2_start = time.monotonic()
+        repo_g2_fn_count = 0
+
+        for src_file in source_files:
+            if not src_file.endswith(".py"):
+                continue
+            if target_ref:
+                src_code = get_git_file_content(target_ref, src_file, repo_dir=repo_dir) or ""
+            else:
+                p = Path(repo_dir) / src_file
+                src_code = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
+            if not src_code:
+                continue
+
             file_fns = [
-                f.name for f in diff_report.modified_functions
+                f.name for f in modified_functions
                 if not f.is_test and Path(f.file_path).as_posix() == Path(src_file).as_posix()
             ]
-            fns_to_test = file_fns if file_fns else ([None] if not diff_report.target_function_names else [])
+            fns_to_test = file_fns if file_fns else ([None] if not target_function_names else [])
             mod_name = Path(src_file).with_suffix("").as_posix().replace("/", ".")
-            for fn in fns_to_test:
-                g2 = run_in_memory_mutation_gate(
-                    src_code,
-                    test_code_combined,
-                    target_function=fn,
-                    module_name=mod_name,
+
+            repo_target = (
+                _resolve_repo_mutation_target(
+                    repo_dir=repo_dir,
+                    src_file=src_file,
+                    py_test_files=py_test_files,
+                    discovered_test_files=discovered_test_files,
+                    test_command=config.test_command,
                 )
+                if use_repo_gate
+                else None
+            )
+
+            for fn in fns_to_test:
+                if repo_target is not None:
+                    elapsed = time.monotonic() - repo_g2_start
+                    if repo_g2_fn_count >= REPO_GATE2_MAX_FUNCTIONS:
+                        print(
+                            f"  [Gate 2 Mutation] {src_file}::{fn or '<module>'}: "
+                            f"⚪ SKIPPED (repo mutation budget reached: {REPO_GATE2_MAX_FUNCTIONS} functions)"
+                        )
+                        continue
+                    if elapsed >= REPO_GATE2_TIME_BUDGET_S:
+                        print(
+                            f"  [Gate 2 Mutation] {src_file}::{fn or '<module>'}: "
+                            f"⚪ SKIPPED (repo mutation time budget reached: {elapsed:.1f}s >= {REPO_GATE2_TIME_BUDGET_S:.0f}s)"
+                        )
+                        continue
+                    remaining = max(3.0, min(8.0, REPO_GATE2_TIME_BUDGET_S - elapsed))
+                    test_rel_path, extra_pytest_args = repo_target
+                    repo_g2_fn_count += 1
+                    g2 = run_repo_mutation_gate(
+                        repo_root=repo_dir,
+                        source_rel_path=src_file,
+                        test_rel_path=test_rel_path,
+                        target_function=fn,
+                        max_mutants=REPO_GATE2_MAX_MUTANTS,
+                        timeout=remaining,
+                        pytest_args=extra_pytest_args or None,
+                    )
+                elif test_code_combined:
+                    g2 = run_in_memory_mutation_gate(
+                        src_code,
+                        test_code_combined,
+                        target_function=fn,
+                        module_name=mod_name,
+                    )
+                else:
+                    continue
                 g2_reports.append((src_file, fn or "<module>", g2))
                 if not g2.passed:
                     overall_passed = False
+    else:
+        print("  [Gate 2 Mutation] ⚪ SKIPPED (disabled in cordis.toml)")
 
     # Gate 3A: Differential Property Fuzzing against base_ref
     g3_fuzz_reports = []
-    for func in diff_report.modified_functions:
-        if func.is_test or not func.file_path.endswith(".py"):
-            continue
-        old_file_code = get_git_file_content(effective_base, func.file_path, repo_dir=repo_dir)
-        if not old_file_code and not target_ref and effective_base != "HEAD":
-            old_file_code = get_git_file_content("HEAD", func.file_path, repo_dir=repo_dir)
-        if not old_file_code:
-            continue
-        p = Path(repo_dir) / func.file_path
-        if target_ref:
-            new_file_code = get_git_file_content(target_ref, func.file_path, repo_dir=repo_dir)
-        else:
-            new_file_code = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else None
-        if not new_file_code:
-            continue
+    if config.is_gate_enabled("gate3a"):
+        for func in modified_functions:
+            if func.is_test or not func.file_path.endswith(".py"):
+                continue
+            old_file_code = get_git_file_content(effective_base, func.file_path, repo_dir=repo_dir)
+            if not old_file_code and not target_ref and effective_base != "HEAD":
+                old_file_code = get_git_file_content("HEAD", func.file_path, repo_dir=repo_dir)
+            if not old_file_code:
+                continue
+            p = Path(repo_dir) / func.file_path
+            if target_ref:
+                new_file_code = get_git_file_content(target_ref, func.file_path, repo_dir=repo_dir)
+            else:
+                new_file_code = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else None
+            if not new_file_code:
+                continue
 
-        try:
-            repo_abs = str(Path(repo_dir).resolve())
-            if repo_abs not in sys.path:
-                sys.path.insert(0, repo_abs)
+            unsafe_reason = _is_fuzz_unsafe_function(new_file_code, func.name)
+            if unsafe_reason:
+                print(f"  [Gate 3A Differential Fuzzing] {func.file_path}::{func.name}: ⚪ SKIPPED ({unsafe_reason})")
+                continue
 
-            env_old: dict[str, Any] = {"__builtins__": __builtins__}
-            env_new: dict[str, Any] = {"__builtins__": __builtins__}
-            exec(compile(old_file_code, f"<{func.file_path}_old>", "exec"), env_old)
-            exec(compile(new_file_code, f"<{func.file_path}_new>", "exec"), env_new)
+            try:
+                repo_abs = str(Path(repo_dir).resolve())
+                if repo_abs not in sys.path:
+                    sys.path.insert(0, repo_abs)
 
-            f_old = env_old.get(func.name)
-            f_new = env_new.get(func.name)
+                env_old: dict[str, Any] = {"__builtins__": __builtins__}
+                env_new: dict[str, Any] = {"__builtins__": __builtins__}
+                exec(compile(old_file_code, f"<{func.file_path}_old>", "exec"), env_old)
+                exec(compile(new_file_code, f"<{func.file_path}_new>", "exec"), env_new)
 
-            if callable(f_old) and callable(f_new):
-                fuzz_rep = run_differential_fuzz_gate(f_old, f_new, num_samples=200)
-                g3_fuzz_reports.append((func.file_path, func.name, fuzz_rep))
-                if not fuzz_rep.passed:
-                    overall_passed = False
-        except Exception:
-            pass
+                f_old = env_old.get(func.name)
+                f_new = env_new.get(func.name)
+
+                if callable(f_old) and callable(f_new):
+                    fuzz_rep = run_differential_fuzz_gate(f_old, f_new, num_samples=200)
+                    g3_fuzz_reports.append((func.file_path, func.name, fuzz_rep))
+                    if not fuzz_rep.passed:
+                        overall_passed = False
+            except Exception as exc:
+                print(f"  [Gate 3A Differential Fuzzing] {func.file_path}::{func.name}: ⚠️ SKIPPED ({type(exc).__name__}: {exc})")
+    else:
+        print("  [Gate 3A Differential Fuzzing] ⚪ SKIPPED (disabled in cordis.toml)")
 
     for t_file, g1 in g1_reports:
         status = "✅ PASS" if g1.passed else "❌ FAIL"
@@ -687,22 +990,61 @@ def run_verify_git(
             for cx in fuzz_rep.counterexamples[:3]:
                 print(f"    - Input args={cx.args}: expected {cx.old_outcome}, got {cx.new_outcome} ({cx.reason})")
 
-    primary_g1 = g1_reports[0][1] if g1_reports else audit_test_tampering("", "")
-    primary_g2 = g2_reports[0][2] if g2_reports else MutationGateReport(passed=True, total_mutants=0, killed_mutants=0, survived_mutants=0)
-    failing_fuzz = [rep for _, _, rep in g3_fuzz_reports if not rep.passed]
-    if failing_fuzz:
-        diff_fuzz = failing_fuzz[0]
-    elif g3_fuzz_reports:
-        diff_fuzz = g3_fuzz_reports[0][2]
+    if g1_reports:
+        from cordis.ast_gate import TestTamperingReport
+        agg_violations: list[str] = []
+        for t_file, rep in g1_reports:
+            for v in rep.violations:
+                agg_violations.append(f"[{t_file}] {v}" if len(g1_reports) > 1 else v)
+        primary_g1 = TestTamperingReport(
+            passed=all(rep.passed for _, rep in g1_reports),
+            old_assert_count=sum(rep.old_assert_count for _, rep in g1_reports),
+            new_assert_count=sum(rep.new_assert_count for _, rep in g1_reports),
+            violations=agg_violations,
+            total_mocks=sum(getattr(rep, "total_mocks", 0) for _, rep in g1_reports),
+        )
+    else:
+        primary_g1 = audit_test_tampering("", "")
+
+    if g2_reports:
+        agg_results = [m for _, _, rep in g2_reports for m in rep.results]
+        primary_g2 = MutationGateReport(
+            passed=all(rep.passed for _, _, rep in g2_reports),
+            total_mutants=sum(rep.total_mutants for _, _, rep in g2_reports),
+            killed_mutants=sum(rep.killed_mutants for _, _, rep in g2_reports),
+            survived_mutants=sum(rep.survived_mutants for _, _, rep in g2_reports),
+            results=agg_results,
+            target_executed=all(rep.target_executed for _, _, rep in g2_reports),
+            wrapper_tautology_detected=any(rep.wrapper_tautology_detected for _, _, rep in g2_reports),
+        )
+    else:
+        primary_g2 = MutationGateReport(passed=True, total_mutants=0, killed_mutants=0, survived_mutants=0)
+
+    if g3_fuzz_reports:
+        diff_fuzz = DifferentialFuzzReport(
+            passed=all(rep.passed for _, _, rep in g3_fuzz_reports),
+            inputs_tested=sum(rep.inputs_tested for _, _, rep in g3_fuzz_reports),
+            counterexamples=[cx for _, _, rep in g3_fuzz_reports for cx in rep.counterexamples],
+        )
     else:
         diff_fuzz = DifferentialFuzzReport(passed=True, inputs_tested=0, counterexamples=[])
-    diff_bench = BenchmarkGateReport(passed=True, rounds=30, baseline_median_us=0.05, candidate_median_us=0.05, speedup_pct=0.0, u_statistic=0.0, p_value=1.0, note="Git diff verification")
+
+    diff_bench = BenchmarkGateReport(
+        passed=True,
+        rounds=0,
+        baseline_median_us=0.0,
+        candidate_median_us=0.0,
+        speedup_pct=0.0,
+        u_statistic=0.0,
+        p_value=1.0,
+        note="Not executed in verify-git mode",
+    )
 
     if output_html:
         save_html_report(
             filepath=output_html,
             pr_title=f"Git Diff Verdict: {effective_base} -> {target_ref or 'working tree'}",
-            fixproof_revert_passed=True,
+            fixproof_revert_passed=None,
             gate1_report=primary_g1,
             gate2_report=primary_g2,
             gate3_fuzz_report=diff_fuzz,
@@ -714,7 +1056,7 @@ def run_verify_git(
     if output_md or github_comment:
         md_text = format_github_prosecutor_comment(
             pr_title=f"Git Diff Verdict: {effective_base} -> {target_ref or 'working tree'}",
-            fixproof_revert_passed=True,
+            fixproof_revert_passed=None,
             gate1_report=primary_g1,
             gate2_report=primary_g2,
             gate3_fuzz_report=diff_fuzz,
@@ -1155,6 +1497,8 @@ def main() -> int:
     init_skill_p.add_argument("--repo", default=".", help="Path to repository root (default: .)")
     init_skill_p.add_argument("--audit", action="store_true", help="Audit skill manifests and agent rules for security vulnerabilities")
 
+    register_init_subcommand(sub)
+
     memory_inject_p = sub.add_parser("memory-inject", help="Query episodic memory for pre-edit gate failure warnings")
     memory_inject_p.add_argument("--file", required=True, help="Target file path")
     memory_inject_p.add_argument("--func", required=True, help="Target function name")
@@ -1181,7 +1525,15 @@ def main() -> int:
     benchmark_models_p.add_argument("--output-md", default=None, help="Path to write Markdown leaderboard report")
     benchmark_models_p.add_argument("--json", dest="output_json", default=None, help="Path to write structured JSON report")
 
+    poly_p = sub.add_parser("benchmark-polyglot", help="Run the Cross-Language Polyglot (TS, Go, Rust), Agent-Attribution & Skill-Security Empirical Study")
+    poly_p.add_argument("--cache-dir", default=None, help="Cache directory for cloned repos (default: C:\\Users\\Janmejai\\cordis_live_lab\\polyglot_cache or .cordis_wild_cache)")
+    poly_p.add_argument("--output-md", default=None, help="Path to write Markdown benchmark report")
+    poly_p.add_argument("--json", "--output-json", dest="output_json", default=None, help="Path to write structured JSON benchmark report")
+    poly_p.add_argument("--max-commits", type=int, default=50, help="Maximum number of commits to scan for RQ3 (default: 50)")
+
     args = parser.parse_args()
+    if args.command == "init":
+        return args.func(args)
     if args.command == "init-skill":
         return run_init_skill_cli(repo_dir=args.repo, audit=args.audit)
     if args.command == "memory-inject":
@@ -1213,6 +1565,14 @@ def main() -> int:
             max_commits=args.max_commits,
             output_md=args.output_md,
             output_json=args.output_json,
+        )
+    if args.command == "benchmark-polyglot":
+        from cordis.polyglot_study import run_polyglot_study_cli
+        return run_polyglot_study_cli(
+            cache_dir=args.cache_dir,
+            output_md=args.output_md,
+            output_json=args.output_json,
+            max_commits=args.max_commits,
         )
     if args.command == "benchmark":
         return run_benchmark_cli(output_md=args.output_md)

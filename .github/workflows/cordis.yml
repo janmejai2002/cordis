@@ -1,6 +1,8 @@
 name: Cordis Adversarial AI-PR Prosecutor
 
 on:
+  push:
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   pull_request_review:
@@ -12,8 +14,29 @@ permissions:
   issues: write
 
 jobs:
+  test-matrix:
+    name: Unit & Stress Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run Unit Test Suite
+        run: |
+          python -m unittest discover -s tests -q
+
   prosecute:
     name: Cordis 3-Gate Verification
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository

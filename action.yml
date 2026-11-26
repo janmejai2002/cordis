@@ -65,25 +65,25 @@ runs:
         GITHUB_EVENT_NAME: '${{ github.event_name }}'
       run: |
         export PYTHONPATH="${{ github.action_path }}${PYTHONPATH:+:$PYTHONPATH}"
-        CMD="python -m cordis.cli verify-git --base-ref \"$BASE_REF\""
+        ARGS=(--base-ref "$BASE_REF")
         if [ -n "$TARGET_REF" ]; then
-          CMD="$CMD --target-ref \"$TARGET_REF\""
+          ARGS+=(--target-ref "$TARGET_REF")
         fi
         if [ "$GITHUB_COMMENT" = "true" ]; then
-          CMD="$CMD --github-comment"
+          ARGS+=(--github-comment)
         fi
         if [ "$SUGGEST_TEST" = "true" ]; then
-          CMD="$CMD --suggest-test"
+          ARGS+=(--suggest-test)
         fi
         if [ -n "$OUTPUT_HTML" ]; then
-          CMD="$CMD --output-html \"$OUTPUT_HTML\""
+          ARGS+=(--output-html "$OUTPUT_HTML")
         fi
         if [ -n "$OUTPUT_MD" ]; then
-          CMD="$CMD --output-md \"$OUTPUT_MD\""
+          ARGS+=(--output-md "$OUTPUT_MD")
         fi
 
         set +e
-        eval "$CMD"
+        python -m cordis.cli verify-git "${ARGS[@]}"
         EXIT_CODE=$?
 
         if [ $EXIT_CODE -eq 0 ]; then

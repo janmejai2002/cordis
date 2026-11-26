@@ -965,6 +965,205 @@ def run_stop_hook_prosecutor(repo_dir: str = ".", max_retries: int = 3) -> int:
         ledger.close()
 
 
+CORDIS_PRE_COMMIT_START = "# >>> cordis pre-commit guard >>>"
+CORDIS_PRE_COMMIT_END = "# <<< cordis pre-commit guard <<<"
+CORDIS_PRE_COMMIT_CMD = "python -m cordis.cli hooks stop-gate --repo-dir ."
+CORDIS_CLAUDE_PRE_TOOL_CMD = 'python -m cordis.cli hooks check-cmd --command "$COMMAND"'
+CORDIS_CLAUDE_STOP_CMD = "python -m cordis.cli hooks stop-gate --repo-dir ."
+
+
+@dataclass
+class HookInstallAction:
+    """Result of installing or verifying a single harness hook target."""
+
+    target: str
+    path: str
+    status: str  # "created", "updated", "unchanged", "skipped", "error"
+    detail: str = ""
+
+
+def _contains_command(obj: Any, needle: str) -> bool:
+    """Recursively checks whether a JSON-like structure already references a hook command."""
+    if isinstance(obj, str):
+        return needle in obj
+    if isinstance(obj, list):
+        return any(_contains_command(item, needle) for item in obj)
+    if isinstance(obj, dict):
+        return any(_contains_command(val, needle) for val in obj.values())
+    return False
+
+
+def ensure_git_pre_commit_hook(
+    repo_dir: str = ".",
+    dry_run: bool = False,
+) -> HookInstallAction:
+    """Idempotently installs or verifies the Cordis git pre-commit hook.
+    Preserves any existing user pre-commit script by appending a delimited block.
+    """
+    repo_path = Path(repo_dir).resolve()
+    git_dir = repo_path / ".git"
+    pre_commit_file = git_dir / "hooks" / "pre-commit"
+
+    if not git_dir.exists():
+        return HookInstallAction(
+            target="git-pre-commit",
+            path=str(pre_commit_file),
+            status="skipped",
+            detail="No .git directory found (run 'git init' first)",
+        )
+
+    cordis_block = (
+        f"{CORDIS_PRE_COMMIT_START}\n"
+        f"{CORDIS_PRE_COMMIT_CMD}\n"
+        f"{CORDIS_PRE_COMMIT_END}\n"
+    )
+
+    if pre_commit_file.is_file():
+        existing = pre_commit_file.read_text(encoding="utf-8", errors="replace")
+        if CORDIS_PRE_COMMIT_CMD in existing or CORDIS_PRE_COMMIT_START in existing:
+            return HookInstallAction(
+                target="git-pre-commit",
+                path=str(pre_commit_file),
+                status="unchanged",
+                detail="Cordis stop-gate already configured in pre-commit hook",
+            )
+        separator = "" if (not existing or existing.endswith("\n")) else "\n"
+        updated_content = existing + separator + "\n" + cordis_block
+        if not dry_run:
+            pre_commit_file.write_text(updated_content, encoding="utf-8", newline="\n")
+            try:
+                os.chmod(pre_commit_file, 0o755)
+            except OSError:
+                pass
+        return HookInstallAction(
+            target="git-pre-commit",
+            path=str(pre_commit_file),
+            status="updated",
+            detail="Appended Cordis stop-gate to existing pre-commit hook (preserved user script)",
+        )
+
+    new_content = "#!/usr/bin/env sh\n" + cordis_block
+    if not dry_run:
+        pre_commit_file.parent.mkdir(parents=True, exist_ok=True)
+        pre_commit_file.write_text(new_content, encoding="utf-8", newline="\n")
+        try:
+            os.chmod(pre_commit_file, 0o755)
+        except OSError:
+            pass
+    return HookInstallAction(
+        target="git-pre-commit",
+        path=str(pre_commit_file),
+        status="created",
+        detail="Installed Cordis pre-commit hook",
+    )
+
+
+def ensure_claude_settings_hooks(
+    repo_dir: str = ".",
+    dry_run: bool = False,
+    filename: str = "settings.json",
+) -> HookInstallAction:
+    """Idempotently installs or verifies Cordis PreToolUse & Stop hooks in
+    `.claude/<filename>` (default `settings.json`), preserving all pre-existing
+    user settings and hook entries.
+    """
+    repo_path = Path(repo_dir).resolve()
+    settings_file = repo_path / ".claude" / filename
+    existed = settings_file.is_file()
+
+    settings_data: dict[str, Any] = {}
+    if existed:
+        try:
+            parsed = json.loads(settings_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return HookInstallAction(
+                target="claude-settings",
+                path=str(settings_file),
+                status="error",
+                detail=f"Could not parse existing {settings_file.name}: {exc}",
+            )
+        if not isinstance(parsed, dict):
+            return HookInstallAction(
+                target="claude-settings",
+                path=str(settings_file),
+                status="error",
+                detail=f"Expected JSON object in {settings_file.name}, found {type(parsed).__name__}",
+            )
+        settings_data = parsed
+
+    hooks_section = settings_data.get("hooks")
+    if hooks_section is None:
+        hooks_section = {}
+        settings_data["hooks"] = hooks_section
+    elif not isinstance(hooks_section, dict):
+        return HookInstallAction(
+            target="claude-settings",
+            path=str(settings_file),
+            status="error",
+            detail=f"Expected 'hooks' to be a JSON object in {settings_file.name}",
+        )
+
+    pre_tool_entry = {
+        "matcher": "Bash",
+        "hooks": [
+            {
+                "type": "command",
+                "command": CORDIS_CLAUDE_PRE_TOOL_CMD,
+            }
+        ],
+    }
+    stop_entry = {
+        "hooks": [
+            {
+                "type": "command",
+                "command": CORDIS_CLAUDE_STOP_CMD,
+            }
+        ],
+    }
+
+    added: list[str] = []
+
+    def _merge_hook_event(event_name: str, needle: str, entry: dict[str, Any]) -> None:
+        current = hooks_section.get(event_name)
+        if current is not None and _contains_command(current, needle):
+            return
+        if current is None:
+            hooks_section[event_name] = [entry]
+        elif isinstance(current, list):
+            current.append(entry)
+        else:
+            hooks_section[event_name] = [current, entry]
+        added.append(event_name)
+
+    _merge_hook_event("PreToolUse", "cordis.cli hooks check-cmd", pre_tool_entry)
+    _merge_hook_event("Stop", "cordis.cli hooks stop-gate", stop_entry)
+
+    if not added:
+        return HookInstallAction(
+            target="claude-settings",
+            path=str(settings_file),
+            status="unchanged",
+            detail="Cordis PreToolUse and Stop hooks already configured",
+        )
+
+    if not dry_run:
+        settings_file.parent.mkdir(parents=True, exist_ok=True)
+        settings_file.write_text(
+            json.dumps(settings_data, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+
+    status = "updated" if existed else "created"
+    detail = f"Added {', '.join(added)} hook(s)" + (" (preserved existing settings)" if existed else "")
+    return HookInstallAction(
+        target="claude-settings",
+        path=str(settings_file),
+        status=status,
+        detail=detail,
+    )
+
+
 def install_harness_hooks(
     repo_dir: str = ".",
     targets: list[str] = ["git", "claude"],

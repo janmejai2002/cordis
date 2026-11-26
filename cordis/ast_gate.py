@@ -79,7 +79,7 @@ def index_ast_anchors(source_code: str, file_path: str = "module.py") -> Dict[st
         def _visit_callable(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
             scope_str = ".".join(self.scope_stack) if self.scope_stack else "<module>"
             args_sig = ",".join(a.arg for a in node.args.args)
-            body_dump = ast.dump(ast.Module(body=node.body, type_ignores=[]), include_attributes=False)
+            body_dump = ast.unparse(ast.Module(body=node.body, type_ignores=[]))
             h = compute_node_hash(
                 file_path=file_path,
                 scope_path=scope_str,

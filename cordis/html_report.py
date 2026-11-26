@@ -17,7 +17,7 @@ def _escape(text: Any) -> str:
 
 def generate_html_report(
     pr_title: str,
-    fixproof_revert_passed: bool,
+    fixproof_revert_passed: Optional[bool],
     gate1_report: Any,
     gate2_report: Any,
     gate3_fuzz_report: Any,
@@ -28,7 +28,9 @@ def generate_html_report(
     g1_pass = getattr(gate1_report, "passed", False)
     g2_pass = getattr(gate2_report, "passed", False)
     g3a_pass = getattr(gate3_fuzz_report, "passed", False)
-    g3b_pass = getattr(gate3_bench_report, "passed", False)
+    g3b_rounds = getattr(gate3_bench_report, "rounds", 0) if gate3_bench_report is not None else 0
+    g3b_skipped = gate3_bench_report is None or g3b_rounds == 0
+    g3b_pass = True if g3b_skipped else getattr(gate3_bench_report, "passed", False)
     forge_pass = getattr(forge_report, "passed", True) if forge_report else True
 
     overall_passed = g1_pass and g2_pass and g3a_pass and g3b_pass and forge_pass
@@ -40,7 +42,13 @@ def generate_html_report(
     verdict_border = "rgba(16, 185, 129, 0.3)" if overall_passed else "rgba(244, 63, 94, 0.3)"
 
     # SWE-bench Fail-to-Pass Comparison Note
-    if fixproof_revert_passed and not overall_passed:
+    if fixproof_revert_passed is None:
+        fp_status_html = """
+        <div class="f2p-pill ok">
+            <strong>SWE-bench Fail-to-Pass (git revert):</strong> Not executed in git-diff mode.
+        </div>
+        """
+    elif fixproof_revert_passed and not overall_passed:
         fp_status_html = """
         <div class="f2p-pill fooled">
             <span class="pill-dot red"></span>
@@ -467,19 +475,19 @@ footer {{
             <div class="card-header">
                 <div>
                     <span class="eyebrow">GATE 3B &bull; STATISTICAL BENCHMARK</span>
-                    <h2 class="card-title">Mann-Whitney U Test (N=30)</h2>
+                    <h2 class="card-title">Mann-Whitney U Test ({'SKIPPED' if g3b_skipped else f'N={g3b_rounds}'})</h2>
                 </div>
-                <span class="badge {'badge-pass' if g3b_pass else 'badge-fail'}">{'PASS' if g3b_pass else 'FAIL'}</span>
+                <span class="badge {'badge-pass' if g3b_pass else 'badge-fail'}">{'SKIPPED' if g3b_skipped else ('PASS' if g3b_pass else 'FAIL')}</span>
             </div>
             <div class="card-body">
-                <div class="stat-strip">
+                {f'<div class="clean-state"><strong>Statistical Note:</strong> {_escape(bench_note or "Not executed in git-diff mode.")}</div>' if g3b_skipped else f'''<div class="stat-strip">
                     <div class="stat-col"><span class="stat-label">BASELINE</span><span class="stat-value mono">{base_us:.3f} &mu;s</span></div>
                     <div class="stat-col"><span class="stat-label">PR CANDIDATE</span><span class="stat-value mono">{cand_us:.3f} &mu;s</span></div>
                     <div class="stat-col"><span class="stat-label">DELTA</span><span class="stat-value mono" style="color: {'var(--green)' if delta_pct <= 10.0 else 'var(--red)'}">{delta_pct:+.1f}%</span></div>
                 </div>
                 <div class="clean-state">
-                    <strong>Statistical Note:</strong> {_escape(bench_note)} (p = {p_val:.4f}, Mann-Whitney U test across 30 rounds).
-                </div>
+                    <strong>Statistical Note:</strong> {_escape(bench_note)} (p = {p_val:.4f}, Mann-Whitney U test across {g3b_rounds} rounds).
+                </div>'''}
             </div>
         </section>
     </div>
@@ -498,7 +506,7 @@ footer {{
 def save_html_report(
     filepath: Path | str,
     pr_title: str,
-    fixproof_revert_passed: bool,
+    fixproof_revert_passed: Optional[bool],
     gate1_report: Any,
     gate2_report: Any,
     gate3_fuzz_report: Any,
