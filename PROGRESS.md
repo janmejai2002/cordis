@@ -34,3 +34,8 @@
   - `agy-d`: Relabeled `cordis/ts_gate.py` & `cordis/polyglot_gate.py` honestly as lexical/regex experimental scanners and added `full_suite_verify=True` fallback in `cordis/mutator.py` (fixing the `litellm#49796` narrow-test false-positive survivor bug) + `tests/test_polyglot_honesty.py`.
   - `agy-a`: Built zero-dep `cordis/annotations.py` (GitHub Actions annotations + SARIF 2.1.0), `tests/test_annotations.py`, and safe `sarif-output` wiring in `action.yml`. Cross-account reviewed by `agy-b` (`verdict: APPROVE`, 0 findings).
 - Merged all 3 branches with zero conflicts; verified `uv run pytest -q` (exit 0) and `C:\Python313\python.exe -m unittest discover -s tests -q` (372 tests OK).
+
+## 2026-11-28 — Phase 1B via 3harness (B2B SaaS Website & GTM Playbooks)
+- `agy-a` (`--role builder`, `--tier premium`): Built zero-dependency B2B SaaS website in `web/` (`web/index.html`, `web/styles.css`, `web/app.js`, `web/app.test.js` — 3,802 lines) with interactive 4-scenario AI test-tampering simulator, honest verified proof (`anthropic-sdk-python#2053`, `instructor#2878`), B2B pricing tiers, security/zero-data-retention section, and demo/waitlist CTA. Verified HTTP 200 on all assets + `node --check web/app.js` + `node --test web/app.test.js`.
+- `agy-b` (`--role builder`, `--tier standard`): Created `docs/B2B_OUTREACH_KIT.md` (3 honest ICP cold-email sequences, LinkedIn DMs, 60s YC demo script) and `docs/SAFE_OSS_PR_PROTOCOL.md` (strict pre-submission checklist).
+- Merged both branches with zero conflicts (`cd87873`, `f029188`), recorded private learning in `~/3harness-learnings/private/`, and pruned completed clones. Total Phase 1 tokens offloaded from `main`: **816,045** across `agy-a`/`agy-b`/`agy-d` (`verify_rate: 1.0`).
