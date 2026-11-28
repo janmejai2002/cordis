@@ -26,3 +26,11 @@
   - Pushing to GitHub / tagging `v0.3.0` to PyPI (awaiting user go-ahead).
 - **Decisions:**
   - Committed only the verified engine, config, init, CI, test, and truthful docs changes; kept pre-existing uncommitted study/blueprint files unstaged so nothing is lost or accidentally published.
+
+## 2026-11-28 — Phase 1A via 3harness (3 Parallel Workers: `agy-b`, `agy-d`, `agy-a`)
+- Triaged dirty working tree, archived unverified study artifacts (`archive/research-2026-11/`), and bootstrapped `.3harness.json` + `.3harness/playbook.md`.
+- Dispatched 3 parallel `3harness` builder jobs with disjoint file claims:
+  - `agy-b`: Moved 7 research/unwired scripts into `experiments/`, slimmed `cordis/cli.py`, kept `pyproject.toml` core-only, and fixed `TestCaseResult` pytest warning (`__test__ = False`).
+  - `agy-d`: Relabeled `cordis/ts_gate.py` & `cordis/polyglot_gate.py` honestly as lexical/regex experimental scanners and added `full_suite_verify=True` fallback in `cordis/mutator.py` (fixing the `litellm#49796` narrow-test false-positive survivor bug) + `tests/test_polyglot_honesty.py`.
+  - `agy-a`: Built zero-dep `cordis/annotations.py` (GitHub Actions annotations + SARIF 2.1.0), `tests/test_annotations.py`, and safe `sarif-output` wiring in `action.yml`. Cross-account reviewed by `agy-b` (`verdict: APPROVE`, 0 findings).
+- Merged all 3 branches with zero conflicts; verified `uv run pytest -q` (exit 0) and `C:\Python313\python.exe -m unittest discover -s tests -q` (372 tests OK).
