@@ -30,6 +30,10 @@ inputs:
     description: 'Path where the forensic markdown scorecard should be written'
     required: false
     default: 'cordis_report.md'
+  sarif-output:
+    description: 'Optional path where a SARIF 2.1.0 report should be written for GitHub Code Scanning'
+    required: false
+    default: ''
   fail-on-blocked:
     description: 'Whether to exit with error code when Cordis blocks a counterfeit or mutated PR'
     required: false
@@ -45,6 +49,9 @@ outputs:
   report-html:
     description: 'Path to HTML report'
     value: ${{ inputs.output-html }}
+  report-sarif:
+    description: 'Path to SARIF 2.1.0 report (empty when sarif-output is not set)'
+    value: ${{ inputs.sarif-output }}
 
 runs:
   using: 'composite'
@@ -60,6 +67,8 @@ runs:
         SUGGEST_TEST: '${{ inputs.suggest-test }}'
         OUTPUT_HTML: '${{ inputs.output-html }}'
         OUTPUT_MD: '${{ inputs.output-md }}'
+        SARIF_OUTPUT: '${{ inputs.sarif-output }}'
+        FAIL_ON_BLOCKED: '${{ inputs.fail-on-blocked }}'
         GITHUB_ACTOR: '${{ github.actor }}'
         GITHUB_TRIGGERING_ACTOR: '${{ github.triggering_actor }}'
         GITHUB_EVENT_NAME: '${{ github.event_name }}'
@@ -83,8 +92,16 @@ runs:
         fi
 
         set +e
-        python -m cordis.cli verify-git "${ARGS[@]}"
-        EXIT_CODE=$?
+        if [ -n "$SARIF_OUTPUT" ]; then
+          VERIFY_LOG="$(mktemp)"
+          python -m cordis.cli verify-git "${ARGS[@]}" | tee "$VERIFY_LOG"
+          EXIT_CODE=${PIPESTATUS[0]}
+          python -m cordis.annotations --from-log "$VERIFY_LOG" --sarif-output "$SARIF_OUTPUT" --annotations
+          rm -f "$VERIFY_LOG"
+        else
+          python -m cordis.cli verify-git "${ARGS[@]}"
+          EXIT_CODE=$?
+        fi
 
         if [ $EXIT_CODE -eq 0 ]; then
           echo "verdict=APPROVED" >> $GITHUB_OUTPUT
@@ -96,7 +113,7 @@ runs:
           cat "$OUTPUT_MD" >> $GITHUB_STEP_SUMMARY
         fi
 
-        if [ "${{ inputs.fail-on-blocked }}" = "true" ] && [ $EXIT_CODE -ne 0 ]; then
+        if [ "$FAIL_ON_BLOCKED" = "true" ] && [ $EXIT_CODE -ne 0 ]; then
           echo "::error::Cordis Prosecutor BLOCKED this pull request due to invariant violations or surviving AST mutants."
           exit $EXIT_CODE
         fi
