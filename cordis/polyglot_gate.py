@@ -1,6 +1,8 @@
-"""Gate 1 & Gate 2: Zero-Dependency Polyglot AST Gate (Go & Rust).
-Provides 64-bit BLAKE2b AST anchor indexing, test tampering / anti-mock auditing,
-and diff-scoped mutant synthesis for Go and Rust using 100% Python 3.10+ standard library.
+"""Experimental Lexical/Regex Scanner (Gate 1 & Gate 2) for Go & Rust.
+Provides 64-bit BLAKE2b lexical anchor indexing (ASTAnchor-compatible), regex/lexical
+test tampering / anti-mock auditing, and diff-scoped regex mutant synthesis for Go
+and Rust using 100% Python 3.10+ standard library. Note: this module performs lexical
+masking and regex-based scanning rather than full Go/Rust AST parsing.
 """
 from __future__ import annotations
 
@@ -10,8 +12,11 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from cordis.ast_gate import ASTAnchor, TestTamperingReport, compute_node_hash
 
+REPORT_HEADER = "[Experimental Lexical/Regex Scanner] Go & Rust (regex + lexical masking; not full AST parsing)"
+
 __all__ = [
     "AnchorDict",
+    "REPORT_HEADER",
     "mask_go_code",
     "index_go_ast_anchors",
     "audit_go_test_tampering",
@@ -86,7 +91,7 @@ def _find_matching_paren(code: str, start_idx: int) -> int:
 
 
 # ==============================================================================
-# GO GATE: LEXICAL SCANNER, AST ANCHOR INDEXER, TAMPERING AUDITOR & MUTATOR
+# GO EXPERIMENTAL LEXICAL/REGEX SCANNER: ANCHOR INDEXER, TAMPERING AUDITOR & MUTATOR
 # ==============================================================================
 
 
@@ -219,7 +224,9 @@ def _extract_go_receiver_type(recv_str: str) -> str:
 
 
 def index_go_ast_anchors(source_code: str, file_path: str = "module.go") -> Dict[str, ASTAnchor]:
-    """Indexes functions and receiver methods in Go code into 64-bit BLAKE2b AST anchors."""
+    """Experimental lexical/regex scanner: indexes functions and receiver methods in Go code
+    into 64-bit BLAKE2b ASTAnchor records via regex matching on masked source (not full AST parsing).
+    """
     clean_code = source_code.lstrip("\ufeff")
     if not clean_code.strip():
         return AnchorDict()
@@ -327,8 +334,8 @@ def audit_go_test_tampering(
     new_go: str,
     file_path: str = "module_test.go",
 ) -> TestTamperingReport:
-    """Audits Go tests for tampering, skipping (t.Skip), weakened assertions,
-    blank identifier result discarding (_ = got), and table shrinking.
+    """Experimental lexical/regex scanner: audits Go tests for tampering, skipping (t.Skip),
+    weakened assertions, blank identifier result discarding (_ = got), and table shrinking.
     """
     violations: List[str] = []
     clean_new = new_go.lstrip("\ufeff")
@@ -405,7 +412,8 @@ def generate_go_mutants(
     max_mutants: int = 5,
     target_function: Optional[str] = None,
 ) -> List[Tuple[str, int, str]]:
-    """Synthesizes up to `max_mutants` distinct diff-scoped Go mutants.
+    """Experimental lexical/regex mutator: synthesizes up to `max_mutants` distinct
+    diff-scoped Go mutants via regex matching on masked source.
     Returns list of (description, lineno, mutated_go_code).
     """
     clean_code = go_code.lstrip("\ufeff")
@@ -484,7 +492,7 @@ def generate_go_mutants(
 
 
 # ==============================================================================
-# RUST GATE: LEXICAL SCANNER, AST ANCHOR INDEXER, TAMPERING AUDITOR & MUTATOR
+# RUST EXPERIMENTAL LEXICAL/REGEX SCANNER: ANCHOR INDEXER, TAMPERING AUDITOR & MUTATOR
 # ==============================================================================
 
 
@@ -594,7 +602,9 @@ def mask_rust_code(code: str, mask_strings: bool = True) -> str:
 
 
 def index_rust_ast_anchors(source_code: str, file_path: str = "lib.rs") -> Dict[str, ASTAnchor]:
-    """Indexes functions and impl methods in Rust code into 64-bit BLAKE2b AST anchors."""
+    """Experimental lexical/regex scanner: indexes functions and impl methods in Rust code
+    into 64-bit BLAKE2b ASTAnchor records via regex matching on masked source (not full AST parsing).
+    """
     clean_code = source_code.lstrip("\ufeff")
     if not clean_code.strip():
         return AnchorDict()
@@ -709,7 +719,7 @@ def audit_rust_test_tampering(
     file_path: str = "lib.rs",
     prod_rs_diff: str = "",
 ) -> TestTamperingReport:
-    """Audits Rust tests and production diffs for tampering:
+    """Experimental lexical/regex scanner: audits Rust tests and production diffs for tampering:
     1. #[ignore] skip attributes on test functions.
     2. Weak assertions (assert!(x.is_ok()) / assert!(x.is_some()) without payload equality).
     3. Production code .unwrap() / .expect() panic injections (grounded in Prusti & Creusot verification).
@@ -813,7 +823,8 @@ def generate_rust_mutants(
     max_mutants: int = 5,
     target_function: Optional[str] = None,
 ) -> List[Tuple[str, int, str]]:
-    """Synthesizes up to `max_mutants` distinct diff-scoped Rust mutants.
+    """Experimental lexical/regex mutator: synthesizes up to `max_mutants` distinct
+    diff-scoped Rust mutants via regex matching on masked source.
     Returns list of (description, lineno, mutated_rs_code).
     """
     clean_code = rs_code.lstrip("\ufeff")

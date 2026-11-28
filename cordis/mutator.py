@@ -783,10 +783,14 @@ def run_in_memory_mutation_gate(
     max_mutants: int = 5,
     module_name: Optional[str] = None,
     include_canary: bool = True,
+    full_suite_verify: bool = True,
 ) -> MutationGateReport:
     """Executes all assertions in `test_code` against each AST mutant of `source_code`.
     Works 100% in-process (sub-millisecond) with module-level patching and dataclass
     compatibility for Python 3.10-3.13+, guaranteeing zero Windows file-locking issues.
+    When `full_suite_verify` is True and a mutant survives a narrowed test-method/class
+    subset, falls back to executing all remaining tests across every TestCase in
+    `test_code` before declaring a survivor.
     """
     mutants = generate_ast_mutants(
         source_code,
@@ -884,26 +888,57 @@ def run_in_memory_mutation_gate(
                     env[t_name]()
 
             # 2. Execute test methods in unittest.TestCase subclasses
-            test_case_classes = [
-                val for val in env.values()
-                if isinstance(val, type) and issubclass(val, unittest.TestCase) and val is not unittest.TestCase
-            ]
-            if relevant_test_classes:
-                filtered_classes = [c for c in test_case_classes if c.__name__ in relevant_test_classes]
-                if filtered_classes:
-                    test_case_classes = filtered_classes
-            for cls in test_case_classes:
-                method_names = relevant_test_methods.get(cls.__name__)
-                if method_names:
-                    tests_to_run = [cls(m) for m in method_names if hasattr(cls, m)]
-                    suite = unittest.TestSuite(tests_to_run) if tests_to_run else unittest.TestLoader().loadTestsFromTestCase(cls)
-                else:
-                    suite = unittest.TestLoader().loadTestsFromTestCase(cls)
+            def _run_testcase_suite(suite: unittest.TestSuite, cls_name: str, suffix: str = "") -> None:
                 stream = io.StringIO()
                 runner = unittest.TextTestRunner(stream=stream)
                 result = runner.run(suite)
                 if not result.wasSuccessful():
-                    raise AssertionError(f"TestCase {cls.__name__} failed against mutant: {stream.getvalue()}")
+                    raise AssertionError(
+                        f"TestCase {cls_name} failed against mutant{suffix}: {stream.getvalue()}"
+                    )
+
+            all_test_case_classes = [
+                val for val in env.values()
+                if isinstance(val, type) and issubclass(val, unittest.TestCase) and val is not unittest.TestCase
+            ]
+            test_case_classes = all_test_case_classes
+            if relevant_test_classes:
+                filtered_classes = [c for c in all_test_case_classes if c.__name__ in relevant_test_classes]
+                if filtered_classes:
+                    test_case_classes = filtered_classes
+
+            loader = unittest.TestLoader()
+            ran_methods_by_cls: dict[type, set[str]] = {}
+            for cls in test_case_classes:
+                method_names = relevant_test_methods.get(cls.__name__)
+                if method_names:
+                    valid_methods = [m for m in method_names if hasattr(cls, m)]
+                    if valid_methods:
+                        ran_methods_by_cls[cls] = set(valid_methods)
+                        suite = unittest.TestSuite([cls(m) for m in valid_methods])
+                    else:
+                        ran_methods_by_cls[cls] = set(loader.getTestCaseNames(cls))
+                        suite = loader.loadTestsFromTestCase(cls)
+                else:
+                    ran_methods_by_cls[cls] = set(loader.getTestCaseNames(cls))
+                    suite = loader.loadTestsFromTestCase(cls)
+                _run_testcase_suite(suite, cls.__name__)
+
+            # Fallback: if mutant survived narrowed test subset, verify against the full suite
+            if full_suite_verify:
+                for cls in all_test_case_classes:
+                    already_ran = ran_methods_by_cls.get(cls)
+                    if already_ran is None:
+                        suite = loader.loadTestsFromTestCase(cls)
+                    else:
+                        remaining = [
+                            cls(m) for m in loader.getTestCaseNames(cls)
+                            if m not in already_ran and hasattr(cls, m)
+                        ]
+                        if not remaining:
+                            continue
+                        suite = unittest.TestSuite(remaining)
+                    _run_testcase_suite(suite, cls.__name__, suffix=" (full-suite verify)")
         except AssertionError:
             killed = True
             killed_by_assertion = True

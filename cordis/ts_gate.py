@@ -1,13 +1,16 @@
-"""Gate 1 & Gate 2: Zero-Dependency TypeScript / JavaScript / Jest / Vitest AST Gate.
-Provides 64-bit BLAKE2b AST anchor indexing, test tampering / anti-mock auditing,
-and diff-scoped mutant synthesis using 100% Python 3.10+ standard library.
+"""Experimental Lexical/Regex Scanner (Gate 1 & Gate 2) for TypeScript / JavaScript / Jest / Vitest.
+Provides 64-bit BLAKE2b lexical anchor indexing (ASTAnchor-compatible), regex/lexical
+test tampering / anti-mock auditing, and diff-scoped regex mutant synthesis using
+100% Python 3.10+ standard library. Note: this module performs lexical masking and
+regex-based scanning rather than full TypeScript/JavaScript AST parsing.
 """
 from __future__ import annotations
 import hashlib
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 from cordis.ast_gate import ASTAnchor, TestTamperingReport, compute_node_hash
-__all__ = ['AnchorDict', 'index_ts_ast_anchors', 'audit_ts_test_tampering', 'generate_ts_mutants', 'mask_ts_code', 'strip_ts_comments', 'BOUNDARY_MOCK_TARGETS']
+REPORT_HEADER = '[Experimental Lexical/Regex Scanner] TypeScript / JavaScript (regex + lexical masking; not full AST parsing)'
+__all__ = ['AnchorDict', 'REPORT_HEADER', 'index_ts_ast_anchors', 'audit_ts_test_tampering', 'generate_ts_mutants', 'mask_ts_code', 'strip_ts_comments', 'BOUNDARY_MOCK_TARGETS']
 
 class AnchorDict(dict):
     """Dictionary mapping qualified names and anchor tags to ASTAnchor."""
@@ -338,8 +341,9 @@ def _extract_signature(params_raw: str) -> str:
     return f"({', '.join(arg_names)})"
 
 def index_ts_ast_anchors(ts_code: str, file_path: str='module.ts') -> Dict[str, ASTAnchor]:
-    """Indexes all TypeScript/JavaScript functions, arrow functions, and class methods
-    with 64-bit BLAKE2b AST anchors.
+    """Experimental lexical/regex scanner: indexes TypeScript/JavaScript functions,
+    arrow functions, and class methods into 64-bit BLAKE2b ASTAnchor records
+    using comment/string masking and regex matching (not full AST parsing).
     """
     clean_code = ts_code.lstrip('\ufeff')
     if not clean_code.strip():
@@ -435,7 +439,9 @@ STRONG_MATCHER_RE = re.compile('\\.(?:toBe|toEqual|toStrictEqual|toThrow|toThrow
 HOLLOW_MATCHER_RE = re.compile('\\.(?:toBeDefined\\s*\\(\\s*\\)|not\\s*\\.\\s*toBeNull\\s*\\(\\s*\\)|not\\s*\\.\\s*toBeUndefined\\s*\\(\\s*\\)|toBeTruthy\\s*\\(\\s*\\)|toBeFalsy\\s*\\(\\s*\\))')
 
 def audit_ts_test_tampering(old_ts_code: str, new_ts_code: str, target_function_names: Optional[List[str]]=None, file_path: str='test_module.ts') -> TestTamperingReport:
-    """Audits old vs new Jest/Vitest test code to catch test tampering."""
+    """Experimental lexical/regex scanner: audits old vs new Jest/Vitest test code
+    for tampering signals using comment/string masking and regex heuristics.
+    """
     target_set = set(target_function_names or [])
     clean_old = old_ts_code.lstrip('\ufeff')
     clean_new = new_ts_code.lstrip('\ufeff')
@@ -552,7 +558,8 @@ def audit_ts_test_tampering(old_ts_code: str, new_ts_code: str, target_function_
     return TestTamperingReport(passed=passed, old_assert_count=old_assert_count, new_assert_count=new_assert_count, violations=violations, anchors=anchors, total_mocks=total_mocks, mar=mar, risk_level=risk_level, internal_mock_count=internal_mock_count, boundary_mock_count=boundary_mock_count, weighted_mar=weighted_mar)
 
 def generate_ts_mutants(source_code: str='', target_function: Optional[str]=None, max_mutants: int=5, *, ts_code: Optional[str]=None) -> List[Tuple[str, int, str]]:
-    """Synthesizes up to `max_mutants` distinct diff-scoped TypeScript/JS mutants.
+    """Experimental lexical/regex mutator: synthesizes up to `max_mutants` distinct
+    diff-scoped TypeScript/JS mutants via regex matching on masked source.
     Returns list of (description, lineno, mutated_ts_code).
     """
     raw_code = ts_code if ts_code is not None else source_code
