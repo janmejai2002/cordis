@@ -125,7 +125,31 @@ test("getPricingDisplay returns consistent annual and monthly pricing", () => {
   });
 });
 
-test("static website has zero external CDN dependencies and consistent DOM bindings", () => {
+test("waitlist helpers validate email and build sanitized pilot briefs & mailto links", () => {
+  assert.equal(web.validateEmail("cto@acme.dev"), true);
+  assert.equal(web.validateEmail("  vp@ai-team.io "), true);
+  assert.equal(web.validateEmail("invalid-email"), false);
+  assert.equal(web.validateEmail("bad@domain"), false);
+  assert.equal(web.validateEmail(""), false);
+
+  const brief = web.buildWaitlistBrief({
+    email: "cto@acme.dev",
+    role: "CTO / VP Engineering",
+    teamSize: "51-200 engineers",
+    deployment: "Air-Gapped Enterprise",
+    aiTools: "Claude Code\n;Cursor"
+  });
+  assert.match(brief, /Work Email:\s+cto@acme\.dev/);
+  assert.match(brief, /Engineering Size:\s+51-200 engineers/);
+  assert.match(brief, /Deployment:\s+Air-Gapped Enterprise/);
+  assert.match(brief, /AI Coding Tools:\s+Claude CodeCursor/);
+
+  const mailto = web.buildWaitlistMailto({ email: "cto@acme.dev" });
+  assert.match(mailto, /^mailto:janmejai2002@gmail\.com\?subject=/);
+  assert.match(mailto, /cto%40acme\.dev/);
+});
+
+test("static website has zero external CDN dependencies, required sections, and responsive rules", () => {
   // No external CSS, JS, or font CDN imports
   assert.doesNotMatch(INDEX_HTML, /<link[^>]+href=["']https?:\/\//i);
   assert.doesNotMatch(INDEX_HTML, /<script[^>]+src=["']https?:\/\//i);
@@ -136,11 +160,27 @@ test("static website has zero external CDN dependencies and consistent DOM bindi
   assert.match(INDEX_HTML, /<link rel="stylesheet" href="styles\.css">/);
   assert.match(INDEX_HTML, /<script src="app\.js" defer><\/script>/);
 
+  // Verified technical claims & required B2B sections present
+  assert.match(INDEX_HTML, /anthropic-sdk-python#2053/);
+  assert.match(INDEX_HTML, /instructor#2878/);
+  assert.match(INDEX_HTML, /372 tests/);
+  assert.match(INDEX_HTML, /id="simulator"/);
+  assert.match(INDEX_HTML, /id="security"/);
+  assert.match(INDEX_HTML, /id="pricing"/);
+  assert.match(INDEX_HTML, /id="waitlist"/);
+  assert.match(INDEX_HTML, /id="waitlist-form"/);
+  assert.match(INDEX_HTML, /id="faq"/);
+
+  // Reduced motion and wide/4K responsive breakpoints present
+  assert.match(STYLES_CSS, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(STYLES_CSS, /@media\s*\(min-width:\s*2300px\)/);
+  assert.match(STYLES_CSS, /@media\s*\(min-width:\s*3200px\)/);
+
   // Every data-copy-target points to an existing element ID in index.html
   const copyTargets = [...INDEX_HTML.matchAll(/data-copy-target="([^"]+)"/g)].map(
     (m) => m[1]
   );
-  assert.ok(copyTargets.length >= 4);
+  assert.ok(copyTargets.length >= 5);
   for (const id of copyTargets) {
     assert.ok(
       INDEX_HTML.includes(`id="${id}"`),

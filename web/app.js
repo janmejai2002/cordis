@@ -709,6 +709,79 @@
   }
 
   /**
+   * Basic email format validation for client-side pilot intake.
+   * @param {unknown} email
+   * @returns {boolean}
+   */
+  function validateEmail(email) {
+    const trimmed = String(email == null ? "" : email).trim();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
+  }
+
+  /**
+   * Build a clean, plain-text pilot request brief from waitlist inputs.
+   * @param {{ email?: string, role?: string, teamSize?: string, deployment?: string, aiTools?: string }} input
+   * @returns {string}
+   */
+  function buildWaitlistBrief(input) {
+    const data = input || {};
+    const email = sanitizeRef(data.email, "unknown@company.com");
+    const role = sanitizeRef(data.role, "CTO / VP Engineering");
+    const teamSize = sanitizeRef(data.teamSize, "16-50 engineers");
+    const deployment = sanitizeRef(data.deployment, "Hosted GitHub App Pilot");
+    const aiTools = sanitizeRef(data.aiTools, "Claude Code, Cursor");
+
+    return [
+      "Cordis Design Partner Pilot Request",
+      "-----------------------------------",
+      "Work Email:       " + email,
+      "Role:             " + role,
+      "Engineering Size: " + teamSize,
+      "Deployment:       " + deployment,
+      "AI Coding Tools:  " + aiTools
+    ].join("\n");
+  }
+
+  /**
+   * Construct a safe mailto URI carrying the pilot intake brief.
+   * @param {object} input
+   * @returns {string}
+   */
+  function buildWaitlistMailto(input) {
+    const subject = "Cordis Design Partner Pilot Request";
+    const body = buildWaitlistBrief(input);
+    return (
+      "mailto:janmejai2002@gmail.com?subject=" +
+      encodeURIComponent(subject) +
+      "&body=" +
+      encodeURIComponent(body)
+    );
+  }
+
+  /**
+   * Enable Left/Right arrow keyboard navigation on accessible tablists.
+   * @param {NodeListOf<Element>} tabs
+   */
+  function attachTablistArrowNav(tabs) {
+    const list = Array.from(tabs || []);
+    list.forEach(function (tab, index) {
+      tab.addEventListener("keydown", function (event) {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+          return;
+        }
+        event.preventDefault();
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const nextIndex = (index + delta + list.length) % list.length;
+        const nextTab = list[nextIndex];
+        if (nextTab) {
+          nextTab.focus();
+          nextTab.click();
+        }
+      });
+    });
+  }
+
+  /**
    * Copy text to clipboard with fallback for non-HTTPS local preview.
    * @param {string} text
    * @returns {Promise<boolean>}
@@ -808,6 +881,7 @@
         }
       });
     });
+    attachTablistArrowNav(heroTabs);
 
     // 3. Universal Copy Buttons
     doc.querySelectorAll("[data-copy-target]").forEach(function (btn) {
@@ -939,7 +1013,7 @@
           rows.forEach(function (row, idx) {
             const tId = setTimeout(function () {
               row.classList.remove("is-running");
-            }, 95 * (idx + 1));
+            }, 90 * (idx + 1));
             animTimers.push(tId);
           });
         }
@@ -963,6 +1037,7 @@
         renderScenario(scenarioId, true);
       });
     });
+    attachTablistArrowNav(simTabs);
 
     artifactTabs.forEach(function (tab) {
       tab.addEventListener("click", function () {
@@ -980,6 +1055,7 @@
         renderArtifact();
       });
     });
+    attachTablistArrowNav(artifactTabs);
 
     if (rerunBtn) {
       rerunBtn.addEventListener("click", function () {
@@ -1018,6 +1094,7 @@
         renderWorkbench(key);
       });
     });
+    attachTablistArrowNav(wbTabs);
 
     renderWorkbench("actions");
 
@@ -1091,7 +1168,52 @@
       });
     });
 
-    // 8. FAQ Accordion
+    // 8. Design Partner Waitlist / Pilot Intake Form
+    const wlForm = doc.getElementById("waitlist-form");
+    const wlEmail = doc.getElementById("wl-email");
+    const wlRole = doc.getElementById("wl-role");
+    const wlSize = doc.getElementById("wl-size");
+    const wlDeploy = doc.getElementById("wl-deploy");
+    const wlTools = doc.getElementById("wl-tools");
+    const wlError = doc.getElementById("wl-error");
+    const wlResult = doc.getElementById("wl-result");
+    const wlBriefOutput = doc.getElementById("wl-brief-output");
+    const wlMailtoLink = doc.getElementById("wl-mailto-link");
+
+    if (wlForm) {
+      wlForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const emailVal = wlEmail ? wlEmail.value.trim() : "";
+        if (!validateEmail(emailVal)) {
+          if (wlError) {
+            wlError.textContent = "Please enter a valid work email address (e.g. name@company.com).";
+            wlError.hidden = false;
+          }
+          if (wlResult) wlResult.hidden = true;
+          if (wlEmail) wlEmail.focus();
+          return;
+        }
+        if (wlError) wlError.hidden = true;
+        const payload = {
+          email: emailVal,
+          role: wlRole ? wlRole.value : "CTO / VP Engineering",
+          teamSize: wlSize ? wlSize.value : "16-50 engineers",
+          deployment: wlDeploy ? wlDeploy.value : "Hosted GitHub App Pilot",
+          aiTools: wlTools ? wlTools.value : "Claude Code, Cursor"
+        };
+        if (wlBriefOutput) {
+          wlBriefOutput.textContent = buildWaitlistBrief(payload);
+        }
+        if (wlMailtoLink) {
+          wlMailtoLink.setAttribute("href", buildWaitlistMailto(payload));
+        }
+        if (wlResult) {
+          wlResult.hidden = false;
+        }
+      });
+    }
+
+    // 9. FAQ Accordion
     const faqTriggers = doc.querySelectorAll(".faq-trigger");
     faqTriggers.forEach(function (trigger) {
       trigger.addEventListener("click", function () {
@@ -1116,6 +1238,9 @@
     generateCordisToml: generateCordisToml,
     generateGithubWorkflowYaml: generateGithubWorkflowYaml,
     getPricingDisplay: getPricingDisplay,
+    validateEmail: validateEmail,
+    buildWaitlistBrief: buildWaitlistBrief,
+    buildWaitlistMailto: buildWaitlistMailto,
     initApp: initApp
   };
 });
