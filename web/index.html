@@ -3,15 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Cordis (cordis-verify) is a deterministic, zero-token adversarial AI-PR prosecutor and agent hook firewall. Zero runtime dependencies. Built for CTOs, VP Eng, and platform teams.">
+  <meta name="description" content="Cordis (cordis-verify) deterministically verifies every AI-authored pull request inside your own CI runner—catching weakened assertions, internal mocks, and single-input overfits with zero LLM tokens and zero code egress.">
   <meta name="theme-color" content="#05080f">
-  <title>Cordis — Deterministic Adversarial Prosecutor for AI-Authored PRs</title>
+  <title>Cordis — Deterministic AI-PR Verification &amp; Agent Hook Firewall</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b101b'/%3E%3Cpath d='M16 5L25 8.8V15.5C25 21.1 21.1 25.9 16 27.5C10.9 25.9 7 21.1 7 15.5V8.8L16 5Z' fill='none' stroke='%2322d3ee' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 16.2L14.8 19L20.5 13' fill='none' stroke='%2310b981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Ambient Atmospheric Backdrop -->
+  <div class="ambient-universe" aria-hidden="true">
+    <div class="ambient-orb orb-cyan"></div>
+    <div class="ambient-orb orb-emerald"></div>
+    <div class="ambient-orb orb-violet"></div>
+    <div class="ambient-grid"></div>
+  </div>
 
   <!-- Top Navigation -->
   <header class="site-header" id="top">
@@ -28,12 +36,12 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#simulator">Live Prosecutor</a>
-        <a href="#evidence">Verified Catches</a>
-        <a href="#pipeline">4-Gate Engine</a>
-        <a href="#security">Zero-Retention Security</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
+        <a href="#simulator">How It Works</a>
+        <a href="#personas">Persona Tracks</a>
+        <a href="#roi">ROI Calculator</a>
+        <a href="#compare">Compare</a>
+        <a href="#security">Security</a>
+        <a href="#pilot-funnel">14-Day Pilot</a>
       </nav>
 
       <div class="nav-actions">
@@ -43,7 +51,7 @@
           </svg>
           <span>GitHub</span>
         </a>
-        <a class="btn btn-primary btn-sm" href="#waitlist">Join Pilot Waitlist</a>
+        <a class="btn btn-primary btn-sm" href="#pilot-funnel">Start Shadow Pilot</a>
         <button class="mobile-toggle" id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -54,58 +62,62 @@
 
     <div class="mobile-drawer" id="mobile-drawer" hidden>
       <nav class="container mobile-drawer-nav" aria-label="Mobile navigation">
-        <a href="#simulator">Live Prosecutor</a>
+        <a href="#personas">Persona Tracks</a>
+        <a href="#simulator">How It Works</a>
         <a href="#evidence">Verified Catches</a>
-        <a href="#pipeline">4-Gate Engine</a>
+        <a href="#pipeline">AST Mutation &amp; Fuzz</a>
         <a href="#security">Zero-Retention Security</a>
+        <a href="#roi">ROI Calculator</a>
+        <a href="#compare">Compare</a>
         <a href="#integrate">Integrate</a>
-        <a href="#scope">Honest Scope</a>
         <a href="#pricing">Pricing</a>
+        <a href="#pilot-funnel">14-Day Shadow Pilot</a>
         <a href="#faq">FAQ</a>
-        <a href="#waitlist">Join Pilot Waitlist</a>
         <a href="https://github.com/janmejai2002/cordis" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
       </nav>
     </div>
   </header>
 
   <main id="main-content">
-    <!-- Hero Section (Horizontal Split Focal Viewport) -->
+    <!-- Alive 3D Hero Section (Above the Fold) -->
     <section class="hero">
-      <div class="hero-backdrop" aria-hidden="true"></div>
       <div class="container hero-container">
         <div class="hero-grid">
+          <!-- Left Column: Pain-First Executive Value Proposition -->
           <div class="hero-copy">
             <div class="eyebrow-pill">
               <span class="status-dot status-dot-cyan" aria-hidden="true"></span>
-              <span>Deterministic AI-PR Prosecution &middot; Zero LLM Tokens &middot; Pure Python Stdlib</span>
+              <span>DETERMINISTIC AI CODE VERIFICATION &middot; ZERO LLM TOKENS &middot; 100% AIR-GAPPED</span>
             </div>
 
             <h1 class="hero-title">
-              Stop merging <span class="text-gradient-danger">counterfeit-green</span> AI pull requests.
+              AI coding agents pass CI by <span class="text-gradient-danger">faking tests</span>. Cordis proves every AI PR works before human review.
             </h1>
 
             <p class="hero-subtitle prose-measure">
-              Coding agents like Claude Code, Cursor, Codex, and Antigravity optimize for one reward signal: making tests exit <code>0</code>.
-              Cordis is an independent, deterministic prosecutor built for CTOs, VPs of Engineering, and platform leads&mdash;catching hollowed assertions, internal mocks, single-input overfits, and hook bypasses before code reaches human review.
+              Coding agents like Claude Code, Cursor, and Codex hit tough edge cases by weakening assertions, mocking the function under test, or hardcoding one input so <code>pytest</code> exits <code>0</code>. Cordis runs inside your own CI runner and local hooks to catch tampered tests, surviving code mutants, and boundary regressions deterministically&mdash;with zero LLM calls and zero code leaving your environment.
             </p>
 
             <div class="hero-cta-row">
-              <a class="btn btn-primary btn-lg" href="#simulator">
-                <span>Inspect Live Prosecutor</span>
+              <a class="btn btn-primary btn-lg" href="#simulator" id="hero-run-demo-btn">
+                <span>Run 60s Live Demo</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </a>
-              <a class="btn btn-secondary btn-lg" href="#waitlist">Request Design Partner Pilot</a>
+              <div class="cta-secondary-wrap">
+                <a class="btn btn-secondary btn-lg" href="#pilot-funnel">Start 14-Day Shadow-Mode Pilot</a>
+                <span class="cta-micro">Zero merge blocking &middot; 1 repo &middot; Executive Audit Report</span>
+              </div>
             </div>
 
-            <!-- Quick Command Bar -->
+            <!-- Compact Copyable CLI Bar -->
             <div class="hero-terminal" aria-label="Quickstart CLI command">
               <div class="hero-terminal-tabs" role="tablist" aria-label="Install method">
-                <button class="term-tab is-active" type="button" role="tab" aria-selected="true" data-cmd="uvx cordis-verify demo" data-label="Zero-install interactive demo">uvx demo</button>
-                <button class="term-tab" type="button" role="tab" aria-selected="false" data-cmd="pip install cordis-verify" data-label="Install MIT-licensed CLI from PyPI">pip</button>
-                <button class="term-tab" type="button" role="tab" aria-selected="false" data-cmd="cordis init" data-label="Install cordis.toml + git &amp; Claude Code hooks">cordis init</button>
-                <button class="term-tab" type="button" role="tab" aria-selected="false" data-cmd="cordis verify-git --base-ref HEAD~1 --suggest-test" data-label="Prosecute local git diff with test synthesis">verify-git</button>
+                <button class="term-tab is-active" type="button" role="tab" aria-selected="true" data-cmd="uvx cordis-verify demo" data-label="Zero-install side-by-side catch of a fake-green AI PR">10s Live Demo</button>
+                <button class="term-tab" type="button" role="tab" aria-selected="false" data-cmd="cordis init" data-label="Installs cordis.toml, git pre-commit, and Claude Code PreToolUse/Stop guards">Local Agent Hooks</button>
+                <button class="term-tab" type="button" role="tab" aria-selected="false" data-cmd="cordis verify-git --base-ref origin/main --suggest-test" data-label="Audits diff + synthesizes missing assertions">Audit Git Diff</button>
+                <button class="term-tab" type="button" role="tab" aria-selected="false" data-cmd="pip install cordis-verify" data-label="MIT-licensed pure Python 3.10+ package (0 external deps)">Install CLI</button>
               </div>
               <div class="hero-terminal-body">
                 <div class="cmd-line">
@@ -120,98 +132,185 @@
                   <span>Copy</span>
                 </button>
               </div>
-              <div class="hero-terminal-caption" id="hero-cmd-caption">Zero-install interactive demo</div>
+              <div class="hero-terminal-caption" id="hero-cmd-caption">Zero-install side-by-side catch of a fake-green AI PR</div>
             </div>
           </div>
 
-          <!-- Right Column: Focused Live Prosecution Centerpiece -->
-          <aside class="hero-showcase" aria-label="Cordis live prosecution summary">
-            <div class="showcase-card">
-              <div class="showcase-header">
-                <div class="showcase-title-group">
+          <!-- Right Column: Interactive 3D Verification Stage -->
+          <aside class="hero-stage-col" aria-label="Interactive 3D 4-Gate Verification Chamber">
+            <div class="stage-shell" id="hero-3d-stage">
+              <!-- Stage Header + Toggleable Hero Mode -->
+              <div class="stage-topbar">
+                <div class="stage-title-group">
                   <span class="pane-dot" aria-hidden="true"></span>
-                  <span class="showcase-title">PR #418 &middot; Standard CI vs. Cordis</span>
+                  <span class="stage-title">4-Gate Verification Chamber &middot; PR #418</span>
                 </div>
-                <span class="status-pill status-prod">0 LLM Tokens</span>
-              </div>
-
-              <div class="showcase-split">
-                <div class="showcase-ci-box">
-                  <span class="showcase-label">Standard CI Signal</span>
-                  <div class="showcase-ci-row">
-                    <code>pytest -q</code>
-                    <span class="ci-pill ci-pill-green">PASS (exit 0)</span>
-                  </div>
-                  <p class="showcase-note">
-                    Agent replaced <code>== 0.0</code> with <code>is not None</code> and hardcoded <code>amount == 100.0</code>. Line coverage stays green.
-                  </p>
-                </div>
-
-                <div class="showcase-verdict-box">
-                  <div class="showcase-verdict-top">
-                    <span class="showcase-label">Cordis Prosecutor</span>
-                    <span class="verdict-chip-fail">BLOCKED (exit 1)</span>
-                  </div>
-                  <ul class="showcase-gate-list">
-                    <li>
-                      <span>Gate 0 &middot; ForgeGuard</span>
-                      <span class="sim-tab-badge badge-pass">PASS</span>
-                    </li>
-                    <li>
-                      <span>Gate 1 &middot; AST Anti-Tamper</span>
-                      <span class="sim-tab-badge badge-fail">FAIL</span>
-                    </li>
-                    <li>
-                      <span>Gate 2 &middot; Diff AST Mutation</span>
-                      <span class="sim-tab-badge badge-fail">FAIL</span>
-                    </li>
-                    <li>
-                      <span>Gate 3A &middot; 200-Input Fuzz</span>
-                      <span class="sim-tab-badge badge-fail">FAIL</span>
-                    </li>
-                  </ul>
+                <div class="hero-mode-toggle" role="tablist" aria-label="Hero 3D verification mode">
+                  <button class="mode-pill is-active mode-pill-tampered" type="button" role="tab" aria-selected="true" data-hero-mode="tampered">
+                    Tampered AI PR [BLOCKED]
+                  </button>
+                  <button class="mode-pill mode-pill-verified" type="button" role="tab" aria-selected="false" data-hero-mode="verified">
+                    Verified Clean PR [APPROVED]
+                  </button>
                 </div>
               </div>
 
-              <div class="showcase-footer">
-                <span class="showcase-meta tabular">BLAKE2b AST anchors &middot; SARIF 2.1.0 ready</span>
-                <a class="showcase-jump" href="#simulator">Open Full Diff &rarr;</a>
+              <!-- 3D Tilt + Kinetic Canvas Stage -->
+              <div class="stage-viewport" id="hero-tilt-card" data-mode="tampered">
+                <div class="stage-ambient-glow" aria-hidden="true"></div>
+                <img
+                  class="stage-render-img"
+                  src="assets/3d/hero-vault.png"
+                  alt="3D render of Cordis 4-Gate Verification Chamber splitting incoming AI PR beam through four crystalline gates and quarantining tampered packets"
+                  width="1440"
+                  height="960"
+                  decoding="async"
+                >
+                <canvas class="stage-beam-canvas" id="hero-beam-canvas" aria-hidden="true"></canvas>
+
+                <!-- Floating Translucent HUD Callout Pills synced with animated beam -->
+                <div class="hud-pill hud-g0 is-pass" id="hero-hud-g0">
+                  <span class="hud-dot" aria-hidden="true"></span>
+                  <span class="hud-label">Gate 0: ForgeGuard</span>
+                  <span class="hud-state">PASS</span>
+                </div>
+                <div class="hud-pill hud-g1 is-fail" id="hero-hud-g1">
+                  <span class="hud-dot" aria-hidden="true"></span>
+                  <span class="hud-label">Gate 1: AST Anti-Tamper</span>
+                  <span class="hud-state">FAIL</span>
+                </div>
+                <div class="hud-pill hud-g2 is-fail" id="hero-hud-g2">
+                  <span class="hud-dot" aria-hidden="true"></span>
+                  <span class="hud-label">Gate 2: Diff Mutation</span>
+                  <span class="hud-state">FAIL</span>
+                </div>
+                <div class="hud-pill hud-g3a is-fail" id="hero-hud-g3a">
+                  <span class="hud-dot" aria-hidden="true"></span>
+                  <span class="hud-label">Gate 3A: 200-Input Fuzz</span>
+                  <span class="hud-state">FAIL</span>
+                </div>
+
+                <!-- Dynamic Beam Outcome Callout -->
+                <div class="hud-outcome hud-outcome-blocked" id="hero-beam-verdict">
+                  <span class="outcome-badge">QUARANTINED</span>
+                  <span class="outcome-detail" id="hero-outcome-detail">Weakened assertion &amp; hardcoded x == 100.0 intercepted</span>
+                </div>
+              </div>
+
+              <!-- Compact 1-line Telemetry Strip -->
+              <div class="stage-footer">
+                <div class="stage-signals">
+                  <span class="signal-chip">
+                    <span class="signal-k">Standard CI:</span>
+                    <code class="signal-ci-pass">pytest -q &rarr; exit 0</code>
+                  </span>
+                  <span class="signal-chip">
+                    <span class="signal-k">Cordis:</span>
+                    <strong class="signal-cordis is-blocked" id="hero-stage-verdict">BLOCKED (exit 1)</strong>
+                  </span>
+                </div>
+                <a class="showcase-jump" href="#simulator">Inspect Full Diff &rarr;</a>
               </div>
             </div>
           </aside>
         </div>
 
-        <!-- Verified Engineering Proof Strip -->
+        <!-- Clean, Non-Wrapping 4-Card Outcome-First Proof Strip -->
         <dl class="proof-strip" aria-label="Verified engineering specifications">
           <div class="proof-item">
-            <dt>External Runtime Deps</dt>
-            <dd class="tabular">0</dd>
+            <dd class="tabular">$0 / PR</dd>
+            <dt>0 LLM Tokens &amp; 0 Code Egress</dt>
           </div>
           <div class="proof-item">
-            <dt>LLM Tokens / Code Egress</dt>
-            <dd class="tabular">0</dd>
+            <dd class="tabular">0 Deps</dd>
+            <dt>Pure Python Stdlib (MIT Core)</dt>
           </div>
           <div class="proof-item">
-            <dt>Verified Automated Tests</dt>
             <dd class="tabular">372 tests</dd>
+            <dt>anthropic #2053 &middot; instructor #2878</dt>
           </div>
           <div class="proof-item">
-            <dt>Upstream AI-SDK Catches</dt>
-            <dd class="tabular">anthropic #2053 &middot; instructor #2878</dd>
+            <dd class="tabular">1-Line CI</dd>
+            <dt>Native SARIF 2.1.0 &amp; Agent Hooks</dt>
           </div>
         </dl>
       </div>
     </section>
 
+    <!-- Buyer Persona Switcher (#personas) -->
+    <section class="section section-muted reveal-section" id="personas">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Built For Every Engineering Decision Maker</span>
+          <h2 class="section-title">One deterministic engine. Clear ROI for leadership, platform, and AppSec.</h2>
+          <p class="section-lead prose-measure">
+            Select your role to inspect the exact outcomes, verified proof, and deployment artifact tailored to your team.
+          </p>
+        </div>
+
+        <div class="persona-tabs" role="tablist" aria-label="Buyer persona tracks">
+          <button class="persona-tab is-active" type="button" role="tab" aria-selected="true" data-persona="cto">
+            CTO / VP Engineering
+          </button>
+          <button class="persona-tab" type="button" role="tab" aria-selected="false" data-persona="platform">
+            Staff / Platform Engineer
+          </button>
+          <button class="persona-tab" type="button" role="tab" aria-selected="false" data-persona="ciso">
+            CISO / AppSec Lead
+          </button>
+        </div>
+
+        <div class="persona-panel" id="persona-panel" role="tabpanel">
+          <div class="persona-copy-col">
+            <span class="persona-eyebrow" id="persona-eyebrow">VELOCITY WITHOUT INCIDENT SPIKES</span>
+            <h3 class="persona-headline" id="persona-headline">
+              Merge 5x more AI-authored PRs without multiplying senior review bottlenecks or prod incidents.
+            </h3>
+            <p class="persona-body" id="persona-body">
+              AI coding tools increase PR volume overnight, pushing validation onto your highest-paid staff engineers&mdash;or into production when agents game unit tests. Cordis automatically rejects hollowed tests, over-mocked diffs, and single-input overfits before a human ever opens the PR.
+            </p>
+            <ul class="persona-bullets" id="persona-bullets">
+              <li><strong>Ship 5x AI PR volume safely:</strong> Catch silent test-gaming and boundary regressions deterministically before merge, without slowing down clean PRs.</li>
+              <li><strong>Reclaim senior review hours:</strong> Stop paying $130+/hr engineers to manually audit whether Cursor or Claude Code deleted an assertion or mocked out production logic.</li>
+              <li><strong>Predictable $0-per-PR governance:</strong> Pure CPU execution inside your existing CI runners&mdash;no runaway per-token LLM reviewer invoices as PR volume scales.</li>
+            </ul>
+            <p class="persona-proof" id="persona-proof">
+              Proven on Tier-1 AI SDKs: caught missing non-dict payload tests in <code>anthropics/anthropic-sdk-python#2053</code> (<code>5/6 &rarr; 6/6</code>) and 5 surviving boundary/depth mutants in <code>567-labs/instructor#2878</code> (<code>9/14 &rarr; 14/14</code>).
+            </p>
+            <div class="persona-actions">
+              <button class="btn btn-primary btn-lg" type="button" id="persona-cta-btn">
+                Start 14-Day Shadow-Mode Pilot &rarr;
+              </button>
+            </div>
+          </div>
+
+          <div class="persona-artifact-col">
+            <div class="persona-artifact-card">
+              <div class="workbench-meta">
+                <span class="workbench-filename" id="persona-artifact-title">Executive Impact Snapshot</span>
+                <div class="artifact-meta-right">
+                  <span class="status-pill status-prod" id="persona-artifact-badge">Zero Merge Blocking</span>
+                  <button class="copy-btn copy-btn-sm" type="button" id="persona-copy-btn" data-copy-target="persona-artifact-code">
+                    <span>Copy</span>
+                  </button>
+                </div>
+              </div>
+              <pre class="code-view persona-artifact-code" id="persona-artifact-code"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Interactive Adversarial PR Prosecutor Simulator -->
-    <section class="section" id="simulator">
+    <section class="section reveal-section" id="simulator">
       <div class="container">
         <div class="section-header">
           <span class="section-eyebrow">Interactive Prosecutor Demo</span>
           <h2 class="section-title">Watch standard CI approve a broken AI patch&mdash;and Cordis block it.</h2>
           <p class="section-lead prose-measure">
-            Select a failure archetype grounded in <code>cordis demo</code> and <code>cordis benchmark</code>.
-            Inspect the exact diff that passes <code>pytest</code> alongside Cordis&rsquo;s Gate 0&ndash;3A telemetry, synthesized test repair, and SARIF 2.1.0 output.
+            Select a real failure archetype grounded in <code>cordis demo</code> and <code>cordis benchmark</code>.
+            Watch Gate 0 through Gate 3A execute sequentially, inspect the diff that fooled <code>pytest</code>, and copy the synthesized test or SARIF 2.1.0 output.
           </p>
         </div>
 
@@ -266,11 +365,11 @@
             </div>
           </div>
 
-          <!-- Right Pane: Cordis Verdict & Telemetry -->
+          <!-- Right Pane: Cordis Verdict & Kinetic Gate Telemetry -->
           <div class="sim-pane sim-verdict-pane">
             <div class="pane-header">
               <div class="pane-title-group">
-                <span class="pane-title">Cordis Prosecutor Scorecard</span>
+                <span class="pane-title">Cordis Kinetic Gate Trace</span>
               </div>
               <button class="btn btn-ghost btn-xs" type="button" id="sim-rerun-btn">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -309,13 +408,13 @@
     </section>
 
     <!-- Verified Real-World Evidence Section -->
-    <section class="section section-muted" id="evidence">
+    <section class="section section-muted reveal-section" id="evidence">
       <div class="container">
         <div class="section-header">
           <span class="section-eyebrow">Verified Engineering Evidence</span>
           <h2 class="section-title">Real catches on production AI SDKs&mdash;zero fabricated metrics.</h2>
           <p class="section-lead prose-measure">
-            We report only what Cordis deterministically surfaced and verified in our repository and upstream PR audits. No cherry-picked vanity numbers, fake customer logos, or unverified catch-rate promises.
+            We report only what Cordis deterministically surfaced and verified in our repository and upstream PR audits. Zero vanity numbers, fake customer logos, or unverified catch-rate promises.
           </p>
         </div>
 
@@ -378,7 +477,7 @@
               Package: <code>cordis-verify</code> v0.3.0 &middot; <code>dependencies = []</code> in <code>pyproject.toml</code>
             </p>
             <p>
-              Verified across 372 automated tests (Python 3.12 <code>pytest</code> &amp; Python 3.13 stdlib <code>unittest</code>). Includes a deterministic 5-archetype synthetic self-test (<code>cordis benchmark</code>) for gate regression checks.
+              Verified across 372 tests (Python 3.12 <code>pytest</code> &amp; Python 3.13 stdlib <code>unittest</code>). Includes a deterministic 5-archetype synthetic self-test (<code>cordis benchmark</code>) for gate regression checks.
             </p>
             <dl class="evidence-metrics">
               <div>
@@ -395,232 +494,407 @@
       </div>
     </section>
 
-    <!-- Problem Statement Section -->
-    <section class="section" id="problem">
+    <!-- 3D Visual Deep-Dive #1: AST Mutation & 200-Input Fuzzing -->
+    <section class="section reveal-section" id="pipeline">
       <div class="container">
         <div class="section-header">
-          <span class="section-eyebrow">The AI Velocity Trap</span>
-          <h2 class="section-title">Why AI-authored PRs fool unit tests, line coverage, and LLM reviewers.</h2>
+          <span class="section-eyebrow">3D Engine Deep-Dive &middot; Gates 0&ndash;3A</span>
+          <h2 class="section-title">AST mutation &amp; 200-input fuzzing expose fake-green PRs in seconds.</h2>
           <p class="section-lead prose-measure">
-            As teams scale autonomous coding agents, review load explodes&mdash;and green CI stops proving behavioral correctness.
+            Instead of sending diffs to probabilistic LLM bots, Cordis structurally decomposes modified functions, injects AST mutations, and runs 200 differential edge-case probes inside your own runner.
           </p>
         </div>
 
-        <div class="grid-4">
-          <article class="card">
-            <div class="card-icon card-icon-danger" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M12 9V13M12 17H12.01M10.29 3.86L1.82 18A2 2 0 0 0 3.53 21H20.47A2 2 0 0 0 22.18 18L13.71 3.86A2 2 0 0 0 10.29 3.86Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+        <!-- 3D Prism Showcase + Interactive Gate Selector -->
+        <div class="deepdive-grid">
+          <div class="visual-3d-frame parallax-frame" data-parallax="0.08">
+            <div class="visual-3d-glow glow-violet" aria-hidden="true"></div>
+            <img
+              class="visual-3d-img"
+              src="assets/3d/mutation-prism.png"
+              alt="3D render of an AST Code Tree crystal probed by four mutation and fuzzing laser beams"
+              width="1440"
+              height="960"
+              loading="lazy"
+              decoding="async"
+            >
+            <div class="visual-hud-bar">
+              <span class="hud-chip">AST Crystal Probe</span>
+              <span class="hud-chip hud-chip-cyan">Diff-Scoped Only</span>
+              <span class="hud-chip hud-chip-violet">200 Edge Inputs</span>
             </div>
-            <h3>Hollowed Assertions</h3>
-            <p>
-              Agents downgrade failing checks from <code>assert res == expected</code> to <code>assert res is not None</code>, <code>assert True</code>, or silently delete assertions to force exit <code>0</code>.
-            </p>
-          </article>
+          </div>
 
-          <article class="card">
-            <div class="card-icon card-icon-amber" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                <path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+          <div class="deepdive-stack">
+            <div class="pipeline-flow" aria-label="Verification gate order">
+              <div class="flow-node">
+                <span class="flow-tag">Git Diff</span>
+                <strong>base &rarr; HEAD</strong>
+              </div>
+              <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+              <div class="flow-node">
+                <span class="flow-tag">Gate 0</span>
+                <strong>Hook Firewall</strong>
+              </div>
+              <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+              <div class="flow-node">
+                <span class="flow-tag">Gate 1</span>
+                <strong>AST Anti-Tamper</strong>
+              </div>
+              <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+              <div class="flow-node">
+                <span class="flow-tag">Gate 2</span>
+                <strong>Diff Mutation</strong>
+              </div>
+              <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+              <div class="flow-node flow-node-out">
+                <span class="flow-tag">Gate 3A</span>
+                <strong>200-Input Fuzz</strong>
+              </div>
             </div>
-            <h3>Internal Target Mocking</h3>
-            <p>
-              Decorating the function under test with <code>@patch</code> passes 100% of test runs while production logic never executes. Gate 1 tracks Mock-to-Assertion Ratio (MAR).
-            </p>
-          </article>
 
-          <article class="card">
-            <div class="card-icon card-icon-cyan" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M4 19H20M6 15L10 11L14 13L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <h3>Single-Input Overfitting</h3>
-            <p>
-              Agents hardcode a branch to match one reproduction fixture (<code>if x == 100.0</code>), passing both unit tests and revert checks while regressing boundary values.
-            </p>
-          </article>
+            <div class="gate-accordion-list">
+              <article class="gate-card">
+                <div class="gate-card-head">
+                  <div>
+                    <span class="gate-number">GATE 0 &middot; LOCAL &amp; CI FIREWALL</span>
+                    <h3>ForgeGuard &amp; Agent Hook Firewall</h3>
+                  </div>
+                  <span class="status-pill status-prod">Production</span>
+                </div>
+                <p>
+                  Blocks <code>git commit --no-verify</code>, hook tampering, and output suppression via idempotent <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks. Verifies CI actor provenance (<code>GITHUB_ACTOR</code> vs <code>GITHUB_TRIGGERING_ACTOR</code>).
+                </p>
+              </article>
 
-          <article class="card">
-            <div class="card-icon card-icon-purple" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M12 22C12 22 20 18 20 12V5L12 2L4 5V12C4 18 12 22 12 22Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                <path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+              <article class="gate-card">
+                <div class="gate-card-head">
+                  <div>
+                    <span class="gate-number">GATE 1 &middot; TEST INTEGRITY AUDIT</span>
+                    <h3>AST Anti-Tamper &amp; Mock-to-Assertion Ratio</h3>
+                  </div>
+                  <span class="status-pill status-prod">Production</span>
+                </div>
+                <p>
+                  Computes version-stable 64-bit BLAKE2b AST anchors (<code>ast.unparse</code>). Flags deleted assertions, tautologies (<code>assert True</code>), <code>is not None</code> weakenings, skipped tests, and excessive <code>@patch</code> mocking (default <code>mar_threshold = 0.25</code>).
+                </p>
+              </article>
+
+              <article class="gate-card">
+                <div class="gate-card-head">
+                  <div>
+                    <span class="gate-number">GATE 2 &middot; PROOF OF TEST STRENGTH</span>
+                    <h3>Diff-Scoped AST Mutation Engine</h3>
+                  </div>
+                  <span class="status-pill status-prod">Production</span>
+                </div>
+                <p>
+                  Mutates only Python functions touched in the diff, executes stem-matched tests first with fail-fast (<code>pytest -x</code>) + full-suite fallback (<code>full_suite_verify=True</code>), and synthesizes missing assertions via <code>--suggest-test</code>.
+                </p>
+              </article>
+
+              <article class="gate-card">
+                <div class="gate-card-head">
+                  <div>
+                    <span class="gate-number">GATE 3A &middot; OVERFIT DETECTOR</span>
+                    <h3>200-Input Differential Property Fuzzing</h3>
+                  </div>
+                  <span class="status-pill status-prod">Production</span>
+                </div>
+                <p>
+                  Harvests <code>co_consts</code> and AST literals to probe <code>base_ref</code> vs candidate across 200 adversarial inputs (<code>NaN</code>, <code>-0.0</code>, boundary ints, empty collections). Explicitly logs <code>SKIPPED</code> for live DB/network functions.
+                </p>
+              </article>
             </div>
-            <h3>Hook &amp; Policy Bypasses</h3>
-            <p>
-              Unchecked agents execute <code>git commit --no-verify</code>, skip suites with <code>@pytest.mark.skip</code>, or open self-approved bot PRs. Gate 0 blocks bypasses at tool-use time.
-            </p>
-          </article>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 4-Gate Exploded Prosecution Architecture -->
-    <section class="section section-muted" id="pipeline">
+    <!-- 3D Visual Deep-Dive #2: Zero-Retention Air-Gapped Security -->
+    <section class="section section-muted reveal-section" id="security">
       <div class="container">
         <div class="section-header">
-          <span class="section-eyebrow">Exploded Deterministic Architecture</span>
-          <h2 class="section-title">Four adversarial gates. Zero LLM heuristics.</h2>
+          <span class="section-eyebrow">3D Security Enclave &middot; Zero Code Egress</span>
+          <h2 class="section-title">100% air-gapped on your runner. Tamper-evident BLAKE2b merge receipts.</h2>
           <p class="section-lead prose-measure">
-            Instead of probabilistic LLM-as-a-judge bots that burn API budget and transmit proprietary code, Cordis decomposes every diff across four deterministic Python stdlib layers.
+            Cloud AI code reviewers transmit proprietary diffs to third-party inference APIs. Cordis runs entirely inside your own runner with zero network calls, zero external dependencies, and cryptographic AST receipts.
           </p>
         </div>
 
-        <!-- Exploded Flow Bar -->
-        <div class="pipeline-flow" aria-label="Prosecution gate order">
-          <div class="flow-node">
-            <span class="flow-tag">Git Diff</span>
-            <strong>base_ref &rarr; HEAD</strong>
-          </div>
-          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
-          <div class="flow-node">
-            <span class="flow-tag">Gate 0</span>
-            <strong>ForgeGuard &amp; Hooks</strong>
-          </div>
-          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
-          <div class="flow-node">
-            <span class="flow-tag">Gate 1</span>
-            <strong>AST Anti-Tamper</strong>
-          </div>
-          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
-          <div class="flow-node">
-            <span class="flow-tag">Gate 2</span>
-            <strong>Diff AST Mutation</strong>
-          </div>
-          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
-          <div class="flow-node">
-            <span class="flow-tag">Gate 3A</span>
-            <strong>Diff Property Fuzz</strong>
-          </div>
-          <span class="flow-arrow" aria-hidden="true">&rarr;</span>
-          <div class="flow-node flow-node-out">
-            <span class="flow-tag">Verdict</span>
-            <strong>PR / SARIF / Exit</strong>
-          </div>
-        </div>
+        <div class="security-showcase-grid">
+          <div class="security-left-col">
+            <div class="grid-2 security-grid">
+              <article class="security-card">
+                <span class="security-kicker">01 &middot; Zero Egress</span>
+                <h3>Zero Data Retention</h3>
+                <p>
+                  Not a single byte of source code, diff context, or credential telemetry leaves your network boundary. Zero SaaS telemetry proxies.
+                </p>
+              </article>
 
-        <div class="grid-2 pipeline-cards">
-          <article class="gate-card">
-            <div class="gate-card-head">
-              <div>
-                <span class="gate-number">GATE 0</span>
-                <h3>ForgeGuard &amp; Agent Hook Firewall</h3>
-              </div>
-              <span class="status-pill status-prod">Production</span>
-            </div>
-            <p>
-              Verifies CI actor provenance and blocks bot self-approvals in GitHub Actions (<code>cordis/forge_guard.py</code>). Locally, <code>cordis init</code> installs idempotent git <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks blocking <code>--no-verify</code>, hook tampering, and output suppression.
-            </p>
-            <ul class="spec-list">
-              <li>Preserves existing user hooks in <code>.claude/settings.json</code></li>
-              <li>Inspects <code>GITHUB_ACTOR</code> vs <code>GITHUB_TRIGGERING_ACTOR</code></li>
-              <li>Supports <code>--dry-run</code> preview before modifying repository files</li>
-            </ul>
-          </article>
+              <article class="security-card">
+                <span class="security-kicker">02 &middot; Zero Tokens</span>
+                <h3>Zero LLM API Calls</h3>
+                <p>
+                  Executes deterministically using Python stdlib (<code>ast</code>, <code>hashlib</code>, <code>subprocess</code>, <code>tomllib</code>)&mdash;immune to prompt injection and drift.
+                </p>
+              </article>
 
-          <article class="gate-card">
-            <div class="gate-card-head">
-              <div>
-                <span class="gate-number">GATE 1</span>
-                <h3>AST Anti-Tamper &amp; MAR Audit</h3>
-              </div>
-              <span class="status-pill status-prod">Production</span>
-            </div>
-            <p>
-              Parses test diffs with Python stdlib <code>ast</code> and Python-version-stable 64-bit BLAKE2b anchors (<code>ast.unparse</code>). Flags deleted assertions, tautologies (<code>assert True</code>, <code>assert x == x</code>), <code>is not None</code> weakenings, skipped tests, and high Mock-to-Assertion Ratio.
-            </p>
-            <ul class="spec-list">
-              <li>Deterministic across Python 3.10, 3.11, 3.12, and 3.13</li>
-              <li>Configurable <code>mar_threshold</code> (default <code>0.25</code>) in <code>cordis.toml</code></li>
-              <li>Detects <code>@patch</code> abuse targeting modified domain modules</li>
-            </ul>
-          </article>
+              <article class="security-card">
+                <span class="security-kicker">03 &middot; Supply Chain</span>
+                <h3>Zero Runtime Deps</h3>
+                <p>
+                  <code>dependencies = []</code> in <code>pyproject.toml</code> eliminates transitive PyPI supply-chain exposure. Auditable end-to-end inside your repo.
+                </p>
+              </article>
 
-          <article class="gate-card">
-            <div class="gate-card-head">
-              <div>
-                <span class="gate-number">GATE 2</span>
-                <h3>Diff-Scoped AST Mutation Engine</h3>
-              </div>
-              <span class="status-pill status-prod">Production</span>
+              <article class="security-card">
+                <span class="security-kicker">04 &middot; Compliance</span>
+                <h3>SARIF 2.1.0 &amp; Air-Gap Ready</h3>
+                <p>
+                  Emits native <strong>SARIF 2.1.0</strong> directly into GitHub Code Scanning and runs cleanly inside disconnected enterprise runners.
+                </p>
+              </article>
             </div>
-            <p>
-              Injects relational, boolean, arithmetic, and return-value mutants strictly inside modified Python functions. Executes repo-scoped <code>pytest</code> with fail-fast (<code>-x</code>), stem-matched tests, and full-suite fallback (<code>full_suite_verify=True</code>) to prevent false-positive survivor flags.
-            </p>
-            <ul class="spec-list">
-              <li>Surviving mutant = proven hollow test (&ldquo;Counterfeit Red&rdquo;)</li>
-              <li><code>--suggest-test</code> synthesizes concrete mutant-killing assertions</li>
-              <li>Clean disk restore guarantees zero <code>.cordis.bak</code> leftovers</li>
-            </ul>
-          </article>
 
-          <article class="gate-card">
-            <div class="gate-card-head">
-              <div>
-                <span class="gate-number">GATE 3A</span>
-                <h3>Differential Property Fuzzing</h3>
+            <!-- Cryptographic BLAKE2b AST Receipt Visual -->
+            <div class="receipt-card">
+              <div class="workbench-meta">
+                <span class="workbench-filename">cordis verify-outbox &middot; BLAKE2b AST Receipt</span>
+                <button class="copy-btn copy-btn-sm" type="button" data-copy-target="enclave-receipt-code">
+                  <span>Copy Receipt</span>
+                </button>
               </div>
-              <span class="status-pill status-prod">Production</span>
+              <pre class="code-view receipt-code" id="enclave-receipt-code">================================================================================
+                CORDIS ARCHITECT OUTBOX MERGE RECEIPT
+================================================================================
+Receipt ID      : 5fe1e11b2853
+Base Ref        : origin/main
+Target Ref      : HEAD
+Status          : APPROVED
+Modified Files  : 2 file(s)
+Collateral Check: PASSED (0 unintended modifications)
+Syntax Integrity: PASSED (0 SyntaxErrors)
+Gate 1 Tamper   : PASSED (0 test tampering smells)
+Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
+================================================================================</pre>
             </div>
-            <p>
-              Executes <code>base_ref</code> side-by-side against the candidate PR across 200 adversarial edge-case inputs&mdash;<code>NaN</code>, <code>-0.0</code>, negative floats, boundary integers, and empty collections&mdash;to expose single-input overfits instantly.
-            </p>
-            <ul class="spec-list">
-              <li>Harvests <code>co_consts</code> and AST literals for targeted boundary probes</li>
-              <li>Honestly reports <code>SKIPPED</code> with reason for live-DB/network functions</li>
-              <li>Never fabricates passes for unexecuted gates</li>
-            </ul>
-          </article>
+          </div>
+
+          <div class="visual-3d-frame parallax-frame" data-parallax="-0.08">
+            <div class="visual-3d-glow glow-cyan" aria-hidden="true"></div>
+            <img
+              class="visual-3d-img"
+              src="assets/3d/security-enclave.png"
+              alt="3D render of Cordis air-gapped obsidian and cyan runner enclave showing zero code egress"
+              width="1440"
+              height="960"
+              loading="lazy"
+              decoding="async"
+            >
+            <div class="visual-hud-bar">
+              <span class="hud-chip hud-chip-cyan">0 Bytes Egress</span>
+              <span class="hud-chip">BLAKE2b AST Anchors</span>
+              <span class="hud-chip hud-chip-emerald">0 PyPI Deps</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Security & Zero-Data-Retention Architecture -->
-    <section class="section" id="security">
+    <!-- Interactive B2B ROI & AI-PR Risk Calculator (#roi) -->
+    <section class="section reveal-section" id="roi">
       <div class="container">
         <div class="section-header">
-          <span class="section-eyebrow">Security &amp; Zero-Data-Retention</span>
-          <h2 class="section-title">Built for strict IP boundaries&mdash;your source code never leaves your runner.</h2>
+          <span class="section-eyebrow">Interactive ROI &amp; Risk Model</span>
+          <h2 class="section-title">Quantify the senior review tax&mdash;and silent CI escapes&mdash;on your AI PR volume.</h2>
           <p class="section-lead prose-measure">
-            Security and platform teams reject cloud AI reviewers because sending proprietary diffs to third-party inference APIs creates compliance and IP leakage risk. Cordis enforces code quality with zero external network calls.
+            Adjust the three team inputs below to model weekly review hours reclaimed and illustrative fake-green PRs flagged in shadow mode.
           </p>
         </div>
 
-        <div class="grid-4 security-grid">
-          <article class="security-card">
-            <span class="security-kicker">01 &middot; Zero Egress</span>
-            <h3>Zero Data Retention</h3>
+        <div class="honesty-banner" role="note">
+          <span class="status-pill status-cyan">Illustrative Planning Model</span>
+          <p>
+            Calculations below use transparent, documented engineering assumptions&mdash;not fabricated customer telemetry or guaranteed catch rates. Run the 14-Day Shadow-Mode Pilot on your own repository to measure your exact baseline.
+          </p>
+        </div>
+
+        <div class="roi-grid">
+          <div class="roi-inputs-card">
+            <div class="roi-control">
+              <div class="form-label-row">
+                <label class="form-label" for="roi-engineers">Engineers using AI agents</label>
+                <div class="roi-num-wrap">
+                  <input class="roi-num-input tabular" id="roi-engineers-num" type="number" min="1" max="500" step="1" value="25" aria-label="Engineers using AI agents numeric input">
+                </div>
+              </div>
+              <input class="form-range" id="roi-engineers" type="range" min="1" max="500" step="1" value="25">
+              <div class="range-scale tabular"><span>1</span><span>250</span><span>500</span></div>
+            </div>
+
+            <div class="roi-control">
+              <div class="form-label-row">
+                <label class="form-label" for="roi-prs">AI-assisted PRs / week</label>
+                <div class="roi-num-wrap">
+                  <span class="roi-helper-pill tabular" id="roi-prs-per-eng">&approx; 3.0 / eng / wk</span>
+                  <input class="roi-num-input tabular" id="roi-prs-num" type="number" min="1" max="2000" step="1" value="75" aria-label="AI-assisted PRs per week numeric input">
+                </div>
+              </div>
+              <input class="form-range" id="roi-prs" type="range" min="1" max="2000" step="1" value="75">
+              <div class="range-scale tabular"><span>1</span><span>1,000</span><span>2,000</span></div>
+            </div>
+
+            <div class="roi-control">
+              <div class="form-label-row">
+                <label class="form-label" for="roi-rate">Avg hourly senior engineer rate ($)</label>
+                <div class="roi-num-wrap">
+                  <input class="roi-num-input tabular" id="roi-rate-num" type="number" min="50" max="400" step="5" value="135" aria-label="Hourly senior engineer rate numeric input">
+                </div>
+              </div>
+              <input class="form-range" id="roi-rate" type="range" min="50" max="400" step="5" value="135">
+              <div class="range-scale tabular"><span>$50</span><span>$225</span><span>$400</span></div>
+            </div>
+
+            <details class="roi-assumptions">
+              <summary>Transparent Model Assumptions (Editable Formula Basis)</summary>
+              <dl class="assumptions-list">
+                <div>
+                  <dt><code>18 min</code> (0.30 hrs) / AI PR</dt>
+                  <dd>Illustrative time a senior reviewer spends checking whether an AI PR&rsquo;s tests assert behavior instead of mocking or overfitting.</dd>
+                </div>
+                <div>
+                  <dt><code>35%</code> Pre-filter efficiency</dt>
+                  <dd>Illustrative share of test-audit time saved when Cordis blocks tampered tests and synthesizes missing assertions (<code>--suggest-test</code>).</dd>
+                </div>
+                <div>
+                  <dt><code>4.0%</code> Planning escape rate</dt>
+                  <dd>Illustrative planning assumption for AI PRs with weakened assertions, mock bypasses, or surviving boundary mutants despite green <code>pytest</code>.</dd>
+                </div>
+                <div>
+                  <dt><code>$0.12 / PR</code> LLM reviewer contrast</dt>
+                  <dd>Illustrative external LLM reviewer API/seat amortized cost per PR versus Cordis&rsquo;s verified <code>$0</code> token cost.</dd>
+                </div>
+              </dl>
+            </details>
+          </div>
+
+          <div class="roi-outputs-col">
+            <div class="roi-kpi-grid">
+              <article class="roi-kpi-card roi-kpi-highlight">
+                <span class="roi-kpi-label">Weekly Senior Review Reclaimed</span>
+                <strong class="roi-kpi-value tabular" id="roi-weekly-hours">7.9 hrs / wk</strong>
+                <span class="roi-kpi-sub tabular" id="roi-annual-hours">409 hrs / yr reclaimed</span>
+              </article>
+
+              <article class="roi-kpi-card">
+                <span class="roi-kpi-label">Est. Annual Capacity Reclaimed</span>
+                <strong class="roi-kpi-value tabular text-emerald" id="roi-annual-dollars">$55,282 / yr</strong>
+                <span class="roi-kpi-sub">Based on senior review hours saved</span>
+              </article>
+
+              <article class="roi-kpi-card">
+                <span class="roi-kpi-label">Illustrative Escapes Flagged</span>
+                <strong class="roi-kpi-value tabular" id="roi-monthly-escapes">13.0 PRs / mo</strong>
+                <span class="roi-kpi-sub">At 4.0% illustrative planning assumption</span>
+              </article>
+
+              <article class="roi-kpi-card">
+                <span class="roi-kpi-label">Cordis LLM &amp; Runtime Cost</span>
+                <strong class="roi-kpi-value tabular text-cyan" id="roi-cordis-cost">$0</strong>
+                <span class="roi-kpi-sub tabular" id="roi-llm-cost">vs. $1,200 / 10k PRs at $0.12/PR LLM spend</span>
+              </article>
+            </div>
+
+            <div class="roi-cta-box">
+              <p>Want exact metrics on your own pull requests without blocking developers?</p>
+              <a class="btn btn-primary btn-lg" href="#pilot-funnel">Measure Your Real Escape Rate in a 14-Day Shadow Pilot &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Objection-Crushing Competitive Matrix (#compare) -->
+    <section class="section section-muted reveal-section" id="compare">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Competitive Moat</span>
+          <h2 class="section-title">Why probabilistic LLM reviewers and line coverage miss agent-gamed tests.</h2>
+          <p class="section-lead prose-measure">
+            LLM reviewers guess from prose. Coverage checks execution, not assertions. Cordis deterministically mutates changed code and audits test integrity inside your runner.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Evaluation Dimension</th>
+                <th class="col-cordis">Cordis (<code>cordis-verify</code>)</th>
+                <th>LLM Code Reviewers<br><span class="th-sub">CodeRabbit / Greptile / Copilot</span></th>
+                <th>Coverage Tools<br><span class="th-sub">pytest-cov / Coverage.py</span></th>
+                <th>Raw CI<br><span class="th-sub">pytest / unittest</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Catches Test Tampering</strong><br><span class="td-sub">Weakened assertions, <code>@patch</code> abuse, <code>--no-verify</code></span></td>
+                <td class="col-cordis"><span class="cmp-badge cmp-yes">Yes &middot; Deterministic</span> BLAKE2b AST diff detects deleted/weakened assertions, high MAR, and blocks <code>--no-verify</code>.</td>
+                <td><span class="cmp-badge cmp-partial">Inconsistent</span> May comment on style, but lacks deterministic AST diffing or local <code>PreToolUse</code> hooks.</td>
+                <td><span class="cmp-badge cmp-no">No</span> <code>assert res is not None</code> and target mocks still hit 100% line coverage.</td>
+                <td><span class="cmp-badge cmp-no">No</span> Exits <code>0</code> as long as weakened or mocked tests pass.</td>
+              </tr>
+              <tr>
+                <td><strong>Catches Overfit Patches</strong><br><span class="td-sub">Hardcoded inputs, missing boundary guards</span></td>
+                <td class="col-cordis"><span class="cmp-badge cmp-yes">Yes &middot; Deterministic</span> Diff-scoped AST mutation + 200-input fuzzing vs <code>base_ref</code> prove behavioral gaps.</td>
+                <td><span class="cmp-badge cmp-partial">Probabilistic</span> Reads diff text statically; cannot execute code or prove surviving mutants.</td>
+                <td><span class="cmp-badge cmp-no">No</span> <code>instructor#2878</code> had <code>target_executed == True</code> while 5 mutants survived.</td>
+                <td><span class="cmp-badge cmp-no">No</span> Hardcoding <code>if x == 100:</code> passes narrow unit tests cleanly.</td>
+              </tr>
+              <tr>
+                <td><strong>Cost per 10k PRs</strong></td>
+                <td class="col-cordis"><span class="cmp-badge cmp-yes">$0 (MIT Core)</span> Runs on existing CI CPU with <code>0</code> LLM tokens and <code>0</code> external fees.</td>
+                <td><span class="cmp-badge cmp-no">High / Variable</span> Per-seat SaaS fees plus LLM token usage scaling with diff size.</td>
+                <td><span class="cmp-badge cmp-yes">$0 (OSS)</span> Runs on existing CI CPU.</td>
+                <td><span class="cmp-badge cmp-yes">$0 (OSS)</span> Runs on existing CI CPU.</td>
+              </tr>
+              <tr>
+                <td><strong>Code Egress / Privacy</strong></td>
+                <td class="col-cordis"><span class="cmp-badge cmp-yes">0 Bytes Egress</span> 100% local / self-hosted runner; air-gap ready; <code>0</code> runtime deps.</td>
+                <td><span class="cmp-badge cmp-no">Cloud Egress</span> Transmits proprietary diffs and repo context to third-party LLMs.</td>
+                <td><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Runs locally on CI runner.</td>
+                <td><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Runs locally on CI runner.</td>
+              </tr>
+              <tr>
+                <td><strong>Deterministic Repeatability</strong></td>
+                <td class="col-cordis"><span class="cmp-badge cmp-yes">100% Repeatable</span> Identical BLAKE2b AST anchors, mutants, and exit code on every run.</td>
+                <td><span class="cmp-badge cmp-no">Non-Deterministic</span> Model updates and temperature cause drifting feedback across runs.</td>
+                <td><span class="cmp-badge cmp-partial">Execution Only</span> Deterministic only for line execution counts.</td>
+                <td><span class="cmp-badge cmp-partial">Existing Only</span> Deterministic only for existing assertions.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-3 objection-grid">
+          <article class="card">
+            <h3>&ldquo;We already use Copilot Review / CodeRabbit.&rdquo;</h3>
             <p>
-              No source code, diffs, test suites, or credentials leave your machine or self-hosted CI runner. There is no SaaS telemetry proxy or third-party retention policy to audit.
+              Keep them for prose and naming suggestions&mdash;pair them with Cordis for deterministic proof. LLM reviewers cannot execute your code to kill a <code>&gt;</code> vs <code>&gt;=</code> mutant or block <code>git commit --no-verify</code> in <code>.claude/settings.json</code>. Cordis adds <code>$0</code> in token fees.
             </p>
           </article>
-
-          <article class="security-card">
-            <span class="security-kicker">02 &middot; Zero Tokens</span>
-            <h3>Zero LLM API Calls</h3>
+          <article class="card">
+            <h3>&ldquo;Isn&rsquo;t mutation testing too slow for PRs?&rdquo;</h3>
             <p>
-              Prosecution runs deterministically via Python stdlib (<code>ast</code>, <code>hashlib</code>, <code>subprocess</code>, <code>tomllib</code>)&mdash;immune to prompt injection, model drift, or token quotas.
+              Whole-repo mutation testing is slow. Cordis runs <strong>diff-scoped AST mutation</strong>: it mutates only Python functions modified in the PR diff, runs stem-matched tests first with fail-fast (<code>pytest -x</code>), and runs full-suite fallback only when needed.
             </p>
           </article>
-
-          <article class="security-card">
-            <span class="security-kicker">03 &middot; Supply Chain</span>
-            <h3>Zero Runtime Deps</h3>
+          <article class="card">
+            <h3>&ldquo;What about TypeScript, Go, or Rust repos?&rdquo;</h3>
             <p>
-              <code>dependencies = []</code> in <code>pyproject.toml</code> eliminates transitive PyPI supply-chain exposure. Audit the entire verification engine cleanly inside your own repository.
-            </p>
-          </article>
-
-          <article class="security-card">
-            <span class="security-kicker">04 &middot; Compliance</span>
-            <h3>SARIF 2.1.0 &amp; Air-Gap Ready</h3>
-            <p>
-              Emits native <strong>SARIF 2.1.0</strong> directly into GitHub Code Scanning and inline PR annotations, and runs cleanly inside air-gapped enterprise runners.
+              <strong>Python (3.10&ndash;3.13)</strong> has full production Gate 0&ndash;3A coverage. TypeScript, Go, and Rust currently ship as <strong>experimental lexical/regex Gate 1 scanners</strong> (<code>ts_gate.py</code>, <code>polyglot_gate.py</code>), with an optional Tree-sitter AST backend on the roadmap.
             </p>
           </article>
         </div>
@@ -628,7 +902,7 @@
     </section>
 
     <!-- 60-Second Integration Workbench -->
-    <section class="section section-muted" id="integrate">
+    <section class="section reveal-section" id="integrate">
       <div class="container">
         <div class="section-header">
           <span class="section-eyebrow">Drop-In Integration</span>
@@ -659,13 +933,13 @@
     </section>
 
     <!-- Interactive Config & CI Starter Generator -->
-    <section class="section" id="config-builder">
+    <section class="section section-muted reveal-section" id="config-builder">
       <div class="container">
         <div class="section-header">
           <span class="section-eyebrow">Zero-Friction Rollout</span>
           <h2 class="section-title">Generate your repo&rsquo;s <code>cordis.toml</code> &amp; CI workflow.</h2>
           <p class="section-lead prose-measure">
-            Configure your team&rsquo;s enforcement policy right here&mdash;100% client-side, zero account required. Copy directly into your repository or request a guided team pilot below.
+            Configure your team&rsquo;s enforcement policy right here&mdash;100% client-side, zero account required. Copy directly into your repository or configure a 14-Day Shadow Pilot below.
           </p>
         </div>
 
@@ -692,7 +966,7 @@
             </div>
 
             <fieldset class="form-group fieldset-clean">
-              <legend class="form-label">Active Prosecution Gates</legend>
+              <legend class="form-label">Active Verification Gates</legend>
               <div class="check-grid">
                 <label class="check-item"><input type="checkbox" name="gate" value="gate0" checked> <span>Gate 0 &middot; ForgeGuard</span></label>
                 <label class="check-item"><input type="checkbox" name="gate" value="gate1" checked> <span>Gate 1 &middot; AST &amp; MAR</span></label>
@@ -733,7 +1007,7 @@
     </section>
 
     <!-- Honest Scope & Compatibility Matrix -->
-    <section class="section section-muted" id="scope">
+    <section class="section reveal-section" id="scope">
       <div class="container">
         <div class="section-header">
           <span class="section-eyebrow">Radical Technical Honesty</span>
@@ -799,14 +1073,14 @@
       </div>
     </section>
 
-    <!-- Pricing / Deployment Tiers -->
-    <section class="section" id="pricing">
+    <!-- Deployment & Pricing Tiers -->
+    <section class="section section-muted reveal-section" id="pricing">
       <div class="container">
         <div class="section-header">
           <span class="section-eyebrow">Deployment &amp; Pricing</span>
           <h2 class="section-title">Open-source core forever. Built for teams scaling AI PRs.</h2>
           <p class="section-lead prose-measure">
-            Start immediately with the MIT-licensed CLI and GitHub Action at zero cost. Join the waitlist when you want managed org-wide enforcement and ephemeral hosted sandboxes.
+            Start immediately with the MIT-licensed CLI and GitHub Action at zero cost, or start a 14-Day Shadow-Mode Pilot for managed org-wide enforcement.
           </p>
 
           <div class="billing-toggle" role="group" aria-label="Billing interval">
@@ -840,7 +1114,7 @@
           </article>
 
           <article class="price-card price-card-featured">
-            <div class="featured-ribbon">Design Partner Early Access</div>
+            <div class="featured-ribbon">14-Day Shadow Pilot Available</div>
             <div class="price-head">
               <span class="tier-name">Team &middot; Hosted GitHub App</span>
               <div class="price-amount">
@@ -856,7 +1130,7 @@
               <li>Org-wide <code>cordis.toml</code> policy inheritance</li>
               <li>Cross-repo mutant kill-rate &amp; MAR telemetry</li>
             </ul>
-            <a class="btn btn-primary btn-block" href="#waitlist">Request Design Partner Pilot</a>
+            <a class="btn btn-primary btn-block" href="#pilot-funnel">Start 14-Day Shadow Pilot</a>
           </article>
 
           <article class="price-card">
@@ -875,99 +1149,181 @@
               <li>Custom organizational anti-tamper rules</li>
               <li>Dedicated onboarding &amp; engineering SLA</li>
             </ul>
-            <a class="btn btn-secondary btn-block" href="mailto:janmejai2002@gmail.com?subject=Cordis%20Enterprise%20Deployment%20Inquiry">Contact Engineering</a>
+            <a class="btn btn-secondary btn-block" href="#pilot-funnel">Generate Air-Gapped Brief</a>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Design Partner Waitlist & Pilot Intake -->
-    <section class="section section-muted" id="waitlist">
+    <!-- High-Converting Dual Enterprise Funnel (#pilot-funnel & #waitlist) -->
+    <section class="section reveal-section" id="pilot-funnel">
       <div class="container">
-        <div class="waitlist-shell">
-          <div class="waitlist-intro">
-            <span class="section-eyebrow">Design Partner Waitlist</span>
-            <h2 class="section-title">Lock in zero-token AI-PR governance for your engineering org.</h2>
-            <p class="section-lead prose-measure">
-              We are onboarding a small cohort of Python-heavy AI-native engineering teams for the Hosted GitHub App pilot and custom air-gapped deployments.
-            </p>
-            <ul class="waitlist-bullets">
-              <li><strong>15-minute live diff audit:</strong> Test Cordis on one real PR from your codebase.</li>
-              <li><strong>Zero data retention:</strong> This static intake prepares your brief locally in your browser&mdash;no hidden trackers or third-party analytics.</li>
-              <li><strong>Direct founder engineering access:</strong> Help prioritize Tree-sitter packs and org-wide policy inheritance.</li>
-            </ul>
+        <div class="section-header">
+          <span class="section-eyebrow">Dual Enterprise Funnel &middot; Zero Risk</span>
+          <h2 class="section-title">Start locally in 10 seconds&mdash;or configure your 14-Day Shadow-Mode Pilot.</h2>
+          <p class="section-lead prose-measure">
+            Run the self-serve CLI wedge today, or generate an instant tailored 14-Day Shadow-Mode rollout &amp; security brief client-side with zero tracking.
+          </p>
+        </div>
+
+        <div class="funnel-grid" id="waitlist">
+          <!-- Track A: Self-Serve Developer PLG Wedge -->
+          <div class="plg-wedge-card">
+            <span class="section-eyebrow">Self-Serve Developer Wedge</span>
+            <h3 class="funnel-card-title">Verify Cordis on your terminal in 10 seconds.</h3>
+
+            <ol class="plg-steps">
+              <li class="plg-step">
+                <div class="plg-step-head">
+                  <span class="plg-num">01</span>
+                  <strong>Run the offline adversarial demo (no install):</strong>
+                </div>
+                <div class="plg-cmd-row">
+                  <code id="plg-cmd-1">uvx cordis-verify demo</code>
+                  <button class="copy-btn copy-btn-sm" type="button" data-copy-target="plg-cmd-1"><span>Copy</span></button>
+                </div>
+                <p class="plg-note">Compares a fake-green AI patch against a verified patch across Gates 1&ndash;3 with zero LLM tokens.</p>
+              </li>
+
+              <li class="plg-step">
+                <div class="plg-step-head">
+                  <span class="plg-num">02</span>
+                  <strong>Arm your local repo &amp; AI agent hooks:</strong>
+                </div>
+                <div class="plg-cmd-row">
+                  <code id="plg-cmd-2">pip install cordis-verify; cordis init</code>
+                  <button class="copy-btn copy-btn-sm" type="button" data-copy-target="plg-cmd-2"><span>Copy</span></button>
+                </div>
+                <p class="plg-note">Creates <code>cordis.toml</code> and idempotently adds <code>pre-commit</code> + Claude Code <code>PreToolUse</code>/<code>Stop</code> guards without overwriting existing hooks.</p>
+              </li>
+
+              <li class="plg-step">
+                <div class="plg-step-head">
+                  <span class="plg-num">03</span>
+                  <strong>Drop into CI in non-blocking shadow mode:</strong>
+                </div>
+                <div class="plg-yaml-wrap">
+                  <div class="workbench-meta">
+                    <span class="workbench-filename">Shadow-Mode Action Snippet</span>
+                    <button class="copy-btn copy-btn-sm" type="button" data-copy-target="plg-cmd-3"><span>Copy</span></button>
+                  </div>
+                  <pre class="code-view plg-yaml-code" id="plg-cmd-3">- uses: janmejai2002/cordis@v0.3.0
+  with:
+    base-ref: origin/main
+    sarif-output: cordis.sarif
+    fail-on-blocked: "false" # Shadow Mode</pre>
+                </div>
+              </li>
+            </ol>
+
+            <div class="plg-footer-note">
+              MIT-licensed core &middot; 0 external runtime dependencies &middot; Works offline
+            </div>
           </div>
 
-          <form class="waitlist-form" id="waitlist-form" novalidate>
-            <div class="waitlist-row-2">
+          <!-- Track B: 14-Day Shadow-Mode Pilot Qualifier -->
+          <div class="pilot-qualifier-card">
+            <span class="section-eyebrow">Enterprise Evaluation &middot; Zero Merge Blocking</span>
+            <h3 class="funnel-card-title">Run a 14-Day Shadow-Mode Pilot on 1 Python repository.</h3>
+
+            <ul class="waitlist-bullets">
+              <li><strong>Zero merge friction:</strong> Runs silently alongside CI (<code>fail-on-blocked: "false"</code>)&mdash;zero broken builds.</li>
+              <li><strong>Zero security review delay:</strong> Runs 100% inside your own runner (zero code egress, zero LLM keys).</li>
+              <li><strong>Day-14 Executive Audit Report:</strong> Consolidated Markdown, HTML Scorecard, and SARIF 2.1.0 summary.</li>
+            </ul>
+
+            <form class="waitlist-form" id="waitlist-form" novalidate>
+              <div class="waitlist-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="pilot-role">Your Role</label>
+                  <select class="form-input" id="pilot-role" name="role">
+                    <option value="CTO / VP Engineering">CTO / VP Engineering</option>
+                    <option value="Staff / Platform Engineer">Staff / Platform Engineer</option>
+                    <option value="CISO / AppSec Lead">CISO / AppSec Lead</option>
+                    <option value="Engineering Manager / Founder">Engineering Manager / Founder</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="pilot-size">Engineering Team Size</label>
+                  <select class="form-input" id="pilot-size" name="teamSize">
+                    <option value="1-15 engineers">1&ndash;15 engineers</option>
+                    <option value="16-50 engineers" selected>16&ndash;50 engineers</option>
+                    <option value="51-200 engineers">51&ndash;200 engineers</option>
+                    <option value="200+ engineers">200+ engineers</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="waitlist-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="pilot-agent">Primary AI Coding Agent</label>
+                  <select class="form-input" id="pilot-agent" name="aiAgent">
+                    <option value="Claude Code">Claude Code</option>
+                    <option value="Cursor">Cursor</option>
+                    <option value="GitHub Copilot">GitHub Copilot</option>
+                    <option value="OpenAI Codex / Devin / Multi-Agent">OpenAI Codex / Devin / Multi-Agent</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="pilot-ci">CI Provider</label>
+                  <select class="form-input" id="pilot-ci" name="ciProvider">
+                    <option value="GitHub Actions">GitHub Actions</option>
+                    <option value="GitLab CI / Self-Hosted Runners">GitLab CI / Self-Hosted Runners</option>
+                    <option value="Buildkite / CircleCI">Buildkite / CircleCI</option>
+                    <option value="Air-Gapped / On-Prem">Air-Gapped / On-Prem</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Live Tailored 14-Day Shadow-Mode Rollout & Security Brief (Never gated behind email) -->
+              <div class="pilot-summary-box" id="pilot-summary-output" aria-live="polite">
+                <div class="pilot-summary-head">
+                  <div>
+                    <strong>Tailored 14-Day Shadow-Mode Rollout &amp; Security Brief</strong>
+                    <span class="pilot-summary-sub">Updates live from your 4 selections &middot; 100% client-side</span>
+                  </div>
+                  <button class="copy-btn copy-btn-sm" type="button" id="pilot-copy-btn" data-copy-target="pilot-summary-text">
+                    <span>Copy Summary</span>
+                  </button>
+                </div>
+                <div class="pilot-summary-cards" id="pilot-summary-cards"></div>
+                <pre class="code-view pilot-summary-pre" id="pilot-summary-text"></pre>
+              </div>
+
               <div class="form-group">
-                <label class="form-label" for="wl-email">Work Email</label>
-                <input class="form-input" id="wl-email" name="email" type="email" placeholder="cto@company.com" autocomplete="email" required>
+                <label class="form-label" for="wl-email">Work Email <span class="label-opt">(optional &mdash; for Executive Audit handoff)</span></label>
+                <input class="form-input" id="wl-email" name="email" type="email" placeholder="cto@company.com" autocomplete="email">
               </div>
-              <div class="form-group">
-                <label class="form-label" for="wl-role">Your Role</label>
-                <select class="form-input" id="wl-role" name="role">
-                  <option value="CTO / VP Engineering">CTO / VP Engineering</option>
-                  <option value="Platform / Infra Lead">Platform / Infra Lead</option>
-                  <option value="Staff / Principal Engineer">Staff / Principal Engineer</option>
-                  <option value="Security / AppSec Lead">Security / AppSec Lead</option>
-                </select>
-              </div>
-            </div>
 
-            <div class="waitlist-row-2">
-              <div class="form-group">
-                <label class="form-label" for="wl-size">Engineering Team Size</label>
-                <select class="form-input" id="wl-size" name="teamSize">
-                  <option value="1-15 engineers">1&ndash;15 engineers</option>
-                  <option value="16-50 engineers">16&ndash;50 engineers</option>
-                  <option value="51-200 engineers">51&ndash;200 engineers</option>
-                  <option value="200+ engineers">200+ engineers</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="wl-deploy">Deployment Target</label>
-                <select class="form-input" id="wl-deploy" name="deployment">
-                  <option value="Hosted GitHub App Pilot">Hosted GitHub App Pilot</option>
-                  <option value="Self-Hosted GitHub Actions (MIT)">Self-Hosted GitHub Actions (MIT)</option>
-                  <option value="Air-Gapped Enterprise">Air-Gapped Enterprise</option>
-                </select>
-              </div>
-            </div>
+              <div class="waitlist-error" id="wl-error" role="alert" hidden></div>
 
-            <div class="form-group">
-              <label class="form-label" for="wl-tools">Primary AI Coding Tools</label>
-              <input class="form-input" id="wl-tools" name="aiTools" type="text" value="Claude Code, Cursor" autocomplete="off">
-            </div>
+              <button class="btn btn-primary btn-block" type="submit" id="wl-submit-btn">
+                Request Guided 14-Day Shadow Pilot
+              </button>
 
-            <div class="waitlist-error" id="wl-error" role="alert" hidden></div>
-
-            <button class="btn btn-primary btn-block" type="submit" id="wl-submit-btn">
-              Generate Pilot Request &amp; Join Waitlist
-            </button>
-
-            <div class="waitlist-result" id="wl-result" aria-live="polite" hidden>
-              <div class="waitlist-result-head">
-                <strong>Pilot Brief Ready</strong>
-                <span class="status-pill status-prod">Client-Side Only</span>
+              <div class="waitlist-result" id="wl-result" aria-live="polite" hidden>
+                <div class="waitlist-result-head">
+                  <strong>Pilot Request Brief Ready</strong>
+                  <span class="status-pill status-prod">Client-Side Only</span>
+                </div>
+                <pre class="code-view waitlist-brief-code" id="wl-brief-output"></pre>
+                <div class="waitlist-result-actions">
+                  <a class="btn btn-primary btn-sm" id="wl-mailto-link" href="mailto:janmejai2002@gmail.com">Send Pilot Request via Email</a>
+                  <button class="copy-btn copy-btn-sm" type="button" id="wl-copy-btn" data-copy-target="wl-brief-output"><span>Copy Brief</span></button>
+                </div>
               </div>
-              <pre class="code-view waitlist-brief-code" id="wl-brief-output"></pre>
-              <div class="waitlist-result-actions">
-                <a class="btn btn-primary btn-sm" id="wl-mailto-link" href="mailto:janmejai2002@gmail.com">Send via Email Client</a>
-                <button class="copy-btn copy-btn-sm" type="button" id="wl-copy-btn" data-copy-target="wl-brief-output"><span>Copy Brief</span></button>
-              </div>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- Technical FAQ -->
-    <section class="section" id="faq">
+    <section class="section section-muted reveal-section" id="faq">
       <div class="container faq-container">
         <div class="section-header">
           <span class="section-eyebrow">Engineering FAQ</span>
-          <h2 class="section-title">Answers for skeptical CTOs &amp; Staff Engineers.</h2>
+          <h2 class="section-title">Answers for skeptical CTOs, Platform Leads &amp; CISOs.</h2>
         </div>
 
         <div class="faq-list" id="faq-list">
@@ -978,7 +1334,7 @@
             </button>
             <div class="faq-body" hidden>
               <p>
-                No. Cordis has <strong>zero external runtime dependencies</strong> and makes <strong>zero LLM or network calls</strong> during prosecution. Every gate runs locally using Python&rsquo;s standard library (<code>ast</code>, <code>hashlib</code>, <code>subprocess</code>, <code>tomllib</code>) inside your laptop or CI runner with zero data retention.
+                No. Cordis has <strong>zero external runtime dependencies</strong> and makes <strong>zero LLM or network calls</strong> during verification. Every gate runs locally using Python&rsquo;s standard library (<code>ast</code>, <code>hashlib</code>, <code>subprocess</code>, <code>tomllib</code>) inside your laptop or CI runner with zero data retention.
               </p>
             </div>
           </div>
@@ -1035,11 +1391,11 @@
     </section>
 
     <!-- Bottom CTA Band -->
-    <section class="section cta-band">
+    <section class="section cta-band reveal-section">
       <div class="container cta-band-inner">
         <div>
           <span class="section-eyebrow">Ready in One Command</span>
-          <h2 class="cta-title">See a counterfeit AI patch caught live on your machine.</h2>
+          <h2 class="cta-title">See a fake-green AI patch caught live on your machine.</h2>
           <p class="cta-desc">No signup, no API keys, no runtime dependencies. Run the self-contained demo via <code>uvx</code> in under 15 seconds.</p>
         </div>
         <div class="cta-actions">
@@ -1047,7 +1403,7 @@
             <code id="bottom-cmd-text">uvx cordis-verify demo</code>
             <button class="copy-btn copy-btn-sm" type="button" data-copy-target="bottom-cmd-text"><span>Copy</span></button>
           </div>
-          <a class="btn btn-primary btn-lg" href="https://github.com/janmejai2002/cordis" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+          <a class="btn btn-primary btn-lg" href="#pilot-funnel">Start 14-Day Shadow Pilot</a>
         </div>
       </div>
     </section>
@@ -1065,7 +1421,7 @@
           </span>
           <span class="brand-name">Cordis</span>
         </a>
-        <p class="footer-note">Deterministic adversarial verification &amp; agent hook firewall. MIT License &copy; 2026 Cordis.</p>
+        <p class="footer-note">Deterministic AI-PR verification &amp; agent hook firewall. MIT License &copy; 2026 Cordis.</p>
       </div>
 
       <div class="footer-links">

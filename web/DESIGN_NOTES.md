@@ -81,3 +81,31 @@ Design research synthesized from the 7 founder-shared reference videos and verif
 - **How Applied in `web/`:**
   - Built a cohesive, disciplined dark slate system (`#05080f` canvas, `#0b101b` surface, `#111827` elevated) with a sticky translucent header integrated into the hero grid, crisp 1px hairlines, and strictly semantic color usage.
   - Added multi-breakpoint fluid scaling (`clamp()` + progressive container widths up to `1840px` at `3840px` 4K) so layouts never look cramped at `1366px` or stranded in a narrow column at `2560px`/`3840px`.
+
+
+---
+
+## Flagship 3D & GTM Conversion Rebuild (Blender 5.2 + Kinetic Canvas + Dual Funnel)
+
+Following executive review of the earlier flat dark-mode layout and integration of [`web/GTM_COPY_AND_FUNNEL_SPEC.md`](GTM_COPY_AND_FUNNEL_SPEC.md) alongside studio-lit Blender 5.2 renders in `web/assets/3d/`:
+
+1. **Alive 3D Hero Stage (`web/index.html`, `web/styles.css`, `web/app.js`):**
+   - Replaced invented jargon in the opening H1 with pain-first executive positioning: *"AI coding agents pass CI by faking tests. Cordis proves every AI PR works before human review."*
+   - Added dual high-contrast CTAs (**"Run 60s Live Demo"** + **"Start 14-Day Shadow-Mode Pilot"**) and a compact 4-tab CLI copy bar (`uvx cordis-verify demo`, `cordis init`, `verify-git`, `pip install`).
+   - Built an interactive right-pane **4-Gate Verification Chamber** displaying `assets/3d/hero-vault.png` inside a `perspective(1200px)` mouse-reactive 3D tilt viewport with a live HTML5 `<canvas>` kinetic packet beam (`initHero3DStage`), synced translucent gate HUD pills (`Gate 0`–`Gate 3A`), and a live `Tampered AI PR [BLOCKED]` vs `Verified Clean PR [APPROVED]` mode toggle.
+   - Fixed the 4-card outcome-first Proof Strip (`$0 / PR`, `0 Deps`, `372 tests`, `1-Line CI`) with `white-space: nowrap` on desktop/tablet so metrics align cleanly on one row without awkward line wrapping.
+
+2. **Buyer Persona Switcher (`#personas`):**
+   - Implemented an accessible 3-tab switcher (`CTO / VP Engineering`, `Staff / Platform Engineer`, `CISO / AppSec Lead`) backed by `PERSONA_TRACKS` in `web/app.js` that morphs headlines, outcome pillars, verified SDK proof, and a concrete right-pane deployment artifact (Executive Snapshot / GitHub Action Shadow YAML / `OutboxMergeReceipt` `¶5fe1e11b2853#f9e4e244f8697f10`), syncing directly into `#pilot-funnel`.
+
+3. **Kinetic Gate Trace & 3D Deep-Dive Sections (`#simulator`, `#pipeline`, `#security`):**
+   - Upgraded the 4-scenario Prosecutor Simulator with sequential Gate 0 → 1 → 2 → 3A execution progress bars (`is-queued` → `is-running` → final `PASS`/`FAIL`) triggered on scenario switches, Re-run, or the hero "Run 60s Live Demo" button.
+   - Paired `assets/3d/mutation-prism.png` (`#pipeline`) and `assets/3d/security-enclave.png` (`#security`) with subtle scroll-linked parallax (`data-parallax`) and a cryptographic BLAKE2b AST `OutboxMergeReceipt` card.
+
+4. **Interactive B2B ROI Calculator (`#roi`) & Competitive Matrix (`#compare`):**
+   - Implemented `calculateRoiModel()` with synced slider/numeric controls (`roi-engineers`, `roi-prs`, `roi-rate`), explicit **Illustrative Planning Model** disclosure, and expandable assumption constants (`18 min`, `35%`, `4.0%`, `$0.12/PR`).
+   - Added a 4-column comparison table (**Cordis** vs. **LLM Code Reviewers** vs. **Coverage Tools** vs. **Raw CI**) and 3 objection-handling cards.
+
+5. **Dual Enterprise Funnel & 14-Day Shadow-Mode Pilot Qualifier (`#pilot-funnel` / `#waitlist`):**
+   - Paired the 3-step self-serve PLG Wedge with an interactive 4-field Shadow-Mode Pilot Qualifier (`buildTailoredPilotPlan()`) that immediately renders a copyable, client-side tailored rollout & security brief without gating technical guidance behind an email wall.
+   - Ensured organic ambient orbs/dot-grid depth and progressive `IntersectionObserver` scroll reveals (`reveal-ready` / `is-visible`) always respect `prefers-reduced-motion: reduce` and never leave sections stuck at `opacity: 0`.
