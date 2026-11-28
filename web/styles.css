@@ -891,25 +891,25 @@ img {
   box-shadow: 0 0 22px rgba(16, 185, 129, 0.4), 0 12px 28px rgba(0, 0, 0, 0.55);
 }
 
-/* Coordinates matching the 4 crystalline gates in hero-vault.png */
+/* Coordinates matching the 4 crystalline gates in hero-vault.png (4-corner staggered, zero overlap) */
 .hud-g0 {
-  top: 7%;
-  left: 4%;
+  top: 5%;
+  left: 3%;
 }
 
 .hud-g1 {
-  top: 7%;
-  left: 36%;
+  top: 5%;
+  right: 3%;
 }
 
 .hud-g2 {
-  bottom: 22%;
-  right: 26%;
+  bottom: 21%;
+  left: 3%;
 }
 
 .hud-g3a {
-  top: 10%;
-  right: 4%;
+  bottom: 21%;
+  right: 3%;
 }
 
 .hud-outcome {
