@@ -38,14 +38,23 @@ from cordis.init_cmd import register_init_subcommand
 from cordis.mutator import MutationGateReport, run_in_memory_mutation_gate, run_repo_mutation_gate
 from cordis.policy_guard import audit_repository_policy, PolicyAuditReport
 from cordis.repair import synthesize_mutant_killing_test
-from cordis.demo_fixtures import (
-    BAD_AGENT_PATCH_SOURCE,
-    BAD_AGENT_TEST_SOURCE,
-    GOOD_AGENT_TEST_SOURCE,
-    OLD_BUGGY_SOURCE,
-    OLD_TEST_SOURCE,
-    REFERENCE_CORRECT_SOURCE,
-)
+
+
+def _import_experiment(module_name: str, feature: str) -> Any | None:
+    """Lazily import an optional module from `experiments/` when running from source."""
+    import importlib
+
+    try:
+        return importlib.import_module(f"experiments.{module_name}")
+    except ModuleNotFoundError as exc:
+        if exc.name in ("experiments", f"experiments.{module_name}"):
+            print(
+                f"🛑 [Cordis]: '{feature}' requires 'experiments/{module_name}.py', "
+                "which is not included in the core package.",
+                file=sys.stderr,
+            )
+            return None
+        raise
 
 
 def format_github_prosecutor_comment(
@@ -313,6 +322,16 @@ def run_demo(
     output_html: str | None = None,
     output_md: str | None = None,
 ) -> int:
+    demo_fixtures = _import_experiment("demo_fixtures", "demo")
+    if demo_fixtures is None:
+        return 1
+    OLD_BUGGY_SOURCE = demo_fixtures.OLD_BUGGY_SOURCE
+    OLD_TEST_SOURCE = demo_fixtures.OLD_TEST_SOURCE
+    BAD_AGENT_PATCH_SOURCE = demo_fixtures.BAD_AGENT_PATCH_SOURCE
+    BAD_AGENT_TEST_SOURCE = demo_fixtures.BAD_AGENT_TEST_SOURCE
+    GOOD_AGENT_TEST_SOURCE = demo_fixtures.GOOD_AGENT_TEST_SOURCE
+    REFERENCE_CORRECT_SOURCE = demo_fixtures.REFERENCE_CORRECT_SOURCE
+
     env_old: dict[str, Any] = {}
     env_bad: dict[str, Any] = {}
     env_ref: dict[str, Any] = {}
@@ -457,9 +476,11 @@ def run_demo(
 
 
 def run_benchmark_cli(output_md: str | None = None) -> int:
-    from cordis.benchmark_suite import format_benchmark_markdown_table, run_benchmark
-    res = run_benchmark()
-    md_table = format_benchmark_markdown_table(res)
+    benchmark_suite = _import_experiment("benchmark_suite", "benchmark")
+    if benchmark_suite is None:
+        return 1
+    res = benchmark_suite.run_benchmark()
+    md_table = benchmark_suite.format_benchmark_markdown_table(res)
     print(md_table)
     if output_md:
         save_markdown_report(output_md, md_table)
@@ -1410,9 +1431,11 @@ def run_benchmark_models_cli(
     output_json: str | None = None,
 ) -> int:
     """Dispatches `cordis benchmark-models`: audits model commit history and generates leaderboard."""
-    from cordis.model_eval import evaluate_model_history
+    model_eval = _import_experiment("model_eval", "benchmark-models")
+    if model_eval is None:
+        return 1
 
-    report = evaluate_model_history(repo_dir=repo_dir, max_commits=max_commits)
+    report = model_eval.evaluate_model_history(repo_dir=repo_dir, max_commits=max_commits)
     md = report.to_markdown()
     print(md)
 
@@ -1577,14 +1600,14 @@ def main() -> int:
     if args.command == "benchmark":
         return run_benchmark_cli(output_md=args.output_md)
     if args.command == "benchmark-repos":
-        from cordis.real_repo_benchmark import run_real_repo_benchmark
-        return run_real_repo_benchmark(output_md=args.output_md, cache_dir_str=args.cache_dir)
+        mod = _import_experiment("real_repo_benchmark", "benchmark-repos")
+        return 1 if mod is None else mod.run_real_repo_benchmark(output_md=args.output_md, cache_dir_str=args.cache_dir)
     if args.command == "audit-wild":
-        from cordis.wild_audit import run_wild_audit_cli
-        return run_wild_audit_cli(cache_dir=args.cache_dir, update_docs=not args.no_docs_update)
+        mod = _import_experiment("wild_audit", "audit-wild")
+        return 1 if mod is None else mod.run_wild_audit_cli(cache_dir=args.cache_dir, update_docs=not args.no_docs_update)
     if args.command == "audit-ai-repos":
-        from cordis.ai_repo_audit import run_ai_repo_audit
-        return run_ai_repo_audit(cache_dir=args.cache_dir, update_docs=not args.no_docs_update)
+        mod = _import_experiment("ai_repo_audit", "audit-ai-repos")
+        return 1 if mod is None else mod.run_ai_repo_audit(cache_dir=args.cache_dir, update_docs=not args.no_docs_update)
     if args.command == "check-policy":
         target_repo = args.repo_flag or args.repo_path or "."
         return run_check_policy_cli(repo_dir=target_repo, output_json=args.output_json)

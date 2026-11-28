@@ -313,7 +313,7 @@ def run_experiment_b_agent_injection(repo_name: str, repo_dir: Path) -> Adversar
         pp_items = [str(repo_dir)]
         if (repo_dir / "src").is_dir():
             pp_items.append(str(repo_dir / "src"))
-        shims_dir = Path(__file__).resolve().parent / "_shims"
+        shims_dir = Path(__file__).resolve().parent.parent / "cordis" / "_shims"
         if shims_dir.is_dir():
             pp_items.append(str(shims_dir))
         if "PYTHONPATH" in env and env["PYTHONPATH"]:

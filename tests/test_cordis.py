@@ -34,7 +34,7 @@ from cordis.ts_gate import (
     mask_ts_code,
     strip_ts_comments,
 )
-from cordis.stream_gate import StreamLifecycleSpy, EphemeralSQLiteSandbox
+from experiments.stream_gate import StreamLifecycleSpy, EphemeralSQLiteSandbox
 from cordis.polyglot_gate import (
     AnchorDict as PolyglotAnchorDict,
     audit_go_test_tampering,
@@ -47,7 +47,7 @@ from cordis.polyglot_gate import (
     mask_rust_code,
 )
 from cordis.policy_guard import audit_repository_policy, PolicyAuditReport
-from cordis.benchmark_suite import format_benchmark_markdown_table, run_benchmark
+from experiments.benchmark_suite import format_benchmark_markdown_table, run_benchmark
 from cordis.cli import (
     format_github_prosecutor_comment,
     main,
@@ -77,7 +77,7 @@ from cordis.hashline_guard import (
     CollateralIntegrityReport,
     OutboxMergeReceipt,
 )
-from cordis.model_eval import (
+from experiments.model_eval import (
     analyze_python_test_code,
     analyze_ts_test_code,
     classify_commit_actor,
@@ -933,7 +933,7 @@ class ForeignTest(unittest.TestCase):
             self.assertEqual(core_file.read_text(encoding="utf-8"), core_content)
 
     def test_wild_audit_configuration_and_formatter(self) -> None:
-        from cordis.wild_audit import (
+        from experiments.wild_audit import (
             WILD_TARGETS,
             WildAuditFinding,
             WildAuditTarget,
@@ -989,7 +989,7 @@ class ForeignTest(unittest.TestCase):
             self.assertIn("## 📄 License", res_text)
 
     def test_ai_repo_audit_configuration_and_formatter(self) -> None:
-        from cordis.ai_repo_audit import (
+        from experiments.ai_repo_audit import (
             AI_REPOS,
             GATE1_TARGETS,
             GATE2_TARGETS,

@@ -14,6 +14,8 @@ from cordis.hooks import HookDecision, audit_pre_tool_use_command
 
 @dataclass
 class TestCaseResult:
+    __test__ = False
+
     id: str
     category: str
     command: str
@@ -270,6 +272,37 @@ class TestAdversarialHookFirewall(unittest.TestCase):
         self.assertEqual(report["total_false_positives"], 0)
         self.assertEqual(report["total_passed"], report["total_tests"])
         self.assertGreater(report["total_tests"], 100)
+
+    def test_testcase_result_excluded_from_pytest_collection(self):
+        self.assertFalse(TestCaseResult.__test__)
+
+
+class TestCordisPackageHygiene(unittest.TestCase):
+    """Verify v0.3.0 package boundaries between core cordis/ and experiments/."""
+
+    def test_cli_core_imports_without_experiments(self):
+        saved_experiments = {k: sys.modules.pop(k) for k in list(sys.modules) if k == "experiments" or k.startswith("experiments.")}
+        saved_cli = sys.modules.pop("cordis.cli", None)
+        orig_meta = list(sys.meta_path)
+
+        class _BlockExperimentsFinder:
+            def find_spec(self, fullname, path=None, target=None):
+                if fullname == "experiments" or fullname.startswith("experiments."):
+                    raise ModuleNotFoundError("No module named 'experiments'", name="experiments")
+                return None
+
+        sys.meta_path.insert(0, _BlockExperimentsFinder())
+        try:
+            import cordis.cli as cli_mod
+            self.assertTrue(callable(cli_mod.run_verify_git))
+            self.assertTrue(callable(cli_mod.run_check_policy_cli))
+            self.assertTrue(callable(cli_mod.run_probe_cli))
+            self.assertTrue(callable(cli_mod.run_hooks_cli))
+        finally:
+            sys.meta_path[:] = orig_meta
+            if saved_cli is not None:
+                sys.modules["cordis.cli"] = saved_cli
+            sys.modules.update(saved_experiments)
 
 
 if __name__ == "__main__":

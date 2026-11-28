@@ -58,4 +58,6 @@ cordis = "cordis.cli:main"
 cordis-verify = "cordis.cli:main"
 
 [tool.setuptools.packages.find]
+where = ["."]
 include = ["cordis*"]
+exclude = ["experiments*", "tests*", "examples*"]

@@ -31,7 +31,7 @@ import sqlite3
 import unittest
 from typing import AsyncGenerator, Generator
 
-from cordis.stream_gate import EphemeralSQLiteSandbox, StreamLifecycleSpy
+from experiments.stream_gate import EphemeralSQLiteSandbox, StreamLifecycleSpy
 
 
 class TestStreamLifecycleSpyAdversarialStress(unittest.TestCase):

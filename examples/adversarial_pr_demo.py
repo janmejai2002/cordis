@@ -1,7 +1,7 @@
 """Adversarial PR Demo Scenarios (SWE-bench F2P Killer) for Cordis Demo (100% Stdlib Runnable)."""
 from __future__ import annotations
 
-from cordis.demo_fixtures import (
+from experiments.demo_fixtures import (
     BAD_AGENT_PATCH_SOURCE,
     BAD_AGENT_TEST_SOURCE,
     GOOD_AGENT_TEST_SOURCE,

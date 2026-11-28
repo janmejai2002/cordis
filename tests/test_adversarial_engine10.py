@@ -23,7 +23,7 @@ from cordis.hashline_guard import (
     verify_worker_outbox,
 )
 from cordis.memory import EpisodicMemoryLedger
-from cordis.model_eval import (
+from experiments.model_eval import (
     ModelCommitStats,
     analyze_python_test_code,
     analyze_ts_test_code,
