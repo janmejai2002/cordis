@@ -2382,7 +2382,7 @@ class TestCordisHookGuards(unittest.TestCase):
 
             # Uncommitted genuine modification with strong tests that kill all mutants
             src.write_text("def add(a: int, b: int) -> int:\n    return (a + b) * 1\n", encoding="utf-8")
-            t_file.write_text("from calc import add\ndef test_add():\n    assert add(1, 2) == 3\n    assert add(0, 0) == 0\n    assert add(-1, 1) == 0\n    assert add(2, 3) == 5\n", encoding="utf-8")
+            t_file.write_text("from calc import add\ndef test_add():\n    assert add(1, 2) == 3\n    assert add(0, 0) == 0\n    assert add(-1, 1) == 0\n    assert add(2, 3) == 5\n    assert type(add(1, 2)) is int\n", encoding="utf-8")
 
             rc = run_stop_hook_prosecutor(repo_dir=tmp_dir)
             self.assertEqual(rc, 0)

@@ -1,0 +1,6 @@
+{
+  "verifyCmd": "C:\\Python313\\python.exe -m unittest discover -s tests -q",
+  "maxTurns": 35,
+  "maxRetries": 1,
+  "defaultLearningsVisibility": "private"
+}

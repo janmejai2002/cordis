@@ -814,6 +814,22 @@ def run_in_memory_mutation_gate(
         n.name for n in test_tree.body
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test_")
     ]
+    target_fn_stem = target_function.split(".")[-1] if target_function else None
+    relevant_test_classes: set[str] = set()
+    relevant_test_methods: dict[str, set[str]] = {}
+    if target_fn_stem:
+        for node in test_tree.body:
+            if isinstance(node, ast.ClassDef):
+                for item in node.body:
+                    if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name.startswith("test_"):
+                        for sub in ast.walk(item):
+                            if (isinstance(sub, ast.Name) and sub.id == target_fn_stem) or \
+                               (isinstance(sub, ast.Attribute) and sub.attr == target_fn_stem) or \
+                               (isinstance(sub, ast.Constant) and isinstance(sub.value, str) and target_fn_stem in sub.value and len(target_fn_stem) > 4):
+                                relevant_test_classes.add(node.name)
+                                relevant_test_methods.setdefault(node.name, set()).add(item.name)
+                                break
+
 
     target_mod = None
     orig_mod_dict: dict[str, Any] = {}
@@ -872,8 +888,17 @@ def run_in_memory_mutation_gate(
                 val for val in env.values()
                 if isinstance(val, type) and issubclass(val, unittest.TestCase) and val is not unittest.TestCase
             ]
+            if relevant_test_classes:
+                filtered_classes = [c for c in test_case_classes if c.__name__ in relevant_test_classes]
+                if filtered_classes:
+                    test_case_classes = filtered_classes
             for cls in test_case_classes:
-                suite = unittest.TestLoader().loadTestsFromTestCase(cls)
+                method_names = relevant_test_methods.get(cls.__name__)
+                if method_names:
+                    tests_to_run = [cls(m) for m in method_names if hasattr(cls, m)]
+                    suite = unittest.TestSuite(tests_to_run) if tests_to_run else unittest.TestLoader().loadTestsFromTestCase(cls)
+                else:
+                    suite = unittest.TestLoader().loadTestsFromTestCase(cls)
                 stream = io.StringIO()
                 runner = unittest.TextTestRunner(stream=stream)
                 result = runner.run(suite)
