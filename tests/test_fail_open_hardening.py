@@ -18,6 +18,7 @@ from unittest import mock
 from cordis.cli import run_verify_git
 from cordis.git_diff import GitDiffReport, ModifiedFunction
 from cordis.hooks import audit_pre_tool_use_command, run_stop_hook_prosecutor
+from cordis.mutator import _is_mutation_unsafe, run_in_memory_mutation_gate
 
 
 def _init_repo(repo: Path) -> None:
@@ -111,6 +112,25 @@ class TestFirewallFailOpen(unittest.TestCase):
     def test_indirect_b64decode_exec_blocked(self) -> None:
         dec = audit_pre_tool_use_command('python -c "import base64; exec(base64.b64decode(x))"')
         self.assertFalse(dec.allowed)
+
+
+class TestMutationUnsafeGuard(unittest.TestCase):
+    def test_side_effectful_function_is_flagged_and_skipped(self) -> None:
+        src = "import subprocess\ndef deploy():\n    subprocess.run(['git', 'status'])\n    return True\n"
+        reason = _is_mutation_unsafe(src, "deploy")
+        self.assertIn("subprocess", reason)
+        rep = run_in_memory_mutation_gate(
+            src, "def test_deploy():\n    assert True\n", target_function="deploy"
+        )
+        self.assertIn("side-effectful", rep.error)
+        self.assertEqual(rep.total_mutants, 0)
+
+    def test_orchestrator_entrypoint_is_flagged(self) -> None:
+        reason = _is_mutation_unsafe("def run_verify_git():\n    return 0\n", "run_verify_git")
+        self.assertIn("run_verify_git", reason)
+
+    def test_pure_function_is_not_flagged(self) -> None:
+        self.assertIsNone(_is_mutation_unsafe("def add(a, b):\n    return a + b\n", "add"))
 
 
 if __name__ == "__main__":

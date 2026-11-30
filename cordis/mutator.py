@@ -789,6 +789,75 @@ def generate_ast_mutants(
     return mutations
 
 
+_MUTATION_UNSAFE_ENTRYPOINTS = {
+    "main",
+    "run_verify_git",
+    "run_demo",
+    "run_probe_cli",
+    "run_hooks_cli",
+    "run_init",
+    "run_repo_mutation_gate",
+    "run_in_memory_mutation_gate",
+    "run_stop_hook_prosecutor",
+    "handle_stop_hook",
+}
+
+_OS_UNSAFE_METHODS = {
+    "system",
+    "popen",
+    "remove",
+    "unlink",
+    "rmdir",
+    "removedirs",
+    "_exit",
+    "execv",
+    "execve",
+    "spawnl",
+    "spawnv",
+    "startfile",
+}
+_SHUTIL_UNSAFE_METHODS = {"rmtree", "remove", "move", "copy", "copy2", "copytree", "copystat"}
+_PATH_UNSAFE_METHODS = {"write_text", "write_bytes", "unlink", "mkdir", "rmdir", "touch", "replace", "rename"}
+
+
+def _is_mutation_unsafe(source_code: str, target_function: Optional[str]) -> Optional[str]:
+    """Return a skip reason if mutation-testing would execute side-effectful code.
+
+    Executing a mutant of a function that spawns subprocesses or mutates the
+    filesystem is dangerous and non-deterministic in-process, so such targets must
+    fail closed with a loud SKIPPED rather than running the mutant. This mirrors the
+    CLI's fuzzing safety guard for the mutation gate.
+    """
+    if target_function and target_function.split(".")[-1] in _MUTATION_UNSAFE_ENTRYPOINTS:
+        return f"side-effectful orchestrator entrypoint `{target_function}`"
+    try:
+        tree = ast.parse(source_code)
+    except SyntaxError:
+        return None
+    stem = target_function.split(".")[-1] if target_function else None
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and (stem is None or node.name == stem):
+            for sub in ast.walk(node):
+                if not isinstance(sub, ast.Call):
+                    continue
+                if isinstance(sub.func, ast.Name):
+                    if sub.func.id in _MUTATION_UNSAFE_ENTRYPOINTS or sub.func.id in {"subprocess", "shutil"}:
+                        return f"side-effectful call `{sub.func.id}()`"
+                elif isinstance(sub.func, ast.Attribute):
+                    callee = sub.func.attr
+                    base = sub.func.value
+                    base_name = base.id if isinstance(base, ast.Name) else ""
+                    if base_name == "subprocess":
+                        return f"side-effectful call `subprocess.{callee}()`"
+                    if base_name == "os" and callee in _OS_UNSAFE_METHODS:
+                        return f"side-effectful call `os.{callee}()`"
+                    if base_name == "shutil" and callee in _SHUTIL_UNSAFE_METHODS:
+                        return f"side-effectful call `shutil.{callee}()`"
+                    if base_name == "sys" and callee in {"exit"}:
+                        return f"side-effectful call `sys.{callee}()`"
+                    if callee in _PATH_UNSAFE_METHODS:
+                        return f"side-effectful call `.{callee}()`"
+    return None
 
 
 def run_in_memory_mutation_gate(
@@ -807,6 +876,20 @@ def run_in_memory_mutation_gate(
     subset, falls back to executing all remaining tests across every TestCase in
     `test_code` before declaring a survivor.
     """
+    unsafe_reason = _is_mutation_unsafe(source_code, target_function)
+    if unsafe_reason:
+        reason = f"Refusing to execute side-effectful mutant ({unsafe_reason})"
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
+        return MutationGateReport(
+            passed=False,
+            total_mutants=0,
+            killed_mutants=0,
+            survived_mutants=0,
+            results=[],
+            target_executed=False,
+            wrapper_tautology_detected=False,
+            error=reason,
+        )
     try:
         mutants = generate_ast_mutants(
             source_code,

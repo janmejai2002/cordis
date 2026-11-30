@@ -892,7 +892,10 @@ def run_stop_hook_prosecutor(repo_dir: str = ".", max_retries: int = 3) -> int:
                 target_function=mod_fn.name,
                 module_name=mod_name,
             )
-            if not g2_rep.passed:
+            if getattr(g2_rep, "error", None):
+                print(f"  [Gate 2 Mutation] {src_file}::{mod_fn.name}: ⚪ SKIPPED ({g2_rep.error})")
+                gate_skipped = True
+            elif not g2_rep.passed:
                 gate2_failed = True
                 survived = [m for m in g2_rep.results if not m.killed]
                 surviving_mutants.extend(survived)

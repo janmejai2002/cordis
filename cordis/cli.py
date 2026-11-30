@@ -922,6 +922,10 @@ def run_verify_git(
                         target_function=fn,
                         module_name=mod_name,
                     )
+                    if getattr(g2, "error", None):
+                        print(f"  [Gate 2 Mutation] {src_file}::{fn or '<module>'}: ⚪ SKIPPED ({g2.error})")
+                        errored_gates.append(f"Gate 2 {src_file}::{fn}: {g2.error}")
+                        continue
                 else:
                     print(
                         f"  [Gate 2 Mutation] {src_file}::{fn or '<module>'}: "
