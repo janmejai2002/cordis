@@ -567,7 +567,7 @@ def generate_ts_mutants(source_code: str='', target_function: Optional[str]=None
     raw_code = ts_code if ts_code is not None else source_code
     clean_code = raw_code.lstrip('\ufeff')
     if not clean_code.strip():
-        return None
+        return []
     masked = mask_ts_code(clean_code, mask_strings=True)
     anchors = index_ts_ast_anchors(clean_code)
     start_line = 1

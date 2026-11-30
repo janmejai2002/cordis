@@ -288,10 +288,18 @@ def format_terminal_prosecutor_report(
     lines.append(make_row("Gate 3A: Differential Property Fuzzer", g3a_pass, g3a_tm))
 
     # Gate 3B
-    speedup = getattr(gate3_bench_report, "speedup_pct", 0.0)
-    sign = "+" if speedup >= 0 else ""
-    g3b_tm = f"{gate3_bench_report.baseline_median_us:.3f}us -> {gate3_bench_report.candidate_median_us:.3f}us ({sign}{speedup:.1f}%)"
-    lines.append(make_row("Gate 3B: Mann-Whitney U Benchmark", g3b_pass, g3b_tm))
+    g3b_rounds = getattr(gate3_bench_report, "rounds", 0)
+    if g3b_rounds == 0:
+        lines.append(
+            f"{DIM}│{RESET} {pad_cell('Gate 3B: Mann-Whitney U Benchmark', w_g - 2)} {DIM}│{RESET} "
+            f"{YELLOW}{pad_cell('SKIPPED', w_s - 2, 'center')}{RESET} {DIM}│{RESET} "
+            f"{pad_cell('not executed', w_t - 2)} {DIM}│{RESET}"
+        )
+    else:
+        speedup = getattr(gate3_bench_report, "speedup_pct", 0.0)
+        sign = "+" if speedup >= 0 else ""
+        g3b_tm = f"{gate3_bench_report.baseline_median_us:.3f}us -> {gate3_bench_report.candidate_median_us:.3f}us ({sign}{speedup:.1f}%)"
+        lines.append(make_row("Gate 3B: Mann-Whitney U Benchmark", g3b_pass, g3b_tm))
 
     # Table Bottom
     lines.append(f"{DIM}└{'─' * w_g}┴{'─' * w_s}┴{'─' * w_t}┘{RESET}")
@@ -802,6 +810,8 @@ def run_verify_git(
                         g1_reports.append((src_file, g1_rs))
                         if not g1_rs.passed:
                             overall_passed = False
+        if not test_files and not g1_reports:
+            print("  [Gate 1 Test-Tampering] ⚪ SKIPPED (no modified test files)")
     else:
         print("  [Gate 1 Test-Tampering] ⚪ SKIPPED (disabled in cordis.toml)")
 
@@ -860,6 +870,7 @@ def run_verify_git(
 
         for src_file in source_files:
             if not src_file.endswith(".py"):
+                print(f"  [Gate 2 Mutation] {src_file}: ⚪ SKIPPED (non-Python source; mutation gate is Python-only)")
                 continue
             if target_ref:
                 src_code = get_git_file_content(target_ref, src_file, repo_dir=repo_dir) or ""
@@ -867,6 +878,7 @@ def run_verify_git(
                 p = Path(repo_dir) / src_file
                 src_code = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
             if not src_code:
+                print(f"  [Gate 2 Mutation] {src_file}: ⚪ SKIPPED (deleted or empty source file)")
                 continue
 
             file_fns = [
@@ -943,11 +955,13 @@ def run_verify_git(
     if config.is_gate_enabled("gate3a"):
         for func in modified_functions:
             if func.is_test or not func.file_path.endswith(".py"):
+                print(f"  [Gate 3A Differential Fuzzing] {func.file_path}::{func.name}: ⚪ SKIPPED (non-Python or test function)")
                 continue
             old_file_code = get_git_file_content(effective_base, func.file_path, repo_dir=repo_dir)
             if not old_file_code and not target_ref and effective_base != "HEAD":
                 old_file_code = get_git_file_content("HEAD", func.file_path, repo_dir=repo_dir)
             if not old_file_code:
+                print(f"  [Gate 3A Differential Fuzzing] {func.file_path}::{func.name}: ⚪ SKIPPED (old source unavailable)")
                 continue
             p = Path(repo_dir) / func.file_path
             if target_ref:
@@ -955,6 +969,7 @@ def run_verify_git(
             else:
                 new_file_code = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else None
             if not new_file_code:
+                print(f"  [Gate 3A Differential Fuzzing] {func.file_path}::{func.name}: ⚪ SKIPPED (new source unavailable)")
                 continue
 
             unsafe_reason = _is_fuzz_unsafe_function(new_file_code, func.name)
@@ -1039,7 +1054,11 @@ def run_verify_git(
             total_mocks=sum(getattr(rep, "total_mocks", 0) for _, rep in g1_reports),
         )
     else:
-        primary_g1 = audit_test_tampering("", "")
+        from cordis.ast_gate import TestTamperingReport
+
+        primary_g1 = TestTamperingReport(
+            passed=True, old_assert_count=0, new_assert_count=0, violations=[], total_mocks=0
+        )
 
     if g2_reports:
         agg_results = [m for _, _, rep in g2_reports for m in rep.results]

@@ -15,12 +15,13 @@ permissions:
 
 jobs:
   test-matrix:
-    name: Unit & Stress Tests (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    name: Unit & Stress Tests (${{ matrix.os }} / Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -67,7 +68,7 @@ jobs:
           if [ -f cordis_report.md ]; then
             cat cordis_report.md >> $GITHUB_STEP_SUMMARY
           else
-            echo "### 🛡️ Cordis Prosecutor: Verification Completed" >> $GITHUB_STEP_SUMMARY
+            echo "### Cordis Prosecutor: Verification Completed" >> $GITHUB_STEP_SUMMARY
           fi
 
       - name: Post Cordis Verdict PR Comment

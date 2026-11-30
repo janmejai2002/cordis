@@ -98,8 +98,10 @@ def is_test_file(path_str: str, content: Optional[str] = None) -> bool:
             try:
                 if p.is_file() and "#[cfg(test)]" in p.read_text(encoding="utf-8", errors="replace"):
                     return True
-            except OSError:
-                pass
+            except OSError as exc:
+                # Unreadable .rs file: cannot confirm it is a test module, so it is
+                # conservatively classified as a source file (surfaced as SKIPPED upstream).
+                print(f"  ⚠️ SKIPPED: cannot read {path_str} ({type(exc).__name__}); classified as source")
 
     return False
 
