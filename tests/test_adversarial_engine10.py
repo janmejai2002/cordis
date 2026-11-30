@@ -288,13 +288,14 @@ export const helper = (x: number): number => {
             self.assertTrue(any("SyntaxError" in v for v in report.violations))
 
     def test_syntax_error_handling_typescript(self) -> None:
-        """Adversarial check: investigate TypeScript syntax error handling in hashline_guard."""
+        """Adversarial check: TypeScript syntax errors now fail closed via a delimiter heuristic."""
         old_ts = "function target() { return 1; }\n"
         bad_ts = "function target() { const x = (1 + ; }\n"
         report = verify_collateral_ast_integrity(old_ts, bad_ts, ["target"], file_path="app.ts")
-        # Observation: hashline_guard uses regex-based indexing for TS and hardcodes syntax_valid=True
-        # because the Python standard library has no built-in JS/TS parser.
-        self.assertTrue(report.syntax_valid)
+        # No real JS/TS parser exists, but the delimiter-balance heuristic must NOT claim
+        # syntax_valid=True on grossly unbalanced input (finding #20).
+        self.assertFalse(report.syntax_valid)
+        self.assertFalse(report.passed)
 
     def test_worker_outbox_multi_file_and_single_commit(self) -> None:
         """Worker outbox verification under multi-file git diffs, single commits, and dirty trees."""

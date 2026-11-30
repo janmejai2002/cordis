@@ -144,6 +144,7 @@ class CordisConfig:
     test_command: list[str] | None = None
     enabled_gates: list[str] = field(default_factory=lambda: list(DEFAULT_ENABLED_GATES))
     config_path: str | None = None
+    parse_error: str | None = None
 
     def is_gate_enabled(self, gate: str) -> bool:
         """Return True if the specified gate is enabled in ``enabled_gates``."""
@@ -210,8 +211,11 @@ def load_config(repo_dir: str | Path = ".") -> CordisConfig:
     try:
         raw_data = _parse_toml_bytes(cfg_path.read_bytes())
     except Exception as exc:
-        sys.stderr.write(f"⚠️ [Cordis Config]: Failed to parse {cfg_path}: {exc}. Using defaults.\n")
-        return CordisConfig(config_path=str(cfg_path))
+        msg = f"Failed to parse {cfg_path}: {exc}"
+        sys.stderr.write(
+            f"🛑 [Cordis Config Error]: {msg}. Config settings IGNORED; falling back to defaults.\n"
+        )
+        return CordisConfig(config_path=str(cfg_path), parse_error=msg)
 
     section = _extract_section(raw_data)
 

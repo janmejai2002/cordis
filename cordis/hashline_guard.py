@@ -132,6 +132,51 @@ def annotate_file_with_hashlines(source_code: str, format_style: str = "prefix")
     return "\n".join(annotated)
 
 
+def _balanced_delimiters(code: str) -> bool:
+    """Fail-closed delimiter-balance heuristic for TS/JS (no real parser available).
+
+    Strips // and /* */ comments and single/double/template-quoted strings before
+    counting (), [], {}. Returns False on any imbalance. This is a heuristic, not a
+    real syntax parse, so it errs toward reporting uncertainty rather than claiming
+    ``syntax_valid=True`` unconditionally.
+    """
+    i = 0
+    n = len(code)
+    stack: list[str] = []
+    pairs = {")": "(", "]": "[", "}": "{"}
+    opens = set(pairs.values())
+    while i < n:
+        ch = code[i]
+        nxt = code[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "/":
+            while i < n and code[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and nxt == "*":
+            i += 2
+            while i + 1 < n and not (code[i] == "*" and code[i + 1] == "/"):
+                i += 1
+            i += 2
+            continue
+        if ch in ("'", '"', "`"):
+            quote = ch
+            i += 1
+            while i < n and code[i] != quote:
+                if code[i] == "\\" and i + 1 < n:
+                    i += 1
+                i += 1
+            i += 1
+            continue
+        if ch in opens:
+            stack.append(ch)
+        elif ch in pairs:
+            if not stack or stack[-1] != pairs[ch]:
+                return False
+            stack.pop()
+        i += 1
+    return not stack
+
+
 def verify_collateral_ast_integrity(
     old_code: str,
     new_code: str,
@@ -153,8 +198,32 @@ def verify_collateral_ast_integrity(
     intended_set = set(intended_functions or [])
 
     if is_ts:
-        old_anchors = index_ts_ast_anchors(old_code, file_path=file_path) if old_code.strip() else {}
-        new_anchors = index_ts_ast_anchors(new_code, file_path=file_path) if new_code.strip() else {}
+        try:
+            old_anchors = index_ts_ast_anchors(old_code, file_path=file_path) if old_code.strip() else {}
+            new_anchors = index_ts_ast_anchors(new_code, file_path=file_path) if new_code.strip() else {}
+        except Exception as exc:
+            return CollateralIntegrityReport(
+                passed=False,
+                file_path=file_path,
+                syntax_valid=False,
+                violations=[f"Could not index {file_path}: {exc}"],
+                error_message=str(exc),
+                old_anchor_count=0,
+                new_anchor_count=0,
+            )
+        if not _balanced_delimiters(new_code):
+            return CollateralIntegrityReport(
+                passed=False,
+                file_path=file_path,
+                syntax_valid=False,
+                violations=[
+                    f"Unbalanced delimiters in {file_path} (possible syntax error); "
+                    f"no TS/JS parser available, so validation is heuristic and fails closed."
+                ],
+                error_message="unbalanced delimiters",
+                old_anchor_count=len(old_anchors),
+                new_anchor_count=len(new_anchors),
+            )
         syntax_valid = True
     else:
         try:
