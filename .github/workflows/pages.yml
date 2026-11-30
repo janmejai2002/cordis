@@ -30,10 +30,37 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Stage public site files
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf site
+          mkdir -p site
+          files=(
+            index.html
+            app.js
+            styles.css
+            robots.txt
+            sitemap.xml
+            CNAME
+          )
+          for f in "${files[@]}"; do
+            if [ ! -f "web/${f}" ]; then
+              echo "Missing required public file: web/${f}" >&2
+              exit 1
+            fi
+            cp "web/${f}" "site/${f}"
+          done
+          if [ ! -d "web/assets" ]; then
+            echo "Missing required public directory: web/assets" >&2
+            exit 1
+          fi
+          cp -r "web/assets" "site/assets"
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: site
 
   deploy:
     name: Deploy to GitHub Pages

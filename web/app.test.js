@@ -324,7 +324,10 @@ test("SEO metadata, JSON-LD, CNAME, robots.txt, and sitemap.xml are configured f
     "efbbbf",
     "web/CNAME must not have a UTF-8 BOM"
   );
-  assert.equal(cnameBuf.toString("utf8"), "cordis.janmejai.in\n");
+  assert.equal(
+    cnameBuf.toString("utf8").replace(/\r\n$/, "\n"),
+    "cordis.janmejai.in\n"
+  );
 
   const robotsTxt = fs.readFileSync(path.join(WEB_DIR, "robots.txt"), "utf8");
   assert.match(robotsTxt, /User-agent:\s*\*/i);
@@ -360,4 +363,38 @@ test("SEO metadata, JSON-LD, CNAME, robots.txt, and sitemap.xml are configured f
   // Zero external script hosts
   assert.doesNotMatch(INDEX_HTML, /<script[^>]+src=["']https?:\/\//i);
   assert.ok(HERO_IMG_URL.startsWith(BASE_URL));
+});
+
+test("GitHub Pages workflow stages an explicit allowlist into site/ and excludes internal files", () => {
+  const workflowPath = path.resolve(WEB_DIR, "..", ".github", "workflows", "pages.yml");
+  const workflowYml = fs.readFileSync(workflowPath, "utf8").replace(/\r\n/g, "\n");
+
+  // (a) Uploads path: site and never path: web
+  assert.match(workflowYml, /uses:\s*actions\/upload-pages-artifact@v3[\s\S]*?^\s*path:\s*site\s*$/m);
+  assert.doesNotMatch(workflowYml, /^\s*path:\s*web(?:\/.*)?\s*$/m);
+
+  // (b) Staging step exists between checkout and upload-pages-artifact and lists every allowlisted entry
+  const checkoutIdx = workflowYml.indexOf("actions/checkout@");
+  const stageIdx = workflowYml.indexOf("- name: Stage public site files");
+  const uploadIdx = workflowYml.indexOf("actions/upload-pages-artifact@");
+  assert.ok(checkoutIdx !== -1 && stageIdx !== -1 && uploadIdx !== -1);
+  assert.ok(checkoutIdx < stageIdx && stageIdx < uploadIdx, "Staging step must run after checkout and before upload-pages-artifact");
+
+  const stageStepMatch = workflowYml.match(/- name: Stage public site files[\s\S]*?(?=\n\s*- name:|\n\s*deploy:|$)/);
+  assert.ok(stageStepMatch, "Missing Stage public site files step");
+  const stageStepText = stageStepMatch[0];
+
+  for (const entry of ["index.html", "app.js", "styles.css", "robots.txt", "sitemap.xml", "CNAME", "assets"]) {
+    assert.ok(stageStepText.includes(entry), `Staging step must mention allowlisted entry: ${entry}`);
+  }
+
+  // (c) Internal markdown/spec/test/python artefacts are not referenced by any upload path or staging step
+  const uploadPaths = [...workflowYml.matchAll(/^\s*path:\s*(.+?)\s*$/gm)].map((m) => m[1]);
+  assert.deepEqual(uploadPaths, ["site"]);
+  for (const internalArtifact of ["DESIGN_NOTES.md", "GTM_COPY_AND_FUNNEL_SPEC.md", "app.test.js", "scripts"]) {
+    for (const uploadPath of uploadPaths) {
+      assert.ok(!uploadPath.includes(internalArtifact), `Upload path must not reference ${internalArtifact}`);
+    }
+    assert.ok(!stageStepText.includes(internalArtifact), `Staging step must not reference ${internalArtifact}`);
+  }
 });
