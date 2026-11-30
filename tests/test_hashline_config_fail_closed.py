@@ -39,6 +39,49 @@ class TestConfigParseErrorFailClosed(unittest.TestCase):
             cfg = load_config(Path(td))
             self.assertIsNone(cfg.parse_error)
 
+    def test_unknown_key_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            (repo / "cordis.toml").write_text("unknown_key = true\n", encoding="utf-8")
+            cfg = load_config(repo)
+            self.assertTrue(any("unknown_key" in e for e in cfg.validation_errors))
+
+    def test_wrong_type_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            (repo / "cordis.toml").write_text('enabled_gates = "not-a-list"\n', encoding="utf-8")
+            cfg = load_config(repo)
+            self.assertTrue(any("enabled_gates" in e for e in cfg.validation_errors))
+
+    def test_valid_config_produces_no_validation_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            (repo / "cordis.toml").write_text(
+                'exclude_paths = ["vendor", "generated"]\n'
+                "mar_threshold = 0.4\n"
+                'test_command = ["pytest", "-q"]\n'
+                'enabled_gates = ["gate1", "gate2", "gate3a"]\n',
+                encoding="utf-8",
+            )
+            cfg = load_config(repo)
+            self.assertEqual(cfg.validation_errors, [])
+            self.assertIsNone(cfg.parse_error)
+            self.assertEqual(cfg.exclude_paths, ["vendor", "generated"])
+            self.assertEqual(cfg.mar_threshold, 0.4)
+            self.assertEqual(cfg.test_command, ["pytest", "-q"])
+            self.assertEqual(cfg.enabled_gates, ["gate1", "gate2", "gate3a"])
+
+    def test_empty_toml_uses_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            (repo / "cordis.toml").write_text("\n", encoding="utf-8")
+            cfg = load_config(repo)
+            self.assertIsNone(cfg.parse_error)
+            self.assertEqual(cfg.validation_errors, [])
+            self.assertEqual(cfg.mar_threshold, 0.25)
+            self.assertEqual(cfg.enabled_gates, ["gate0", "gate1", "gate2", "gate3a"])
+            self.assertIsNone(cfg.test_command)
+
 
 if __name__ == "__main__":
     unittest.main()

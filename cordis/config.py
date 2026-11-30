@@ -21,6 +21,8 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10 fallback
 
 DEFAULT_ENABLED_GATES: tuple[str, ...] = ("gate0", "gate1", "gate2", "gate3a")
 
+_KNOWN_CONFIG_KEYS: frozenset[str] = frozenset({"exclude_paths", "mar_threshold", "test_command", "enabled_gates"})
+
 _GATE_ALIASES: dict[str, str] = {
     "gate0": "gate0",
     "0": "gate0",
@@ -145,6 +147,7 @@ class CordisConfig:
     enabled_gates: list[str] = field(default_factory=lambda: list(DEFAULT_ENABLED_GATES))
     config_path: str | None = None
     parse_error: str | None = None
+    validation_errors: list[str] = field(default_factory=list)
 
     def is_gate_enabled(self, gate: str) -> bool:
         """Return True if the specified gate is enabled in ``enabled_gates``."""
@@ -219,6 +222,36 @@ def load_config(repo_dir: str | Path = ".") -> CordisConfig:
 
     section = _extract_section(raw_data)
 
+    # Schema validation: unknown keys and wrong types become actionable errors.
+    validation_errors: list[str] = []
+    for key in section:
+        if key not in _KNOWN_CONFIG_KEYS:
+            validation_errors.append(
+                f"Unknown key '{key}' in cordis.toml (supported: {', '.join(sorted(_KNOWN_CONFIG_KEYS))})"
+            )
+    if "exclude_paths" in section and not isinstance(section["exclude_paths"], (str, list)):
+        validation_errors.append(
+            f"exclude_paths must be a string or list of strings (got {type(section['exclude_paths']).__name__})"
+        )
+    if "mar_threshold" in section and (
+        not isinstance(section["mar_threshold"], (int, float)) or isinstance(section["mar_threshold"], bool)
+    ):
+        validation_errors.append(
+            f"mar_threshold must be a non-negative number (got {section['mar_threshold']!r})"
+        )
+    if "test_command" in section and not isinstance(section["test_command"], (str, list)):
+        validation_errors.append(
+            f"test_command must be a string or list of strings (got {type(section['test_command']).__name__})"
+        )
+    if "enabled_gates" in section and not isinstance(section["enabled_gates"], list):
+        validation_errors.append(
+            f"enabled_gates must be a list of strings (got {type(section['enabled_gates']).__name__})"
+        )
+
+    if validation_errors:
+        for err in validation_errors:
+            sys.stderr.write(f"⚠️ [Cordis Config Warning]: {err}\n")
+
     # exclude_paths
     raw_excludes = section.get("exclude_paths", [])
     exclude_paths: list[str] = []
@@ -260,4 +293,5 @@ def load_config(repo_dir: str | Path = ".") -> CordisConfig:
         test_command=test_command,
         enabled_gates=enabled_gates,
         config_path=str(cfg_path),
+        validation_errors=validation_errors,
     )
