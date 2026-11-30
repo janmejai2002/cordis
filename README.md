@@ -36,7 +36,7 @@ Every metric below is tracked with its exact reproduction command in [docs/CLAIM
   - Standard `pytest` / coverage: **`0/5`** caught
   - SWE-bench `Fail-to-Pass` (`git revert`): **`1/5`** caught
   - Cordis 4-Gate AST Prosecutor: **`5/5`** caught (`128.34 ms` on the recorded run; `LLM Diff Reviewers: 0/5` in the report is a methodological characterization, not an executed tool run)
-- **Engine test suite** (`python -m unittest discover -s tests -q`): **`Ran 373 tests ... OK`** (baseline recorded in [docs/CLAIMS.md](docs/CLAIMS.md) on Python 3.13; **`Ran 428 tests in 177.721s — OK`** observed on this checkout with Python 3.13.4)
+- **Engine test suite** (`python -m unittest discover -s tests -q`): **`Ran 432 tests ... OK`** on this checkout with Python 3.13.4 (baseline `373 tests` recorded in [docs/CLAIMS.md](docs/CLAIMS.md))
 - **Upstream catches** (verified via GitHub API on `2026-11-30` in [docs/audits/UPSTREAM_PR_STATUS.md](docs/audits/UPSTREAM_PR_STATUS.md)):
   - `anthropics/anthropic-sdk-python#2053` — submitted PR, **open / unmerged** (`state=open`, `merged=false`)
   - `567-labs/instructor#2878` — closed without merge on `2026-11-05`, with its test-gap content **consolidated into merged `567-labs/instructor#2912`** (`merged=true`, `2026-11-05`)
@@ -64,7 +64,7 @@ python -m cordis.cli verify-git --base-ref HEAD~1
 python -m cordis.cli probe --source path/to/module.py --test tests/test_module.py --func target_fn --suggest-test
 ```
 
-## Pipeline & Current Scope (`v0.3.0`)
+## Pipeline & Current Scope (`v0.4.0`)
 
 | Gate / Module | Scope & Status | What It Verifies |
 | :--- | :--- | :--- |
