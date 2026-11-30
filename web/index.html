@@ -38,7 +38,7 @@
         "alternateName": "cordis-verify",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
-        "softwareVersion": "0.3.0",
+        "softwareVersion": "0.4.0",
         "url": "https://cordis.janmejai.in/",
         "sameAs": "https://github.com/janmejai2002/cordis",
         "description": "Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.",
@@ -260,12 +260,12 @@
 
   <header class="site-header" id="top">
     <div class="container nav-inner">
-      <a class="brand" href="#top" aria-label="Cordis home">
+      <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L20 5.8V11.6C20 16.6 16.6 20.8 12 22.2C7.4 20.8 4 16.6 4 11.6V5.8L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.2L11 14.4L15.6 9.6" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
         <span class="brand-name">Cordis</span>
-        <span class="version-pill">v0.3.0</span>
+        <span class="version-pill">v0.4.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
@@ -408,10 +408,10 @@ RULES
                 <div class="stage-focus-frame" id="hero-focus-frame" aria-hidden="true" hidden></div>
 
                 <div class="gate-pins-layer">
-                  <button type="button" class="gate-pin gate-pin-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false" aria-controls="gate-detail" aria-label="Did the agent skip your hooks? Result: passed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">1</span><span class="gate-pin-state" aria-hidden="true">&#10003;</span></button>
-                  <button type="button" class="gate-pin gate-pin-g1 is-fail" id="hero-hud-g1" data-gate="g1" aria-pressed="false" aria-controls="gate-detail" aria-label="Were the tests weakened or mocked? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">2</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
-                  <button type="button" class="gate-pin gate-pin-g2 is-fail" id="hero-hud-g2" data-gate="g2" aria-pressed="false" aria-controls="gate-detail" aria-label="Does the fix work for more than one input? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">3</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
-                  <button type="button" class="gate-pin gate-pin-g3a is-fail" id="hero-hud-g3a" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail" aria-label="What happens at the edges? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">4</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 1 — Did the agent skip your hooks? Result: passed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">1</span><span class="gate-pin-state" aria-hidden="true">&#10003;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g1 is-fail" id="hero-hud-g1" data-gate="g1" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 2 — Were the tests weakened or mocked? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">2</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g2 is-fail" id="hero-hud-g2" data-gate="g2" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 3 — Does the fix work for more than one input? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">3</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g3a is-fail" id="hero-hud-g3a" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 4 — What happens at the edges? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">4</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
                 </div>
 
                 <div class="hud-outcome hud-outcome-blocked" id="hero-beam-verdict">
@@ -723,7 +723,7 @@ Signature       : Â¶5fe1e11b2853#f9e4e244f8697f10
         </div>
 
         <details class="scope-details" id="scope-details">
-          <summary>v0.3.0 Capabilities &amp; Honest Boundaries (Python vs. TypeScript/Go/Rust &amp; Roadmap)</summary>
+          <summary>v0.4.0 Capabilities &amp; Honest Boundaries (Python vs. TypeScript/Go/Rust &amp; Roadmap)</summary>
           <div class="table-wrap">
             <table class="scope-table">
               <thead><tr><th>Capability</th><th>Status</th><th>Technical Truth</th></tr></thead>
@@ -785,7 +785,7 @@ Signature       : Â¶5fe1e11b2853#f9e4e244f8697f10
                 <td><span class="cmp-badge cmp-yes">$0 (OSS)</span> Runs on existing CI CPU.</td>
               </tr>
               <tr>
-                <td><strong>Code Egress &amp; Scope</strong><br><span class="td-sub">v0.3.0 language &amp; runner boundaries</span></td>
+                <td><strong>Code Egress &amp; Scope</strong><br><span class="td-sub">v0.4.0 language &amp; runner boundaries</span></td>
                 <td class="col-cordis"><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Python 3.10&ndash;3.13 Gates 0&ndash;3A; TS/Go/Rust Gate 1 lexical.</td>
                 <td><span class="cmp-badge cmp-no">Cloud Egress</span> Sends diffs to external LLM APIs.</td>
                 <td><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Per-runtime coverage plugins.</td>
@@ -870,7 +870,7 @@ Signature       : Â¶5fe1e11b2853#f9e4e244f8697f10
                 <span class="workbench-filename">cordis.toml</span>
                 <button class="copy-btn copy-btn-sm" type="button" data-copy-target="toml-out"><span>Copy TOML</span></button>
               </div>
-              <pre class="code-view output-code" id="toml-out"># Generated by Cordis Policy Builder (v0.3.0)
+              <pre class="code-view output-code" id="toml-out"># Generated by Cordis Policy Builder (v0.4.0)
 exclude_paths = ["migrations/", "generated/", "docs/"]
 mar_threshold = 0.25
 enabled_gates = ["gate0", "gate1", "gate2", "gate3a"]
@@ -901,7 +901,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run Cordis Verifier
-        uses: janmejai2002/cordis@v0.3.0
+        uses: janmejai2002/cordis@v0.4.0
         with:
           base-ref: "origin/main"
           github-comment: "true"
@@ -1072,7 +1072,7 @@ CI      : GitHub Actions
    Run `cordis init` to install idempotent `.claude/settings.json` PreToolUse &amp; Stop hooks blocking `--no-verify`, hook tampering, and output suppression locally before PR creation.
 
 3. Ready-to-Run CI Configuration (GitHub Actions)
-   uses: janmejai2002/cordis@v0.3.0 with base-ref: origin/main, sarif-output: cordis.sarif, fail-on-blocked: "false"
+   uses: janmejai2002/cordis@v0.4.0 with base-ref: origin/main, sarif-output: cordis.sarif, fail-on-blocked: "false"
 
 4. Security &amp; Executive Guarantee
    Zero merge disruption during the 14-day shadow window; Day-14 audit quantifies exact weakened assertions, mock bypasses, and surviving mutants.</pre>
