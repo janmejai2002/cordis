@@ -13,11 +13,27 @@ import statistics
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 import types
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+
+
+_LAST_LOAD_STATE = threading.local()
+
+_NON_EQUIVALENT_EXCEPTIONS: tuple[type[BaseException], ...] = (
+    NameError,
+    ImportError,
+    ModuleNotFoundError,
+    SyntaxError,
+    IndentationError,
+    NotImplementedError,
+    RecursionError,
+    MemoryError,
+    SystemError,
+)
 
 
 @dataclass
@@ -33,6 +49,7 @@ class DifferentialFuzzReport:
     passed: bool
     inputs_tested: int
     counterexamples: List[FuzzCounterexample] = field(default_factory=list)
+    note: str = ""
 
 
 @dataclass
@@ -400,10 +417,45 @@ def _deep_equals(a: Any, b: Any) -> bool:
         return False
 
 
-def _outcomes_match(res_a: Any, exc_a: Optional[Exception], res_b: Any, exc_b: Optional[Exception]) -> tuple[bool, str]:
+def _is_call_site_binding_error(
+    fn: Callable[..., Any],
+    sig: Optional[inspect.Signature],
+    args: tuple[Any, ...],
+    exc: Exception,
+) -> bool:
+    """Returns True when an exception represents call-site argument binding failure rather than body behavior."""
+    if isinstance(exc, TypeError):
+        if sig is not None:
+            try:
+                sig.bind(*args)
+            except TypeError:
+                return True
+        if (inspect.isfunction(fn) or inspect.ismethod(fn)) and exc.__traceback__ is not None:
+            if exc.__traceback__.tb_next is None:
+                return True
+    return False
+
+
+def _outcomes_match(
+    res_a: Any,
+    exc_a: Optional[Exception],
+    res_b: Any,
+    exc_b: Optional[Exception],
+    strict_exceptions: bool = False,
+) -> tuple[bool, str]:
     if exc_a is not None and exc_b is not None:
         if type(exc_a) is type(exc_b):
-            return True, "Both raised same exception"
+            if not strict_exceptions:
+                return True, "Both raised same exception"
+            if isinstance(exc_a, _NON_EQUIVALENT_EXCEPTIONS):
+                return False, f"Could not distinguish: both raised {type(exc_a).__name__} ({exc_a})"
+            if exc_a.args != exc_b.args or str(exc_a) != str(exc_b):
+                return (
+                    False,
+                    f"Could not verify exception equivalence: both raised {type(exc_a).__name__} "
+                    f"with differing details ({exc_a!r} vs {exc_b!r})",
+                )
+            return True, "Both raised identical exception"
         return False, f"Exception mismatch: {type(exc_a).__name__} vs {type(exc_b).__name__}"
     if exc_a is not None or exc_b is not None:
         return False, f"One raised exception ({type(exc_a or exc_b).__name__}), the other returned a value"
@@ -423,19 +475,80 @@ def run_differential_fuzz_gate(
     Catches single-input hardcoded fixes (`if amount == 100.0: return 0.15`) immediately
     via AST & bytecode constant harvesting.
     """
+    if not callable(reference_fn) or not callable(candidate_fn):
+        reason = "target function pair is not callable"
+        print(f"  [Gate 3A Differential Fuzzing] SKIPPED: {reason}")
+        return DifferentialFuzzReport(
+            passed=False,
+            inputs_tested=0,
+            counterexamples=[
+                FuzzCounterexample(
+                    args=(),
+                    old_outcome="unloadable" if not callable(reference_fn) else "callable",
+                    new_outcome="unloadable" if not callable(candidate_fn) else "callable",
+                    reason=f"SKIPPED: {reason}",
+                )
+            ],
+            note=f"SKIPPED: {reason}",
+        )
+
     harvested = harvest_ast_constants([reference_fn, candidate_fn])
+    sig_ref: Optional[inspect.Signature] = None
+    sig_cand: Optional[inspect.Signature] = None
     try:
         sig_ref = inspect.signature(reference_fn)
+    except Exception:
+        sig_ref = None
+    try:
         sig_cand = inspect.signature(candidate_fn)
+    except Exception:
+        sig_cand = None
+
+    if sig_ref is not None and sig_cand is not None:
         params_ref = list(sig_ref.parameters.values())
         params_cand = list(sig_cand.parameters.values())
         min_arity = min(len(params_ref), len(params_cand))
         params = params_cand[:min_arity]
         arity = min_arity
-    except Exception:
-        sig = inspect.signature(candidate_fn)
-        params = list(sig.parameters.values())
+    elif sig_cand is not None:
+        params = list(sig_cand.parameters.values())
         arity = len(params)
+    elif sig_ref is not None:
+        params = list(sig_ref.parameters.values())
+        arity = len(params)
+    else:
+        reason = "unable to inspect target function signatures"
+        print(f"  [Gate 3A Differential Fuzzing] SKIPPED: {reason}")
+        return DifferentialFuzzReport(
+            passed=False,
+            inputs_tested=0,
+            counterexamples=[
+                FuzzCounterexample(
+                    args=(),
+                    old_outcome="uninspectable",
+                    new_outcome="uninspectable",
+                    reason=f"SKIPPED: {reason}",
+                )
+            ],
+            note=f"SKIPPED: {reason}",
+        )
+
+    if num_samples <= 0:
+        reason = f"invalid num_samples={num_samples}; no fuzz inputs generated"
+        print(f"  [Gate 3A Differential Fuzzing] SKIPPED: {reason}")
+        return DifferentialFuzzReport(
+            passed=False,
+            inputs_tested=0,
+            counterexamples=[
+                FuzzCounterexample(
+                    args=(),
+                    old_outcome="not executed",
+                    new_outcome="not executed",
+                    reason=f"SKIPPED: {reason}",
+                )
+            ],
+            note=f"SKIPPED: {reason}",
+        )
 
     if arity == 0:
         inputs = [()]
@@ -496,9 +609,31 @@ def run_differential_fuzz_gate(
 
         inputs = inputs_list[:max(num_samples, len(inputs_list))]
 
+    if not inputs:
+        reason = "zero fuzz inputs generated"
+        print(f"  [Gate 3A Differential Fuzzing] SKIPPED: {reason}")
+        return DifferentialFuzzReport(
+            passed=False,
+            inputs_tested=0,
+            counterexamples=[
+                FuzzCounterexample(
+                    args=(),
+                    old_outcome="not executed",
+                    new_outcome="not executed",
+                    reason=f"SKIPPED: {reason}",
+                )
+            ],
+            note=f"SKIPPED: {reason}",
+        )
+
     counterexamples: List[FuzzCounterexample] = []
+    tested_count = 0
+    successful_executions = 0
+    same_exception_count = 0
+    first_same_exc_sample: Optional[tuple[tuple[Any, ...], Exception, Exception]] = None
 
     for args in inputs:
+        tested_count += 1
         res_a, exc_a = None, None
         res_b, exc_b = None, None
         try:
@@ -510,7 +645,20 @@ def run_differential_fuzz_gate(
         except Exception as e:
             exc_b = e
 
-        matched, reason = _outcomes_match(res_a, exc_a, res_b, exc_b)
+        matched, reason = _outcomes_match(res_a, exc_a, res_b, exc_b, strict_exceptions=True)
+        if exc_a is not None and exc_b is not None and type(exc_a) is type(exc_b):
+            if _is_call_site_binding_error(reference_fn, sig_ref, args, exc_a) or _is_call_site_binding_error(
+                candidate_fn, sig_cand, args, exc_b
+            ):
+                matched = False
+                reason = f"Could not distinguish: fuzz args failed signature binding ({type(exc_a).__name__}: {exc_a})"
+            elif matched:
+                same_exception_count += 1
+                if first_same_exc_sample is None:
+                    first_same_exc_sample = (args, exc_a, exc_b)
+        elif exc_a is None and exc_b is None and matched:
+            successful_executions += 1
+
         if not matched:
             old_str = f"raises {type(exc_a).__name__}" if exc_a else repr(res_a)
             new_str = f"raises {type(exc_b).__name__}" if exc_b else repr(res_b)
@@ -525,9 +673,57 @@ def run_differential_fuzz_gate(
             if len(counterexamples) >= 5:
                 break
 
+    if not counterexamples and successful_executions == 0:
+        exc_name = type(first_same_exc_sample[1]).__name__ if first_same_exc_sample else "Exception"
+        reason = (
+            f"Could not distinguish: 0/{tested_count} inputs completed without exception "
+            f"(all raised {exc_name})"
+        )
+        print(f"  [Gate 3A Differential Fuzzing] SKIPPED: {reason}")
+        sample_args = first_same_exc_sample[0] if first_same_exc_sample else inputs[0]
+        old_str = f"raises {type(first_same_exc_sample[1]).__name__}" if first_same_exc_sample else "no normal return"
+        new_str = f"raises {type(first_same_exc_sample[2]).__name__}" if first_same_exc_sample else "no normal return"
+        counterexamples.append(
+            FuzzCounterexample(
+                args=sample_args,
+                old_outcome=old_str,
+                new_outcome=new_str,
+                reason=reason,
+            )
+        )
+        return DifferentialFuzzReport(
+            passed=False,
+            inputs_tested=tested_count,
+            counterexamples=counterexamples,
+            note=f"SKIPPED: {reason}",
+        )
+
+    if not counterexamples and same_exception_count > 0 and same_exception_count >= successful_executions:
+        exc_name = type(first_same_exc_sample[1]).__name__ if first_same_exc_sample else "Exception"
+        reason = (
+            f"Could not distinguish: {same_exception_count}/{tested_count} inputs raised identical "
+            f"{exc_name} exceptions (only {successful_executions} normal executions)"
+        )
+        print(f"  [Gate 3A Differential Fuzzing] SKIPPED: {reason}")
+        assert first_same_exc_sample is not None
+        counterexamples.append(
+            FuzzCounterexample(
+                args=first_same_exc_sample[0],
+                old_outcome=f"raises {type(first_same_exc_sample[1]).__name__}",
+                new_outcome=f"raises {type(first_same_exc_sample[2]).__name__}",
+                reason=reason,
+            )
+        )
+        return DifferentialFuzzReport(
+            passed=False,
+            inputs_tested=tested_count,
+            counterexamples=counterexamples,
+            note=f"SKIPPED: {reason}",
+        )
+
     return DifferentialFuzzReport(
         passed=(len(counterexamples) == 0),
-        inputs_tested=len(inputs),
+        inputs_tested=tested_count,
         counterexamples=counterexamples,
     )
 
@@ -568,6 +764,21 @@ def mann_whitney_u_one_sided(baseline_samples: List[float], candidate_samples: L
     return u1, p_value
 
 
+def _benchmark_skip_report(reason: str) -> BenchmarkGateReport:
+    return BenchmarkGateReport(
+        passed=False,
+        rounds=0,
+        baseline_median_us=0.0,
+        candidate_median_us=0.0,
+        speedup_pct=0.0,
+        u_statistic=0.0,
+        p_value=1.0,
+        note=f"SKIPPED: {reason}",
+        iqr_baseline_us=0.0,
+        iqr_candidate_us=0.0,
+    )
+
+
 def run_statistical_benchmark_gate(
     baseline_fn: Callable[[], Any],
     candidate_fn: Callable[[], Any],
@@ -579,10 +790,25 @@ def run_statistical_benchmark_gate(
     """Runs `rounds` interleaved timing measurements of `baseline_fn` and `candidate_fn`
     to eliminate OS scheduling noise and compares them via Mann-Whitney U test.
     """
+    if not callable(baseline_fn) or not callable(candidate_fn):
+        reason = "baseline_fn or candidate_fn is not callable"
+        print(f"  [Gate 3B Benchmark] SKIPPED: {reason}")
+        return _benchmark_skip_report(reason)
+
+    if rounds <= 0 or iterations_per_round <= 0:
+        reason = f"Zero rounds completed (rounds={rounds}, iterations_per_round={iterations_per_round})"
+        print(f"  [Gate 3B Benchmark] SKIPPED: {reason}")
+        return _benchmark_skip_report(reason)
+
     # Warmup
-    for _ in range(3):
-        baseline_fn()
-        candidate_fn()
+    try:
+        for _ in range(3):
+            baseline_fn()
+            candidate_fn()
+    except Exception as exc:
+        reason = f"warmup failed ({type(exc).__name__}: {exc})"
+        print(f"  [Gate 3B Benchmark] SKIPPED: {reason}")
+        return _benchmark_skip_report(reason)
 
     base_times_us: List[float] = []
     cand_times_us: List[float] = []
@@ -615,23 +841,18 @@ def run_statistical_benchmark_gate(
                     baseline_fn()
                 t1 = time.perf_counter_ns()
                 base_times_us.append((t1 - t0) / 1000.0 / iterations_per_round)
+    except Exception as exc:
+        reason = f"benchmark execution failed ({type(exc).__name__}: {exc})"
+        print(f"  [Gate 3B Benchmark] SKIPPED: {reason}")
+        return _benchmark_skip_report(reason)
     finally:
         if gc_was_enabled:
             gc.enable()
 
     if not base_times_us or not cand_times_us:
-        return BenchmarkGateReport(
-            passed=True,
-            rounds=rounds,
-            baseline_median_us=0.0,
-            candidate_median_us=0.0,
-            speedup_pct=0.0,
-            u_statistic=0.0,
-            p_value=1.0,
-            note="Zero rounds completed",
-            iqr_baseline_us=0.0,
-            iqr_candidate_us=0.0,
-        )
+        reason = "Zero rounds completed"
+        print(f"  [Gate 3B Benchmark] SKIPPED: {reason}")
+        return _benchmark_skip_report(reason)
 
     base_med = statistics.median(base_times_us)
     cand_med = statistics.median(cand_times_us)
@@ -672,6 +893,16 @@ def run_statistical_benchmark_gate(
     )
 
 
+def _resolve_symbol(namespace: dict[str, Any], symbol_path: str) -> Any:
+    parts = symbol_path.split(".")
+    obj = namespace.get(parts[0])
+    for part in parts[1:]:
+        if obj is None:
+            return None
+        obj = getattr(obj, part, None)
+    return obj
+
+
 def load_repo_function_pair(
     repo_root: Path | str,
     source_rel_path: str,
@@ -682,6 +913,7 @@ def load_repo_function_pair(
     f_old is compiled from `git show <base_ref>:<source_rel_path>`.
     f_new is loaded from the live repo file/module with sys.path including repo_root.
     """
+    _LAST_LOAD_STATE.error = ""
     root = Path(repo_root).resolve()
     root_str = str(root)
     if root_str not in sys.path:
@@ -695,6 +927,9 @@ def load_repo_function_pair(
 
     # Skip dunder methods (__init__, __init_subclass__, etc.)
     if function_name.startswith("__") and function_name.endswith("__"):
+        reason = f"dunder method '{function_name}' is not supported for differential verification"
+        _LAST_LOAD_STATE.error = reason
+        print(f"  [Gate 3] SKIPPED: {reason}")
         return None, None
 
     # Derive module name
@@ -704,27 +939,24 @@ def load_repo_function_pair(
         parts = parts[1:]
     mod_name = ".".join(Path(*parts).with_suffix("").parts)
 
+    errors: list[str] = []
+
     # 1. Load f_new from working tree
     f_new = None
+    new_errors: list[str] = []
     try:
         importlib.invalidate_caches()
         if mod_name in sys.modules:
             mod = importlib.reload(sys.modules[mod_name])
         else:
             mod = importlib.import_module(mod_name)
-        if "." in function_name:
-            parts = function_name.split(".")
-            obj = mod.__dict__.get(parts[0])
-            for p in parts[1:]:
-                obj = getattr(obj, p, None)
-                if obj is None:
-                    break
-        else:
-            obj = mod.__dict__.get(function_name)
+        obj = _resolve_symbol(mod.__dict__, function_name)
         if callable(obj):
             f_new = obj
-    except Exception:
-        pass
+        else:
+            new_errors.append(f"symbol '{function_name}' not found or not callable via import '{mod_name}'")
+    except Exception as exc:
+        new_errors.append(f"importlib({mod_name}): {type(exc).__name__}: {exc}")
 
     if f_new is None:
         src_file = root / source_rel_path
@@ -736,38 +968,76 @@ def load_repo_function_pair(
             try:
                 code_obj = compile(src_file.read_text(encoding="utf-8", errors="replace"), str(src_file), "exec")
                 exec(code_obj, env_new)
-                obj = env_new.get(function_name.split(".")[0])
-                for p in function_name.split(".")[1:]:
-                    obj = getattr(obj, p, None)
+                obj = _resolve_symbol(env_new, function_name)
                 if callable(obj):
                     f_new = obj
-            except Exception:
-                pass
+                else:
+                    new_errors.append(f"symbol '{function_name}' not found or not callable in '{source_rel_path}'")
+            except Exception as exc:
+                new_errors.append(f"new source exec({source_rel_path}): {type(exc).__name__}: {exc}")
+        else:
+            new_errors.append(f"new source file not found: {src_file}")
+
+    if f_new is None and new_errors:
+        errors.append("; ".join(new_errors))
 
     # 2. Load f_old from git show <base_ref>:<source_rel_path>
     clean_path = str(source_rel_path).replace("\\", "/")
     cmd = ["git", "show", f"{base_ref}:{clean_path}"]
-    proc = subprocess.run(cmd, cwd=str(root), capture_output=True, timeout=10)
     f_old = None
-    if proc.returncode == 0:
-        old_src = proc.stdout.decode("utf-8-sig", errors="replace")
-        old_mod_name = f"{mod_name}__cordis_old__"
-        pkg = ".".join(mod_name.split(".")[:-1]) if "." in mod_name else ""
-        old_env = {"__builtins__": __builtins__, "__name__": old_mod_name, "__file__": f"<{source_rel_path}@{base_ref}>"}
-        if pkg:
-            old_env["__package__"] = pkg
-        try:
-            code_obj = compile(old_src, f"<{source_rel_path}@{base_ref}>", "exec")
-            exec(code_obj, old_env)
-            obj = old_env.get(function_name.split(".")[0])
-            for p in function_name.split(".")[1:]:
-                obj = getattr(obj, p, None)
-            if callable(obj):
-                f_old = obj
-        except Exception:
-            pass
+    try:
+        proc = subprocess.run(cmd, cwd=str(root), capture_output=True, timeout=10)
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        errors.append(f"git show {base_ref}:{clean_path} failed: {type(exc).__name__}: {exc}")
+        proc = None
+
+    if proc is not None:
+        if proc.returncode == 0:
+            old_src = proc.stdout.decode("utf-8-sig", errors="replace")
+            old_mod_name = f"{mod_name}__cordis_old__"
+            pkg = ".".join(mod_name.split(".")[:-1]) if "." in mod_name else ""
+            old_env = {"__builtins__": __builtins__, "__name__": old_mod_name, "__file__": f"<{source_rel_path}@{base_ref}>"}
+            if pkg:
+                old_env["__package__"] = pkg
+            try:
+                code_obj = compile(old_src, f"<{source_rel_path}@{base_ref}>", "exec")
+                exec(code_obj, old_env)
+                obj = _resolve_symbol(old_env, function_name)
+                if callable(obj):
+                    f_old = obj
+                else:
+                    errors.append(f"symbol '{function_name}' not found or not callable in {base_ref}:{clean_path}")
+            except Exception as exc:
+                errors.append(f"old source exec({base_ref}:{clean_path}): {type(exc).__name__}: {exc}")
+        else:
+            stderr_msg = proc.stderr.decode("utf-8", errors="replace").strip()
+            detail = f" ({stderr_msg})" if stderr_msg else ""
+            errors.append(f"git show {base_ref}:{clean_path} exited {proc.returncode}{detail}")
+
+    if not callable(f_old) or not callable(f_new):
+        reason = "; ".join(errors) if errors else "function pair could not be loaded"
+        _LAST_LOAD_STATE.error = reason
+        print(f"  [Gate 3] SKIPPED: could not load {source_rel_path}::{function_name} ({reason})")
 
     return f_old, f_new
+
+
+def _describe_unloadable_pair(
+    source_rel_path: str,
+    function_name: str,
+    f_old: Optional[Callable[..., Any]],
+    f_new: Optional[Callable[..., Any]],
+) -> str:
+    load_err = getattr(_LAST_LOAD_STATE, "error", "")
+    _LAST_LOAD_STATE.error = ""
+    if load_err:
+        return load_err
+    missing: list[str] = []
+    if not callable(f_old):
+        missing.append("old")
+    if not callable(f_new):
+        missing.append("new")
+    return f"function pair {source_rel_path}::{function_name} not loadable ({', '.join(missing)} unavailable)"
 
 
 def run_repo_differential_fuzz_gate(
@@ -780,7 +1050,21 @@ def run_repo_differential_fuzz_gate(
     """Fuzzes `f_old` vs `f_new` extracted directly from a real git repository."""
     f_old, f_new = load_repo_function_pair(repo_root, source_rel_path, function_name, base_ref=base_ref)
     if not callable(f_old) or not callable(f_new):
-        return DifferentialFuzzReport(passed=True, inputs_tested=0, counterexamples=[])
+        reason = _describe_unloadable_pair(source_rel_path, function_name, f_old, f_new)
+        print(f"  [Gate 3A Differential Fuzzing] {source_rel_path}::{function_name}: SKIPPED ({reason})")
+        return DifferentialFuzzReport(
+            passed=False,
+            inputs_tested=0,
+            counterexamples=[
+                FuzzCounterexample(
+                    args=(),
+                    old_outcome="unloadable" if not callable(f_old) else "loaded",
+                    new_outcome="unloadable" if not callable(f_new) else "loaded",
+                    reason=f"SKIPPED: {reason}",
+                )
+            ],
+            note=f"SKIPPED: {reason}",
+        )
     return run_differential_fuzz_gate(f_old, f_new, num_samples=num_samples)
 
 
@@ -796,16 +1080,9 @@ def run_repo_statistical_benchmark_gate(
     """Statistical Mann-Whitney benchmark comparing f_old vs f_new from a real git repository."""
     f_old, f_new = load_repo_function_pair(repo_root, source_rel_path, function_name, base_ref=base_ref)
     if not callable(f_old) or not callable(f_new):
-        return BenchmarkGateReport(
-            passed=True,
-            rounds=0,
-            baseline_median_us=0.0,
-            candidate_median_us=0.0,
-            speedup_pct=0.0,
-            u_statistic=0.0,
-            p_value=1.0,
-            note="Function pair not loadable for benchmark",
-        )
+        reason = _describe_unloadable_pair(source_rel_path, function_name, f_old, f_new)
+        print(f"  [Gate 3B Benchmark] {source_rel_path}::{function_name}: SKIPPED ({reason})")
+        return _benchmark_skip_report(reason)
     return run_statistical_benchmark_gate(
         lambda: f_old(*sample_args),
         lambda: f_new(*sample_args),
