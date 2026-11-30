@@ -1,0 +1,34 @@
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+index 360a443..1b7ffca 100644
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -1,5 +1,7 @@
+ import csv
++import hashlib
+ import io
++import json
+ 
+ import pytest
+ 
+@@ -55,6 +57,21 @@ def test_hash_record():
+     )
+ 
+ 
++def test_hash_record_key_order():
++    expected = hashlib.sha1(
++        json.dumps(
++            {"name": "Cleo", "twitter": "CleoPaws"},
++            separators=(",", ":"),
++            sort_keys=True,
++            default=repr,
++        ).encode("utf8")
++    ).hexdigest()
++    assert utils.hash_record({"twitter": "CleoPaws", "name": "Cleo"}) == expected
++    assert utils.hash_record(
++        {"twitter": "CleoPaws", "name": "Cleo"}
++    ) == utils.hash_record({"name": "Cleo", "twitter": "CleoPaws"})
++
++
+ def test_maximize_csv_field_size_limit():
+     # Reset to default in case other tests have changed it
+     csv.field_size_limit(utils.ORIGINAL_CSV_FIELD_SIZE_LIMIT)
