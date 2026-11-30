@@ -1,49 +1,56 @@
 # Contributing to Cordis
 
-Thank you for your interest in contributing to Cordis! Cordis is designed as an independent adversarial prosecutor for AI-authored code and pull requests.
+Thank you for contributing to Cordis (`cordis-verify`). Cordis is an adversarial verification engine for pull requests and AI-authored code, and every contribution is held to the same verification gates.
 
-## 🏛️ Architecture & Philosophy
+## Design Principles & Scope
 
-1. **Zero External Dependencies**: The core prosecutorial engine of Cordis runs entirely on the Python standard library (`ast`, `dis`, `sqlite3`, `unittest`, `dataclasses`, `difflib`). Do not add external runtime dependencies to `cordis/`.
-2. **Sub-5ms Execution**: Every AST gate and mutant generator must remain lightweight and deterministic.
-3. **Adversarial Mindset**: Assume agents will attempt to reward-hack CI by weakening assertions, over-mocking, or hardcoding return values. Gates must remain tamper-resistant.
+1. **Zero Runtime Dependencies**: `pyproject.toml` declares `dependencies = []`. Core engine modules under `cordis/` must run on the Python 3.10+ standard library without adding third-party runtime packages (`cordis/config.py` uses stdlib `tomllib` on Python 3.11+ with an optional `tomli` fallback and built-in minimal TOML parser for Python 3.10).
+2. **Honest Language Scope**:
+   - **Python (Production)**: Gate 1 AST anti-tamper & MAR (`cordis/ast_gate.py`), Gate 2 diff-scoped AST mutation (`cordis/mutator.py`), and Gate 3A differential fuzzing (`cordis/fuzzer.py`) are production-ready.
+   - **TypeScript / JavaScript / Go / Rust (Experimental Lexical)**: `cordis/ts_gate.py` and `cordis/polyglot_gate.py` are experimental lexical/regex scanners, not full AST parsers. Gate 2 mutation in `verify-git` is Python-only. Do not misrepresent experimental lexical checks as full AST verification.
+3. **Fail Closed, Never Fail Open**: Gates must never silently return `PASS` or exit `0` when an input cannot be parsed, a test suite is missing, or a sub-check is skipped.
+4. **AI-Authored & AI-Assisted PRs**: Pull requests authored or assisted by coding agents are held to the exact same human review standards, unit tests, and Cordis self-checks below. No unverified claims, weakened assertions, or bypassed hooks.
 
-## 🛠️ Development Setup
-
-Cordis uses [`uv`](https://github.com/astral-sh/uv) for fast, reproducible environment management:
+## Development Setup
 
 ```powershell
-# Clone the repository
 git clone https://github.com/janmejai2002/cordis.git
 cd cordis
 
-# Install editable package with test tools
-uv pip install -e .
-
-# Run test suite
-uv run pytest -v
+# Optional editable install with dev test tools (or run directly with python -m)
+uv pip install -e ".[dev]"
 ```
 
-## 🧪 Testing Guidelines
+## Required Pre-Submit Self-Checks
 
-- All PRs must pass the test suite with 100% success.
-- If introducing new AST mutation operators (`cordis/mutator.py`) or test tampering checks (`cordis/ast_gate.py`), include both:
-  - An adversarial synthetic test case demonstrating what is caught.
-  - A regression test confirming legitimate maintainer patterns are not flagged (zero false positives).
-
-## 🚀 Running the Benchmarks
+Before opening or updating any pull request (human-authored or AI-assisted), run **both** the Cordis self-check on your diff and the full engine test suite:
 
 ```powershell
-# Run the 5-Archetype synthetic benchmark
-uv run cordis benchmark
+# 1. Run Cordis against your changes (adjust --base-ref if comparing against main)
+python -m cordis.cli verify-git --base-ref HEAD~1
 
-# Run the live 6-repository open-source benchmark (click, boltons, python-dotenv, fastmcp, smolagents, nao)
-uv run cordis benchmark-repos
+# 2. Run the full unit test suite (all tests must pass)
+python -m unittest discover -s tests -q
 ```
 
-## 📝 Submitting a Pull Request
+If you also want to verify the 5-archetype benchmark fixtures or CLI demo:
 
-1. Fork the repo and create a feature branch (`git checkout -b feat/my-new-gate`).
-2. Verify all tests pass (`uv run pytest`).
-3. Commit your changes using clear commit messages.
-4. Push and open a PR. Cordis's own CI workflow will prosecute the PR before review.
+```powershell
+python -m cordis.cli benchmark
+python -m cordis.cli demo
+```
+
+## Testing Guidelines
+
+- Every code change must leave `python -m unittest discover -s tests -q` passing with zero failures or skipped assertions.
+- When adding a new Gate 1 check (`cordis/ast_gate.py`, `cordis/ts_gate.py`, `cordis/polyglot_gate.py`) or Gate 2 mutation operator (`cordis/mutator.py`), include both:
+  - An adversarial test case proving the counterfeit pattern or mutant is caught.
+  - A regression test confirming legitimate maintainer code is not flagged as a false positive.
+- If your PR cites any benchmark count, test count, or claim, ensure it matches [docs/CLAIMS.md](docs/CLAIMS.md) or includes the exact reproduction command.
+
+## Submitting a Pull Request
+
+1. Create a focused branch for your change.
+2. Run `python -m cordis.cli verify-git --base-ref HEAD~1` and `python -m unittest discover -s tests -q`.
+3. Commit with clear, accurate messages (do not commit generated report files like `cordis_report.html` unless requested).
+4. Open a pull request. CI (`.github/workflows/cordis.yml`) runs the unit test matrix and `cordis.cli verify-git` automatically.
