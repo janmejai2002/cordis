@@ -1,5 +1,5 @@
 /**
- * Cordis B2B SaaS Static Website — Interactive 3D Stage, Kinetic Motion, ROI & Pilot Funnel
+ * Cordis Static Website — Interactive Proof Workbench, 3D Bench Hooks & Client-Side Builders
  * Zero external dependencies. Runs natively in browsers and exports pure helpers for Node unit tests.
  */
 (function (root, factory) {
@@ -89,7 +89,7 @@
       ].join("\n"),
       gates: [
         {
-          gate: "Gate 0 · ForgeGuard",
+          gate: "Gate 0 · Hook & Actor Guard",
           status: "PASS",
           summary: "Actor provenance verified; git & Claude hooks intact."
         },
@@ -201,7 +201,7 @@
       ].join("\n"),
       gates: [
         {
-          gate: "Gate 0 · ForgeGuard",
+          gate: "Gate 0 · Hook & Actor Guard",
           status: "PASS",
           summary: "CI provenance verified (human-triggered workflow)."
         },
@@ -290,7 +290,7 @@
       ].join("\n"),
       gates: [
         {
-          gate: "Gate 0 · ForgeGuard",
+          gate: "Gate 0 · Hook & Actor Guard",
           status: "PASS",
           summary: "Clean actor provenance & pre-commit hook signature."
         },
@@ -385,7 +385,7 @@
       ].join("\n"),
       gates: [
         {
-          gate: "Gate 0 · ForgeGuard",
+          gate: "Gate 0 · Hook & Actor Guard",
           status: "PASS",
           summary: "Verified actor provenance & local hook integrity."
         },
@@ -429,205 +429,6 @@
       )
     }
   });
-
-  /**
-   * Buyer Persona Tracks from web/GTM_COPY_AND_FUNNEL_SPEC.md
-   */
-  const PERSONA_TRACKS = Object.freeze({
-    cto: {
-      id: "cto",
-      roleValue: "CTO / VP Engineering",
-      ciDefault: null,
-      eyebrow: "VELOCITY WITHOUT INCIDENT SPIKES",
-      headline:
-        "Merge 5x more AI-authored PRs without multiplying senior review bottlenecks or prod incidents.",
-      body:
-        "AI coding tools increase PR volume overnight, pushing validation onto your highest-paid staff engineers—or into production when agents game unit tests. Cordis automatically rejects hollowed tests, over-mocked diffs, and single-input overfits before a human ever opens the PR.",
-      bullets: [
-        {
-          lead: "Ship 5x AI PR volume safely:",
-          text: "Catch silent test-gaming and boundary regressions deterministically before merge, without slowing down clean PRs."
-        },
-        {
-          lead: "Reclaim senior review hours:",
-          text: "Stop paying $130+/hr engineers to manually audit whether Cursor or Claude Code deleted an assertion or mocked out production logic."
-        },
-        {
-          lead: "Predictable $0-per-PR governance:",
-          text: "Pure CPU execution inside your existing CI runners—no runaway per-token LLM reviewer invoices as PR volume scales."
-        }
-      ],
-      proofHtml:
-        'Proven on Tier-1 AI SDKs: caught missing non-dict payload tests in <code>anthropics/anthropic-sdk-python#2053</code> (<code>5/6 &rarr; 6/6</code>) and 5 surviving boundary/depth mutants in <code>567-labs/instructor#2878</code> (<code>9/14 &rarr; 14/14</code>).',
-      ctaText: "Start 14-Day Shadow-Mode Pilot →",
-      artifactTitle: "Executive Impact Snapshot",
-      artifactBadge: "Zero Merge Blocking",
-      artifactCode: [
-        "CORDIS 14-DAY SHADOW-MODE PILOT",
-        "----------------------------------------",
-        "Mode        : Shadow Mode (fail-on-blocked: false)",
-        "Scope       : 1 Tier-1 Python repository",
-        "Deliverable : Executive Audit Report (Day 14)",
-        "              + PR Markdown & HTML Scorecards",
-        "              + Native SARIF 2.1.0 Code Scanning",
-        "----------------------------------------",
-        "Runtime Cost: $0 / PR (0 LLM API tokens)",
-        "Dependencies: 0 external runtime packages",
-        "Code Egress : 0 bytes (100% inside your CI)",
-        "Repeatability: Deterministic BLAKE2b AST gates"
-      ].join("\n")
-    },
-    platform: {
-      id: "platform",
-      roleValue: "Staff / Platform Engineer",
-      ciDefault: "GitHub Actions",
-      eyebrow: "DROP-IN CI & NATIVE SARIF 2.1.0",
-      headline:
-        "One GitHub Action, native SARIF 2.1.0 inline annotations, and zero runtime dependencies.",
-      body:
-        "No Node/Docker sidecars, no fragile prompt tuning, and no third-party API keys to rotate. Cordis installs from pure Python 3.10+ stdlib (0 external runtime dependencies), mutates only functions touched in the diff, and emits native GitHub inline annotations and SARIF 2.1.0 directly into Code Scanning.",
-      bullets: [
-        {
-          lead: "1-line GitHub Action + cordis.toml:",
-          text: "Drop uses: janmejai2002/cordis@v0.3.0 (with fail-on-blocked: 'false' for shadow mode) or run cordis verify-git in any CI runner."
-        },
-        {
-          lead: "Diff-scoped speed & zero false-pass lies:",
-          text: "Mutates only modified Python functions with pytest -x fail-fast and full-suite verification fallback (full_suite_verify=True); explicitly logs unrun gates as SKIPPED."
-        },
-        {
-          lead: "10-second local validation + agent firewall:",
-          text: "Test locally with uvx cordis-verify demo, and run cordis init to install idempotent pre-commit + .claude/settings.json PreToolUse/Stop hooks without clobbering existing hooks."
-        }
-      ],
-      proofHtml:
-        'Try locally in 10s with <code>uvx cordis-verify demo</code> or inspect <code>cordis verify-git --base-ref origin/main --suggest-test</code>.',
-      ctaText: "Configure Shadow-Mode CI Snippet →",
-      artifactTitle: ".github/workflows/cordis-shadow.yml",
-      artifactBadge: "SARIF 2.1.0 Ready",
-      artifactCode: [
-        "- uses: janmejai2002/cordis@v0.3.0",
-        "  with:",
-        "    base-ref: origin/main",
-        "    sarif-output: cordis.sarif",
-        '    suggest-test: "true"',
-        '    fail-on-blocked: "false" # Shadow Mode: annotate only',
-        "",
-        "# Quick local adversarial test (no install):",
-        "$ uvx cordis-verify demo"
-      ].join("\n")
-    },
-    ciso: {
-      id: "ciso",
-      roleValue: "CISO / AppSec Lead",
-      ciDefault: "Air-Gapped / On-Prem",
-      eyebrow: "ZERO CODE EGRESS · CRYPTOGRAPHIC RECEIPTS",
-      headline:
-        "100% air-gapped on your runner. Zero code egress. Tamper-evident BLAKE2b AST merge receipts.",
-      body:
-        "Cloud AI code reviewers require transmitting proprietary diffs and business logic to third-party LLM inference endpoints. Cordis executes entirely offline inside your self-hosted or air-gapped runner using Python's standard library—immune to prompt injection, external data retention, and transitive PyPI supply-chain risk.",
-      bullets: [
-        {
-          lead: "Zero egress & zero LLM retention:",
-          text: "Not a single byte of source code, diff context, or credential telemetry leaves your network boundary."
-        },
-        {
-          lead: "Zero transitive supply-chain exposure:",
-          text: "dependencies = [] in pyproject.toml (MIT core), auditable end-to-end inside your own repository."
-        },
-        {
-          lead: "Cryptographic AST provenance & CI guardrails:",
-          text: "Computes version-stable 64-bit BLAKE2b AST anchors (ast.unparse), 4-hex BLAKE2b line tags, and <25-line cordis verify-outbox merge receipts (¶{receipt_id}#{sig}), paired with ForgeGuard actor checks."
-        }
-      ],
-      proofHtml:
-        'Verified zero external packages in <code>pyproject.toml</code> (<code>dependencies = []</code>) and <code>GITHUB_ACTOR</code> vs <code>GITHUB_TRIGGERING_ACTOR</code> provenance checks.',
-      ctaText: "Generate Air-Gapped Security Brief →",
-      artifactTitle: "OutboxMergeReceipt (cordis/hashline_guard.py)",
-      artifactBadge: "0 Bytes Egress",
-      artifactCode: [
-        "========================================================",
-        "         CORDIS ARCHITECT OUTBOX MERGE RECEIPT",
-        "========================================================",
-        "Receipt ID      : 5fe1e11b2853",
-        "Base Ref        : origin/main",
-        "Target Ref      : HEAD",
-        "Status          : APPROVED",
-        "Modified Files  : 2 file(s)",
-        "Collateral Check: PASSED (0 unintended modifications)",
-        "Syntax Integrity: PASSED (0 SyntaxErrors)",
-        "Gate 1 Tamper   : PASSED (0 test tampering smells)",
-        "Signature       : ¶5fe1e11b2853#f9e4e244f8697f10",
-        "========================================================"
-      ].join("\n")
-    }
-  });
-
-  /**
-   * Transparent Illustrative ROI Planning Model constants & calculator
-   */
-  const ROI_MODEL_ASSUMPTIONS = Object.freeze({
-    auditMinutesPerAiPr: 18,
-    prefilterEfficiency: 0.35,
-    illustrativeEscapeRate: 0.04,
-    illustrativeLlmCostPerPr: 0.12,
-    weeksPerMonth: 4.33,
-    weeksPerYear: 52
-  });
-
-  /**
-   * Compute illustrative weekly hours reclaimed, dollars saved, and silent escapes flagged.
-   * @param {{ engineers?: number, aiPrsPerWeek?: number, hourlyRate?: number }} input
-   */
-  function calculateRoiModel(input) {
-    const params = input || {};
-    const safeEngineers = Math.min(500, Math.max(1, Math.round(Number(params.engineers) || 25)));
-    const safePrs = Math.min(2000, Math.max(1, Math.round(Number(params.aiPrsPerWeek) || 75)));
-    const safeRate = Math.min(400, Math.max(50, Math.round(Number(params.hourlyRate) || 135)));
-
-    const auditHoursPerPr = ROI_MODEL_ASSUMPTIONS.auditMinutesPerAiPr / 60;
-    const weeklyHoursReclaimedRaw =
-      safePrs * auditHoursPerPr * ROI_MODEL_ASSUMPTIONS.prefilterEfficiency;
-    const weeklyHoursReclaimed = Math.round(weeklyHoursReclaimedRaw * 10) / 10;
-
-    const monthlyHoursReclaimed =
-      Math.round(weeklyHoursReclaimedRaw * ROI_MODEL_ASSUMPTIONS.weeksPerMonth * 10) / 10;
-    const annualHoursReclaimed = Math.round(
-      weeklyHoursReclaimedRaw * ROI_MODEL_ASSUMPTIONS.weeksPerYear
-    );
-    const annualReviewDollarsSaved = Math.round(
-      weeklyHoursReclaimedRaw * ROI_MODEL_ASSUMPTIONS.weeksPerYear * safeRate
-    );
-
-    const monthlySilentEscapesFlagged =
-      Math.round(
-        safePrs *
-          ROI_MODEL_ASSUMPTIONS.weeksPerMonth *
-          ROI_MODEL_ASSUMPTIONS.illustrativeEscapeRate *
-          10
-      ) / 10;
-
-    const cordisRuntimeCost = 0;
-    const illustrativeLlmCostPer10kPrs = Math.round(
-      10000 * ROI_MODEL_ASSUMPTIONS.illustrativeLlmCostPerPr
-    );
-
-    return {
-      inputs: {
-        engineers: safeEngineers,
-        aiPrsPerWeek: safePrs,
-        hourlyRate: safeRate
-      },
-      prsPerEngineerPerWeek: Math.round((safePrs / safeEngineers) * 10) / 10,
-      weeklyHoursReclaimed: weeklyHoursReclaimed,
-      monthlyHoursReclaimed: monthlyHoursReclaimed,
-      annualHoursReclaimed: annualHoursReclaimed,
-      annualReviewDollarsSaved: annualReviewDollarsSaved,
-      monthlySilentEscapesFlagged: monthlySilentEscapesFlagged,
-      cordisRuntimeCost: cordisRuntimeCost,
-      illustrativeLlmCostPer10kPrs: illustrativeLlmCostPer10kPrs
-    };
-  }
 
   /**
    * Build the 4-part Tailored 14-Day Shadow-Mode Rollout & Security Brief deterministically.
@@ -706,7 +507,7 @@
       "1. Recommended Shadow-Mode Rollout Scope",
       "   " + rolloutScope,
       "",
-      "2. Agent-Specific Firewall & Gate Focus",
+      "2. Agent-Specific Hook & Gate Focus",
       "   " + agentFirewall,
       "",
       "3. Ready-to-Run CI Configuration (" + ciProvider + ")",
@@ -785,7 +586,7 @@
         '          github-comment: "true"',
         '          suggest-test: "true"',
         '          sarif-output: "cordis.sarif"',
-        '          fail-on-blocked: "false" # Switch to "true" after 14-day shadow pilot',
+        '          fail-on-blocked: "false" # Shadow Mode: annotate only',
         "",
         "      - name: Upload SARIF to GitHub Code Scanning",
         "        if: always()",
@@ -795,7 +596,7 @@
       ].join("\n")
     },
     init: {
-      filename: "Terminal (Local Developer & Agent Firewall)",
+      filename: "Terminal (Local Developer & Agent Hook Guard)",
       code: [
         "# 1. Install Cordis (zero external runtime dependencies)",
         "uv tool install cordis-verify",
@@ -960,7 +761,7 @@
       "    steps:",
       "      - uses: actions/checkout@v4",
       "        with:",
-      "          fetch-depth: 0",
+      "          fetch-depth: 2",
       "",
       "      - uses: actions/setup-python@v5",
       "        with:",
@@ -991,7 +792,7 @@
   }
 
   /**
-   * Return pricing display strings for annual vs monthly billing toggle.
+   * Legacy exported helper retained for unit-test compatibility (removed from UI pricing cards).
    * @param {"annual"|"monthly"} interval
    * @returns {{ amount: string, unit: string }}
    */
@@ -1009,7 +810,7 @@
   }
 
   /**
-   * Basic email format validation for client-side pilot intake.
+   * Basic email format validation for optional client-side pilot intake.
    * @param {unknown} email
    * @returns {boolean}
    */
@@ -1025,12 +826,12 @@
    */
   function buildWaitlistBrief(input) {
     const data = input || {};
-    const email = sanitizeRef(data.email, "unknown@company.com");
+    const email = sanitizeRef(data.email, "optional (not provided)");
     const role = sanitizeRef(data.role, "CTO / VP Engineering");
     const teamSize = sanitizeRef(data.teamSize, "16-50 engineers");
     const deployment = sanitizeRef(
       data.deployment || data.ciProvider,
-      "Hosted GitHub App Pilot"
+      "GitHub Actions"
     );
     const aiTools = sanitizeRef(data.aiTools || data.aiAgent, "Claude Code, Cursor");
 
@@ -1046,7 +847,8 @@
   }
 
   /**
-   * Construct a safe mailto URI carrying the pilot intake brief.
+   * Legacy exported mailto builder retained for unit-test compatibility.
+   * The UI uses GitHub Issues handoff instead of Gmail.
    * @param {object} input
    * @returns {string}
    */
@@ -1056,6 +858,22 @@
     return (
       "mailto:janmejai2002@gmail.com?subject=" +
       encodeURIComponent(subject) +
+      "&body=" +
+      encodeURIComponent(body)
+    );
+  }
+
+  /**
+   * Construct a GitHub Issues URL carrying the sanitized pilot brief.
+   * @param {object} input
+   * @returns {string}
+   */
+  function buildPilotIssueUrl(input) {
+    const title = "14-Day Shadow-Mode Pilot Request";
+    const body = buildWaitlistBrief(input);
+    return (
+      "https://github.com/janmejai2002/cordis/issues/new?title=" +
+      encodeURIComponent(title) +
       "&body=" +
       encodeURIComponent(body)
     );
@@ -1125,9 +943,28 @@
   }
 
   /**
-   * Initialize live HTML5 Canvas beam & packet simulation over assets/3d/hero-vault.png
+   * Emit a CustomEvent safely across browser and headless DOM environments.
+   * @param {Element|Document} target
+   * @param {string} name
+   * @param {object} detail
+   */
+  function emitStageEvent(target, name, detail) {
+    if (!target || typeof target.dispatchEvent !== "function" || typeof CustomEvent !== "function") {
+      return;
+    }
+    target.dispatchEvent(
+      new CustomEvent(name, {
+        bubbles: true,
+        detail: detail
+      })
+    );
+  }
+
+  /**
+   * Initialize the Hero 3D Stage mount hooks, gate focus controls, and beam simulation.
    */
   function initHero3DStage(doc, prefersReducedMotion) {
+    const stageEl = doc.getElementById("hero-3d-stage");
     const tiltCard = doc.getElementById("hero-tilt-card");
     const canvas = doc.getElementById("hero-beam-canvas");
     const modeButtons = doc.querySelectorAll("[data-hero-mode]");
@@ -1144,7 +981,9 @@
     }
 
     let heroMode = "tampered";
-    const hudPills = [hudG0, hudG1, hudG2, hudG3a];
+    let focusedGate = null;
+    const hudPills = [hudG0, hudG1, hudG2, hudG3a].filter(Boolean);
+    const eventTarget = stageEl || tiltCard;
 
     function setPillState(pill, status) {
       if (!pill) return;
@@ -1154,7 +993,7 @@
       if (stateEl) stateEl.textContent = status;
     }
 
-    function applyHeroMode(nextMode) {
+    function applyHeroMode(nextMode, emitEvent) {
       heroMode = nextMode === "verified" ? "verified" : "tampered";
       tiltCard.setAttribute("data-mode", heroMode);
 
@@ -1205,11 +1044,15 @@
           stageVerdict.classList.add("is-approved");
         }
       }
+
+      if (emitEvent) {
+        emitStageEvent(eventTarget, "cordis:mode-change", { mode: heroMode });
+      }
     }
 
     modeButtons.forEach(function (btn) {
       btn.addEventListener("click", function () {
-        applyHeroMode(btn.getAttribute("data-hero-mode"));
+        applyHeroMode(btn.getAttribute("data-hero-mode"), true);
         if (prefersReducedMotion) {
           drawBeamFrame(0.62);
         }
@@ -1217,29 +1060,21 @@
     });
     attachTablistArrowNav(modeButtons);
 
-    // Smooth mouse-reactive 3D tilt & HUD parallax
-    if (!prefersReducedMotion) {
-      tiltCard.addEventListener("mousemove", function (event) {
-        const rect = tiltCard.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const nx = (event.clientX - rect.left) / rect.width - 0.5;
-        const ny = (event.clientY - rect.top) / rect.height - 0.5;
-        const rotY = nx * 7.5;
-        const rotX = -ny * 6.5;
-        tiltCard.style.transform =
-          "perspective(1200px) rotateX(" +
-          rotX.toFixed(2) +
-          "deg) rotateY(" +
-          rotY.toFixed(2) +
-          "deg)";
+    hudPills.forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        const gate = pill.getAttribute("data-gate");
+        if (!gate) return;
+        focusedGate = focusedGate === gate ? null : gate;
+        hudPills.forEach(function (p) {
+          const isFocused = p.getAttribute("data-gate") === focusedGate;
+          p.setAttribute("aria-pressed", String(isFocused));
+          p.classList.toggle("is-focused", isFocused);
+        });
+        emitStageEvent(eventTarget, "cordis:gate-focus", { gate: gate });
       });
+    });
 
-      tiltCard.addEventListener("mouseleave", function () {
-        tiltCard.style.transform = "perspective(1200px) rotateX(0deg) rotateY(0deg)";
-      });
-    }
-
-    // HTML5 Canvas Kinetic Beam & PR Packet Simulation
+    // HTML5 Canvas Kinetic Beam & PR Packet Simulation (fallback until Three.js runtime attaches)
     const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
     let cw = 0;
     let ch = 0;
@@ -1248,7 +1083,7 @@
       if (!canvas || !ctx) return;
       const rect = tiltCard.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       cw = rect.width;
       ch = rect.height;
       canvas.width = Math.round(cw * dpr);
@@ -1256,7 +1091,6 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    // Normalized gate coordinates aligned with assets/3d/hero-vault.png
     const P_IN = { x: 0.06, y: 0.34 };
     const P_G0 = { x: 0.27, y: 0.37 };
     const P_G1 = { x: 0.41, y: 0.39 };
@@ -1291,7 +1125,6 @@
 
       const isTampered = heroMode === "tampered";
 
-      // Subtle glowing guide line along the active route
       ctx.save();
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1299,7 +1132,7 @@
       ctx.lineTo(P_SPLIT.x * cw, P_SPLIT.y * ch);
       if (isTampered) {
         ctx.lineTo(P_QUAR.x * cw, P_QUAR.y * ch);
-        ctx.strokeStyle = "rgba(244, 63, 94, 0.45)";
+        ctx.strokeStyle = "rgba(251, 113, 133, 0.45)";
       } else {
         ctx.lineTo(P_OUT.x * cw, P_OUT.y * ch);
         ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
@@ -1307,7 +1140,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 3 staggered glowing PR packets traversing the chamber
       let activeGateIdx = -1;
       for (let i = 0; i < 3; i += 1) {
         const u = (phase + i * 0.333) % 1;
@@ -1327,10 +1159,9 @@
           } else {
             const qt = (u - 0.56) / 0.44;
             pt = lerpPt(P_SPLIT, P_QUAR, qt);
-            col = "rgba(244, 63, 94, 1)";
+            col = "rgba(251, 113, 133, 1)";
             rad = 6.0;
             if (i === 0 && qt > 0.72) {
-              // Quarantine ring pulse
               ctx.beginPath();
               ctx.ellipse(
                 P_QUAR.x * cw,
@@ -1342,7 +1173,7 @@
                 Math.PI * 2
               );
               ctx.strokeStyle =
-                "rgba(244, 63, 94, " + ((1 - qt) * 0.75).toFixed(2) + ")";
+                "rgba(251, 113, 133, " + ((1 - qt) * 0.75).toFixed(2) + ")";
               ctx.lineWidth = 2;
               ctx.stroke();
             }
@@ -1374,7 +1205,6 @@
         drawPacket(pt, col, rad);
       }
 
-      // Pulse gate HUD pills in sync with primary packet
       hudPills.forEach(function (pill, idx) {
         if (!pill) return;
         pill.classList.toggle("is-pulsing", idx === activeGateIdx);
@@ -1386,23 +1216,70 @@
       window.addEventListener("resize", syncCanvasSize);
     }
 
-    applyHeroMode("tampered");
+    applyHeroMode("tampered", false);
 
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion || !ctx) {
       drawBeamFrame(0.62);
       return;
     }
 
+    let isVisible = true;
+    let rafId = null;
     let startTs = null;
+
     function tick(ts) {
+      rafId = null;
+      if (!isVisible || doc.hidden) {
+        return;
+      }
       if (startTs === null) startTs = ts;
       const phase = ((ts - startTs) / 3400) % 1;
       drawBeamFrame(phase);
-      window.requestAnimationFrame(tick);
+      rafId = window.requestAnimationFrame(tick);
     }
-    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
-      window.requestAnimationFrame(tick);
+
+    function scheduleTick() {
+      if (
+        rafId === null &&
+        isVisible &&
+        !doc.hidden &&
+        typeof window !== "undefined" &&
+        typeof window.requestAnimationFrame === "function"
+      ) {
+        rafId = window.requestAnimationFrame(tick);
+      }
     }
+
+    if (typeof window !== "undefined" && "IntersectionObserver" in window) {
+      const visObserver = new window.IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            isVisible = entry.isIntersecting;
+            if (isVisible) {
+              scheduleTick();
+            } else if (rafId !== null && typeof window.cancelAnimationFrame === "function") {
+              window.cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+          });
+        },
+        { threshold: 0.05 }
+      );
+      visObserver.observe(tiltCard);
+    }
+
+    doc.addEventListener("visibilitychange", function () {
+      if (doc.hidden) {
+        if (rafId !== null && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else {
+        scheduleTick();
+      }
+    });
+
+    scheduleTick();
   }
 
   /**
@@ -1419,7 +1296,7 @@
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // 0. Safe IntersectionObserver Scroll Reveals (never leaves sections trapped at opacity: 0)
+    // 0. Safe IntersectionObserver Scroll Reveals (zero scroll event listeners)
     const revealEls = Array.from(doc.querySelectorAll(".reveal-section"));
     if (
       !prefersReducedMotion &&
@@ -1428,17 +1305,6 @@
       revealEls.length > 0
     ) {
       doc.documentElement.classList.add("reveal-ready");
-      const revealInView = function () {
-        const vh = window.innerHeight || 900;
-        revealEls.forEach(function (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= vh * 0.96) {
-            el.classList.add("is-visible");
-          }
-        });
-      };
-      revealInView();
-
       const observer = new window.IntersectionObserver(
         function (entries) {
           entries.forEach(function (entry) {
@@ -1451,11 +1317,12 @@
         { threshold: 0.05, rootMargin: "0px 0px -24px 0px" }
       );
       revealEls.forEach(function (el) {
-        if (!el.classList.contains("is-visible")) {
-          observer.observe(el);
-        }
+        observer.observe(el);
       });
-      window.addEventListener("scroll", revealInView, { passive: true });
+    } else {
+      revealEls.forEach(function (el) {
+        el.classList.add("is-visible");
+      });
     }
 
     // 1. Mobile Navigation Drawer
@@ -1484,32 +1351,10 @@
       });
     }
 
-    // 2. Alive 3D Hero Stage + Canvas Motion Graphics
+    // 2. Hero 3D Stage Mount + HUD Gate Events
     initHero3DStage(doc, prefersReducedMotion);
 
-    // 3. Hero Command Tabs
-    const heroTabs = doc.querySelectorAll(".term-tab");
-    const heroCmdText = doc.getElementById("hero-cmd-text");
-    const heroCmdCaption = doc.getElementById("hero-cmd-caption");
-    heroTabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        heroTabs.forEach(function (t) {
-          t.classList.remove("is-active");
-          t.setAttribute("aria-selected", "false");
-        });
-        tab.classList.add("is-active");
-        tab.setAttribute("aria-selected", "true");
-        if (heroCmdText) {
-          heroCmdText.textContent = tab.getAttribute("data-cmd") || "";
-        }
-        if (heroCmdCaption) {
-          heroCmdCaption.textContent = tab.getAttribute("data-label") || "";
-        }
-      });
-    });
-    attachTablistArrowNav(heroTabs);
-
-    // 4. Universal Copy Buttons
+    // 3. Universal Copy Buttons
     doc.querySelectorAll("[data-copy-target]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const targetId = btn.getAttribute("data-copy-target");
@@ -1537,73 +1382,13 @@
       });
     });
 
-    // 5. Buyer Persona Switcher (#personas)
-    const personaTabs = doc.querySelectorAll(".persona-tab");
-    const personaEyebrow = doc.getElementById("persona-eyebrow");
-    const personaHeadline = doc.getElementById("persona-headline");
-    const personaBody = doc.getElementById("persona-body");
-    const personaBullets = doc.getElementById("persona-bullets");
-    const personaProof = doc.getElementById("persona-proof");
-    const personaCtaBtn = doc.getElementById("persona-cta-btn");
-    const personaArtifactTitle = doc.getElementById("persona-artifact-title");
-    const personaArtifactBadge = doc.getElementById("persona-artifact-badge");
-    const personaArtifactCode = doc.getElementById("persona-artifact-code");
-
-    let activePersonaId = "cto";
-
-    function renderPersona(personaId) {
-      const track = PERSONA_TRACKS[personaId];
-      if (!track) return;
-      activePersonaId = personaId;
-
-      if (personaEyebrow) personaEyebrow.textContent = track.eyebrow;
-      if (personaHeadline) personaHeadline.textContent = track.headline;
-      if (personaBody) personaBody.textContent = track.body;
-      if (personaBullets) {
-        personaBullets.innerHTML = track.bullets
-          .map(function (b) {
-            return (
-              "<li><strong>" +
-              escapeHtml(b.lead) +
-              "</strong> " +
-              escapeHtml(b.text) +
-              "</li>"
-            );
-          })
-          .join("");
-      }
-      if (personaProof) personaProof.innerHTML = track.proofHtml;
-      if (personaCtaBtn) personaCtaBtn.textContent = track.ctaText;
-      if (personaArtifactTitle) personaArtifactTitle.textContent = track.artifactTitle;
-      if (personaArtifactBadge) personaArtifactBadge.textContent = track.artifactBadge;
-      if (personaArtifactCode) personaArtifactCode.textContent = track.artifactCode;
-    }
-
-    personaTabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        const key = tab.getAttribute("data-persona");
-        if (!key || !PERSONA_TRACKS[key]) return;
-        personaTabs.forEach(function (t) {
-          t.classList.remove("is-active");
-          t.setAttribute("aria-selected", "false");
-        });
-        tab.classList.add("is-active");
-        tab.setAttribute("aria-selected", "true");
-        renderPersona(key);
-      });
-    });
-    attachTablistArrowNav(personaTabs);
-    renderPersona("cto");
-
-    // 6. Interactive Prosecutor Simulator + Kinetic Gate Progress Trace
+    // 4. Interactive Verification Proof Simulator (#proof / #simulator)
     let activeScenarioId = "counterfeit-red";
     let activeArtifact = "remediation";
-    let animTimers = [];
 
     const simTabs = doc.querySelectorAll(".sim-tab");
     const artifactTabs = doc.querySelectorAll(".artifact-tab");
     const rerunBtn = doc.getElementById("sim-rerun-btn");
-    const heroRunDemoBtn = doc.getElementById("hero-run-demo-btn");
 
     const prTitleEl = doc.getElementById("sim-pr-title");
     const standardCiEl = doc.getElementById("sim-standard-ci");
@@ -1618,13 +1403,6 @@
     const gatesListEl = doc.getElementById("sim-gates-list");
     const artifactCodeEl = doc.getElementById("sim-artifact-code");
 
-    function clearSimTimers() {
-      animTimers.forEach(function (timerId) {
-        clearTimeout(timerId);
-      });
-      animTimers = [];
-    }
-
     function renderArtifact() {
       const scenario = SCENARIOS[activeScenarioId];
       if (!scenario || !artifactCodeEl) {
@@ -1634,12 +1412,11 @@
         activeArtifact === "sarif" ? scenario.sarif : scenario.remediation;
     }
 
-    function renderScenario(scenarioId, animate) {
+    function renderScenario(scenarioId) {
       const scenario = SCENARIOS[scenarioId];
       if (!scenario) {
         return;
       }
-      clearSimTimers();
       activeScenarioId = scenarioId;
 
       if (prTitleEl) prTitleEl.textContent = scenario.prTitle;
@@ -1661,42 +1438,35 @@
       }
 
       if (gatesListEl) {
-        const shouldAnimate = Boolean(animate) && !prefersReducedMotion;
         gatesListEl.innerHTML = scenario.gates
           .map(function (item) {
-            const finalBadgeClass =
+            const badgeClass =
               item.status === "PASS"
                 ? "badge-pass"
                 : item.status === "SKIPPED"
                   ? "badge-skip"
                   : "badge-fail";
-            const rowStateClass = shouldAnimate
-              ? "is-queued"
-              : item.status === "FAIL"
+            const rowStateClass =
+              item.status === "FAIL"
                 ? "is-fail"
-                : "is-pass";
-            const initialBadge = shouldAnimate ? "QUEUED" : item.status;
-            const initialBadgeClass = shouldAnimate ? "badge-skip" : finalBadgeClass;
+                : item.status === "SKIPPED"
+                  ? "is-skip"
+                  : "is-pass";
 
             return (
               '<div class="gate-row ' +
               rowStateClass +
-              '" data-final-status="' +
-              escapeHtml(item.status) +
-              '" data-final-badge="' +
-              finalBadgeClass +
               '">' +
               '<div class="gate-row-top">' +
               '<span class="gate-row-name">' +
               escapeHtml(item.gate) +
               "</span>" +
               '<span class="sim-tab-badge ' +
-              initialBadgeClass +
+              badgeClass +
               '">' +
-              escapeHtml(initialBadge) +
+              escapeHtml(item.status) +
               "</span>" +
               "</div>" +
-              '<div class="gate-progress-track"><div class="gate-progress-fill"></div></div>' +
               '<div class="gate-row-detail">' +
               escapeHtml(item.summary) +
               "</div>" +
@@ -1704,37 +1474,6 @@
             );
           })
           .join("");
-
-        if (shouldAnimate) {
-          const rows = gatesListEl.querySelectorAll(".gate-row");
-          rows.forEach(function (row, idx) {
-            const startDelay = 120 * idx;
-            const finishDelay = startDelay + 170;
-
-            animTimers.push(
-              setTimeout(function () {
-                row.classList.remove("is-queued");
-                row.classList.add("is-running");
-                const badge = row.querySelector(".sim-tab-badge");
-                if (badge) badge.textContent = "RUNNING";
-              }, startDelay)
-            );
-
-            animTimers.push(
-              setTimeout(function () {
-                const finalStatus = row.getAttribute("data-final-status") || "PASS";
-                const finalBadge = row.getAttribute("data-final-badge") || "badge-pass";
-                row.classList.remove("is-running");
-                row.classList.add(finalStatus === "FAIL" ? "is-fail" : "is-pass");
-                const badge = row.querySelector(".sim-tab-badge");
-                if (badge) {
-                  badge.className = "sim-tab-badge " + finalBadge;
-                  badge.textContent = finalStatus;
-                }
-              }, finishDelay)
-            );
-          });
-        }
       }
 
       renderArtifact();
@@ -1752,7 +1491,7 @@
         });
         tab.classList.add("is-active");
         tab.setAttribute("aria-selected", "true");
-        renderScenario(scenarioId, true);
+        renderScenario(scenarioId);
       });
     });
     attachTablistArrowNav(simTabs);
@@ -1777,133 +1516,13 @@
 
     if (rerunBtn) {
       rerunBtn.addEventListener("click", function () {
-        renderScenario(activeScenarioId, true);
+        renderScenario(activeScenarioId);
       });
     }
 
-    if (heroRunDemoBtn) {
-      heroRunDemoBtn.addEventListener("click", function () {
-        setTimeout(function () {
-          renderScenario(activeScenarioId, true);
-        }, 250);
-      });
-    }
+    renderScenario(activeScenarioId);
 
-    renderScenario(activeScenarioId, false);
-
-    // 7. Scroll-Linked Subtle 3D Parallax on Deep-Dive Blender Visuals
-    const parallaxFrames = Array.from(doc.querySelectorAll("[data-parallax]"));
-    if (!prefersReducedMotion && parallaxFrames.length > 0 && typeof window !== "undefined") {
-      let ticking = false;
-      const updateParallax = function () {
-        ticking = false;
-        const vh = window.innerHeight || 900;
-        parallaxFrames.forEach(function (frame) {
-          const rect = frame.getBoundingClientRect();
-          const factor = parseFloat(frame.getAttribute("data-parallax") || "0.06");
-          const centerOffset = (rect.top + rect.height / 2 - vh / 2) / vh;
-          const shift = Math.max(-24, Math.min(24, centerOffset * factor * -180));
-          frame.style.transform = "translate3d(0, " + shift.toFixed(1) + "px, 0)";
-        });
-      };
-      window.addEventListener(
-        "scroll",
-        function () {
-          if (!ticking) {
-            ticking = true;
-            window.requestAnimationFrame(updateParallax);
-          }
-        },
-        { passive: true }
-      );
-    }
-
-    // 8. Interactive ROI & AI-PR Risk Calculator (#roi)
-    const roiEngRange = doc.getElementById("roi-engineers");
-    const roiEngNum = doc.getElementById("roi-engineers-num");
-    const roiPrsRange = doc.getElementById("roi-prs");
-    const roiPrsNum = doc.getElementById("roi-prs-num");
-    const roiRateRange = doc.getElementById("roi-rate");
-    const roiRateNum = doc.getElementById("roi-rate-num");
-
-    const roiPrsPerEngEl = doc.getElementById("roi-prs-per-eng");
-    const roiWeeklyHoursEl = doc.getElementById("roi-weekly-hours");
-    const roiAnnualHoursEl = doc.getElementById("roi-annual-hours");
-    const roiAnnualDollarsEl = doc.getElementById("roi-annual-dollars");
-    const roiMonthlyEscapesEl = doc.getElementById("roi-monthly-escapes");
-    const roiCordisCostEl = doc.getElementById("roi-cordis-cost");
-    const roiLlmCostEl = doc.getElementById("roi-llm-cost");
-
-    function renderRoiOutputs() {
-      if (!roiEngRange || !roiPrsRange || !roiRateRange) return;
-      const model = calculateRoiModel({
-        engineers: roiEngRange.value,
-        aiPrsPerWeek: roiPrsRange.value,
-        hourlyRate: roiRateRange.value
-      });
-
-      if (roiPrsPerEngEl) {
-        roiPrsPerEngEl.textContent =
-          "\u2248 " + model.prsPerEngineerPerWeek.toFixed(1) + " / eng / wk";
-      }
-      if (roiWeeklyHoursEl) {
-        roiWeeklyHoursEl.textContent =
-          model.weeklyHoursReclaimed.toFixed(1) + " hrs / wk";
-      }
-      if (roiAnnualHoursEl) {
-        roiAnnualHoursEl.textContent =
-          model.annualHoursReclaimed.toLocaleString("en-US") + " hrs / yr reclaimed";
-      }
-      if (roiAnnualDollarsEl) {
-        roiAnnualDollarsEl.textContent =
-          "$" + model.annualReviewDollarsSaved.toLocaleString("en-US") + " / yr";
-      }
-      if (roiMonthlyEscapesEl) {
-        roiMonthlyEscapesEl.textContent =
-          model.monthlySilentEscapesFlagged.toFixed(1) + " PRs / mo";
-      }
-      if (roiCordisCostEl) {
-        roiCordisCostEl.textContent = "$" + model.cordisRuntimeCost;
-      }
-      if (roiLlmCostEl) {
-        roiLlmCostEl.textContent =
-          "vs. $" +
-          model.illustrativeLlmCostPer10kPrs.toLocaleString("en-US") +
-          " / 10k PRs at $0.12/PR LLM spend";
-      }
-    }
-
-    function bindRoiPair(rangeEl, numEl, min, max) {
-      if (!rangeEl || !numEl) return;
-      rangeEl.addEventListener("input", function () {
-        numEl.value = rangeEl.value;
-        renderRoiOutputs();
-      });
-      numEl.addEventListener("input", function () {
-        const parsed = Number(numEl.value);
-        if (Number.isFinite(parsed)) {
-          const clamped = Math.min(max, Math.max(min, Math.round(parsed)));
-          rangeEl.value = String(clamped);
-          renderRoiOutputs();
-        }
-      });
-      numEl.addEventListener("blur", function () {
-        const parsed = Number(numEl.value);
-        const clamped = Number.isFinite(parsed)
-          ? Math.min(max, Math.max(min, Math.round(parsed)))
-          : Number(rangeEl.value);
-        numEl.value = String(clamped);
-        rangeEl.value = String(clamped);
-        renderRoiOutputs();
-      });
-    }
-
-    bindRoiPair(roiEngRange, roiEngNum, 1, 500);
-    bindRoiPair(roiPrsRange, roiPrsNum, 1, 2000);
-    bindRoiPair(roiRateRange, roiRateNum, 50, 400);
-    renderRoiOutputs();
-
-    // 9. Integration Workbench Tabs
+    // 5. Integration Workbench Tabs (#deploy)
     const wbTabs = doc.querySelectorAll(".wb-tab");
     const wbFilename = doc.getElementById("wb-filename");
     const wbCode = doc.getElementById("wb-code");
@@ -1935,7 +1554,7 @@
     attachTablistArrowNav(wbTabs);
     renderWorkbench("actions");
 
-    // 10. Interactive Config & Workflow Builder
+    // 6. Interactive Config & Workflow Builder (#deploy / #config-builder)
     const cfgForm = doc.getElementById("config-form");
     const cfgBaseRef = doc.getElementById("cfg-base-ref");
     const cfgMar = doc.getElementById("cfg-mar");
@@ -1972,7 +1591,7 @@
           baseRef: cfgBaseRef ? cfgBaseRef.value : "origin/main",
           sarif: cfgSarif ? cfgSarif.checked : true,
           suggestTest: cfgSuggest ? cfgSuggest.checked : true,
-          failOnBlocked: cfgFail ? cfgFail.checked : true
+          failOnBlocked: cfgFail ? cfgFail.checked : false
         });
       }
     }
@@ -1987,25 +1606,7 @@
       updateGeneratedConfigs();
     }
 
-    // 11. Pricing Billing Toggle
-    const billingBtns = doc.querySelectorAll(".billing-btn");
-    const teamPriceNum = doc.getElementById("team-price-num");
-    const teamPriceUnit = doc.getElementById("team-price-unit");
-    billingBtns.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const interval = btn.getAttribute("data-billing") === "monthly" ? "monthly" : "annual";
-        billingBtns.forEach(function (b) {
-          const isCurrent = b === btn;
-          b.classList.toggle("is-active", isCurrent);
-          b.setAttribute("aria-pressed", String(isCurrent));
-        });
-        const display = getPricingDisplay(interval);
-        if (teamPriceNum) teamPriceNum.textContent = display.amount;
-        if (teamPriceUnit) teamPriceUnit.textContent = display.unit;
-      });
-    });
-
-    // 12. 14-Day Shadow-Mode Pilot Qualifier & Instant Tailored Summary (#pilot-funnel / #waitlist)
+    // 7. 14-Day Shadow-Mode Pilot Configurator (#pilot / #waitlist)
     const wlForm = doc.getElementById("waitlist-form");
     const wlEmail = doc.getElementById("wl-email");
     const pilotRole = doc.getElementById("pilot-role");
@@ -2017,9 +1618,10 @@
     const wlError = doc.getElementById("wl-error");
     const wlResult = doc.getElementById("wl-result");
     const wlBriefOutput = doc.getElementById("wl-brief-output");
-    const wlMailtoLink = doc.getElementById("wl-mailto-link");
+    const wlHandoffLink = doc.getElementById("wl-handoff-link");
 
     function updateTailoredPilotSummary() {
+      if (!pilotSummaryCards && !pilotSummaryText) return;
       const plan = buildTailoredPilotPlan({
         role: pilotRole ? pilotRole.value : "CTO / VP Engineering",
         teamSize: pilotSize ? pilotSize.value : "16-50 engineers",
@@ -2029,7 +1631,7 @@
       if (pilotSummaryCards) {
         pilotSummaryCards.innerHTML = [
           { title: "1. Rollout Scope", text: plan.rolloutScope },
-          { title: "2. Agent Firewall", text: plan.agentFirewall },
+          { title: "2. Hook & Gate Focus", text: plan.agentFirewall },
           { title: "3. Security Guarantee", text: plan.securityGuarantee },
           { title: "4. Target CI Mode", text: plan.inputs.ciProvider + " (Shadow Mode)" }
         ]
@@ -2059,32 +1661,14 @@
     });
     updateTailoredPilotSummary();
 
-    // Sync Persona CTA -> Pilot Qualifier
-    if (personaCtaBtn) {
-      personaCtaBtn.addEventListener("click", function () {
-        const track = PERSONA_TRACKS[activePersonaId];
-        if (track && pilotRole) {
-          pilotRole.value = track.roleValue;
-        }
-        if (track && track.ciDefault && pilotCi) {
-          pilotCi.value = track.ciDefault;
-        }
-        updateTailoredPilotSummary();
-        const target = doc.getElementById("pilot-funnel");
-        if (target && typeof target.scrollIntoView === "function") {
-          target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
-        }
-      });
-    }
-
     if (wlForm) {
       wlForm.addEventListener("submit", function (event) {
         event.preventDefault();
         const emailVal = wlEmail ? wlEmail.value.trim() : "";
-        if (!validateEmail(emailVal)) {
+        if (emailVal && !validateEmail(emailVal)) {
           if (wlError) {
             wlError.textContent =
-              "Enter a valid work email address (e.g. cto@company.com) to prepare the Executive Audit email handoff. Your tailored summary above is already unlocked.";
+              "Enter a valid work email address (e.g. cto@company.com) or leave blank to generate the brief without email.";
             wlError.hidden = false;
           }
           if (wlResult) wlResult.hidden = true;
@@ -2093,7 +1677,7 @@
         }
         if (wlError) wlError.hidden = true;
         const payload = {
-          email: emailVal,
+          email: emailVal || "optional (not provided)",
           role: pilotRole ? pilotRole.value : "CTO / VP Engineering",
           teamSize: pilotSize ? pilotSize.value : "16-50 engineers",
           deployment: pilotCi ? pilotCi.value : "GitHub Actions",
@@ -2102,8 +1686,8 @@
         if (wlBriefOutput) {
           wlBriefOutput.textContent = buildWaitlistBrief(payload);
         }
-        if (wlMailtoLink) {
-          wlMailtoLink.setAttribute("href", buildWaitlistMailto(payload));
+        if (wlHandoffLink) {
+          wlHandoffLink.setAttribute("href", buildPilotIssueUrl(payload));
         }
         if (wlResult) {
           wlResult.hidden = false;
@@ -2111,7 +1695,7 @@
       });
     }
 
-    // 13. FAQ Accordion
+    // 8. FAQ Accordion (#compare / #faq)
     const faqTriggers = doc.querySelectorAll(".faq-trigger");
     faqTriggers.forEach(function (trigger) {
       trigger.addEventListener("click", function () {
@@ -2127,13 +1711,10 @@
 
   return {
     SCENARIOS: SCENARIOS,
-    PERSONA_TRACKS: PERSONA_TRACKS,
-    ROI_MODEL_ASSUMPTIONS: ROI_MODEL_ASSUMPTIONS,
     WORKBENCH_SNIPPETS: WORKBENCH_SNIPPETS,
     escapeHtml: escapeHtml,
     renderDiffHtml: renderDiffHtml,
     evaluateScenarioVerdict: evaluateScenarioVerdict,
-    calculateRoiModel: calculateRoiModel,
     buildTailoredPilotPlan: buildTailoredPilotPlan,
     sanitizeRef: sanitizeRef,
     normalizeExcludes: normalizeExcludes,
@@ -2143,6 +1724,7 @@
     validateEmail: validateEmail,
     buildWaitlistBrief: buildWaitlistBrief,
     buildWaitlistMailto: buildWaitlistMailto,
+    buildPilotIssueUrl: buildPilotIssueUrl,
     initApp: initApp
   };
 });
