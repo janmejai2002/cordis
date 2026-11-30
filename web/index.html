@@ -1,25 +1,25 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking tests—proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
-  <meta name="theme-color" content="#05080f">
-  <title>Cordis — Deterministic AI-PR Verification &amp; Agent Hook Guard</title>
+  <meta name="description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
+  <meta name="theme-color" content="#f4f1ea">
+  <title>Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard</title>
   <link rel="canonical" href="https://cordis.janmejai.in/">
   <link rel="alternate" hreflang="en" href="https://cordis.janmejai.in/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cordis">
-  <meta property="og:title" content="Cordis — Deterministic AI-PR Verification &amp; Agent Hook Guard">
-  <meta property="og:description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking tests—proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
+  <meta property="og:title" content="Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard">
+  <meta property="og:description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
   <meta property="og:url" content="https://cordis.janmejai.in/">
-  <meta property="og:image" content="https://cordis.janmejai.in/assets/3d/hero-vault.png">
+  <meta property="og:image" content="https://cordis.janmejai.in/assets/3d/bench/poster.jpg">
   <meta property="og:image:alt" content="3D diagram of Cordis routing an incoming AI pull request through four checks and blocking fake passes">
-  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:type" content="image/jpeg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Cordis — Deterministic AI-PR Verification &amp; Agent Hook Guard">
-  <meta name="twitter:description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking tests—proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
-  <meta name="twitter:image" content="https://cordis.janmejai.in/assets/3d/hero-vault.png">
+  <meta name="twitter:title" content="Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard">
+  <meta name="twitter:description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
+  <meta name="twitter:image" content="https://cordis.janmejai.in/assets/3d/bench/poster.jpg">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -41,7 +41,7 @@
         "softwareVersion": "0.3.0",
         "url": "https://cordis.janmejai.in/",
         "sameAs": "https://github.com/janmejai2002/cordis",
-        "description": "Cordis (cordis-verify) catches AI pull requests that pass CI by faking tests—proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.",
+        "description": "Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.",
         "isAccessibleForFree": true,
         "publisher": { "@id": "https://cordis.janmejai.in/#organization" },
         "offers": [
@@ -50,7 +50,7 @@
             "name": "Open Source Core",
             "price": 0,
             "priceCurrency": "USD",
-            "description": "MIT License · Forever — Full deterministic verification running locally or inside your own GitHub Actions runners."
+            "description": "MIT License Â· Forever â€” Full deterministic verification running locally or inside your own GitHub Actions runners."
           }
         ]
       },
@@ -60,22 +60,22 @@
           {
             "@type": "Question",
             "name": "Does Cordis send our proprietary source code to an LLM or external API?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. Cordis has zero external runtime dependencies and makes zero LLM or network calls during verification. Every gate runs locally using Python’s standard library (ast, hashlib, subprocess, tomllib) inside your laptop or CI runner with zero data retention." }
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Cordis has zero external runtime dependencies and makes zero LLM or network calls during verification. Every gate runs locally using Pythonâ€™s standard library (ast, hashlib, subprocess, tomllib) inside your laptop or CI runner with zero data retention." }
           },
           {
             "@type": "Question",
-            "name": "Isn’t mutation testing too slow for pull requests?",
+            "name": "Isnâ€™t mutation testing too slow for pull requests?",
             "acceptedAnswer": { "@type": "Answer", "text": "Whole-repo mutation testing is slow. Cordis avoids that by running diff-scoped AST mutation: it only mutates functions touched in the PR diff, runs stem-matched tests first with fail-fast (pytest -x) under a bounded execution budget, and uses a full-suite verification fallback before flagging a surviving mutant." }
           },
           {
             "@type": "Question",
             "name": "Why not just enforce 90% line coverage or use an AI code reviewer?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Line coverage only proves code executed, not that assertions verified behavior—for example, in instructor#2878, target_executed was True while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Line coverage only proves code executed, not that assertions verified behaviorâ€”for example, in instructor#2878, target_executed was True while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail." }
           },
           {
             "@type": "Question",
             "name": "Which languages are production-ready right now?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Python (3.10–3.13) has full production support across Gate 0, Gate 1 (AST anti-tamper & MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Python (3.10â€“3.13) has full production support across Gate 0, Gate 1 (AST anti-tamper & MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap." }
           },
           {
             "@type": "Question",
@@ -87,7 +87,7 @@
     ]
   }
   </script>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b101b'/%3E%3Cpath d='M16 5L25 8.8V15.5C25 21.1 21.1 25.9 16 27.5C10.9 25.9 7 21.1 7 15.5V8.8L16 5Z' fill='none' stroke='%2322d3ee' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 16.2L14.8 19L20.5 13' fill='none' stroke='%2310b981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4f1ea'/%3E%3Cpath d='M16 5L25 8.8V15.5C25 21.1 21.1 25.9 16 27.5C10.9 25.9 7 21.1 7 15.5V8.8L16 5Z' fill='none' stroke='%2314120f' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 16.2L14.8 19L20.5 13' fill='none' stroke='%23b4231f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <style>
     .hero-handoff-row {
@@ -341,7 +341,7 @@
 
               <div class="agent-handoff">
                 <button class="agent-handoff-btn" type="button" data-copy-target="agent-brief" aria-describedby="agent-brief-hint">
-                  Have your agent check this repo <span aria-hidden="true">⧉</span>
+                  Have your agent check this repo <span aria-hidden="true">â§‰</span>
                 </button>
                 <p class="agent-handoff-hint" id="agent-brief-hint">Copies a brief your agent can run against this repo. Nothing leaves your machine.</p>
                 <details class="agent-brief-source"><summary>Read the brief first</summary><pre id="agent-brief">You are evaluating a code-verification tool called Cordis against THIS repository.
@@ -621,7 +621,11 @@ def test_parse_discount_tier_invariants():
 
         <div class="deepdive-grid">
           <div class="visual-3d-frame">
-            <img class="visual-3d-img" src="assets/3d/mutation-prism.png" alt="3D diagram of code checked by four automated verification gates" width="1200" height="800" loading="lazy" decoding="async">
+            <picture class="visual-3d-picture">
+              <source srcset="assets/3d/architecture.avif" type="image/avif">
+              <source srcset="assets/3d/architecture.webp" type="image/webp">
+              <img class="visual-3d-img" src="assets/3d/architecture.jpg" alt="Four inspection stations on a steel rail, photographed on paper" width="1440" height="960" loading="lazy" decoding="async">
+            </picture>
             <div class="visual-hud-bar">
               <span class="hud-chip">Checks Changed Functions</span>
               <span class="hud-chip hud-chip-cyan">Diff-Scoped Only</span>
@@ -699,13 +703,17 @@ Modified Files  : 2 file(s)
 Collateral Check: PASSED (0 unintended modifications)
 Syntax Integrity: PASSED (0 SyntaxErrors)
 Gate 1 Tamper   : PASSED (0 test tampering smells)
-Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
+Signature       : Â¶5fe1e11b2853#f9e4e244f8697f10
 ================================================================================</pre>
             </div>
           </div>
 
           <div class="visual-3d-frame">
-            <img class="visual-3d-img" src="assets/3d/security-enclave.png" alt="3D render of Cordis air-gapped runner enclave showing zero code egress" width="1200" height="800" loading="lazy" decoding="async">
+            <picture class="visual-3d-picture">
+              <source srcset="assets/3d/security.avif" type="image/avif">
+              <source srcset="assets/3d/security.webp" type="image/webp">
+              <img class="visual-3d-img" src="assets/3d/security.jpg" alt="A sealed enclosure with a brass seal and a glass window onto the rail, photographed on paper" width="1440" height="960" loading="lazy" decoding="async">
+            </picture>
             <div class="visual-hud-bar">
               <span class="hud-chip hud-chip-cyan">0 Bytes Egress</span>
               <span class="hud-chip">BLAKE2b AST Anchors</span>

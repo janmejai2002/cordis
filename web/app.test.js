@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -218,7 +218,7 @@ test("static website has zero external CDN dependencies, required sections, and 
 
 test("SEO metadata, JSON-LD, CNAME, robots.txt, and sitemap.xml are configured for custom domain", () => {
   const BASE_URL = "https://cordis.janmejai.in/";
-  const HERO_IMG_URL = `${BASE_URL}assets/3d/hero-vault.png`;
+  const HERO_IMG_URL = `${BASE_URL}assets/3d/bench/poster.jpg`;
   const SITEMAP_URL = `${BASE_URL}sitemap.xml`;
 
   const headMatch = INDEX_HTML.match(/<head>([\s\S]*?)<\/head>/i);
@@ -246,16 +246,16 @@ test("SEO metadata, JSON-LD, CNAME, robots.txt, and sitemap.xml are configured f
   );
   assert.match(
     headHtml,
-    /<meta\s+property="og:image"\s+content="https:\/\/cordis\.janmejai\.in\/assets\/3d\/hero-vault\.png">/i
+    /<meta\s+property="og:image"\s+content="https:\/\/cordis\.janmejai\.in\/assets\/3d\/bench\/poster\.jpg">/i
   );
   assert.match(headHtml, /<meta\s+property="og:image:alt"\s+content="[^"]+">/i);
-  assert.match(headHtml, /<meta\s+property="og:image:type"\s+content="image\/png">/i);
+  assert.match(headHtml, /<meta\s+property="og:image:type"\s+content="image\/jpeg">/i);
   assert.match(headHtml, /<meta\s+name="twitter:card"\s+content="summary_large_image">/i);
   assert.match(headHtml, /<meta\s+name="twitter:title"\s+content="[^"]+">/i);
   assert.match(headHtml, /<meta\s+name="twitter:description"\s+content="[^"]+">/i);
   assert.match(
     headHtml,
-    /<meta\s+name="twitter:image"\s+content="https:\/\/cordis\.janmejai\.in\/assets\/3d\/hero-vault\.png">/i
+    /<meta\s+name="twitter:image"\s+content="https:\/\/cordis\.janmejai\.in\/assets\/3d\/bench\/poster\.jpg">/i
   );
 
   // Every absolute https URL in <head> metadata tags (<link> and <meta>) starts with the custom domain base URL
@@ -304,11 +304,11 @@ test("SEO metadata, JSON-LD, CNAME, robots.txt, and sitemap.xml are configured f
   assert.ok(faqPage, "JSON-LD must include FAQPage");
   const decodeBasicEntities = (s) =>
     s
-      .replace(/&rsquo;/g, "’")
-      .replace(/&ldquo;/g, "“")
-      .replace(/&rdquo;/g, "”")
-      .replace(/&mdash;/g, "—")
-      .replace(/&ndash;/g, "–")
+      .replace(/&rsquo;/g, "â€™")
+      .replace(/&ldquo;/g, "â€œ")
+      .replace(/&rdquo;/g, "â€")
+      .replace(/&mdash;/g, "â€”")
+      .replace(/&ndash;/g, "â€“")
       .replace(/&amp;/g, "&");
   const onPageFaqQuestions = [
     ...INDEX_HTML.matchAll(/<(?:button|summary) class="faq-trigger"[^>]*>\s*<span>([\s\S]*?)<\/span>/g)
@@ -620,7 +620,7 @@ test("Anti-slop regression guard: index.html has no banned jargon and uses plain
     { label: "deterministic prison", re: /\bdeterministic\s+prison\b/i },
     { label: "counterfeit red", re: /\bcounterfeit\s+red\b/i },
     { label: "harness", re: /\bharness\b/i },
-    { label: "Gate N · codename", re: /\bgate\s+(?:0|1|2|3a)\s*(?:·|&middot;)/i }
+    { label: "Gate N Â· codename", re: /\bgate\s+(?:0|1|2|3a)\s*(?:Â·|&middot;)/i }
   ];
 
   for (const { label, re } of bannedPatterns) {

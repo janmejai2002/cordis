@@ -1004,10 +1004,10 @@
     g3a: "gate 3a"
   });
   const GATE_COORDS = Object.freeze({
-    g0: Object.freeze({ x: 0.1538, y: 0.4696 }),
-    g1: Object.freeze({ x: 0.3457, y: 0.4625 }),
-    g2: Object.freeze({ x: 0.6496, y: 0.4512 }),
-    g3a: Object.freeze({ x: 0.8031, y: 0.4455 })
+    g0: Object.freeze({ x: 0.2058, y: 0.4964, box: Object.freeze({ x: 0.1822, y: 0.3666, w: 0.0674, h: 0.3759 }) }),
+    g1: Object.freeze({ x: 0.3352, y: 0.4688, box: Object.freeze({ x: 0.3162, y: 0.3182, w: 0.0614, h: 0.3959 }) }),
+    g2: Object.freeze({ x: 0.5595, y: 0.421, box: Object.freeze({ x: 0.524, y: 0.2807, w: 0.0772, h: 0.384 }) }),
+    g3a: Object.freeze({ x: 0.6829, y: 0.3946, box: Object.freeze({ x: 0.6559, y: 0.263, w: 0.0685, h: 0.3746 }) })
   });
   const STAGE_ZOOM_SCALE = 1.85;
 
