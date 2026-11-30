@@ -102,3 +102,33 @@ Two commits used `--no-verify` because the pre-commit mutation gate reports surv
 **Tests:** `python -m unittest discover -s tests -q` -> **`Ran 428 tests ... OK`**.
 
 **Remaining (founder decision + credentials):** push `main` to origin (currently ~30 commits ahead), tag `v0.4.0`, publish PyPI + GitHub Release, and website deploy (owned by the parallel web session).
+
+## 2026-12-01 — Traffic Proof Pass (3harness pool, docs + web only)
+
+Every number below was measured on this checkout. No engine code changed this pass.
+
+**Baseline:** `python -m unittest discover -s tests -q` -> `Ran 432 tests in 193.692s` / `OK` (exit 0). `node --test web/app.test.js` -> **25 passed, 0 failed**.
+
+**Track 1 — proof engine (7 repos cloned, full-suite gated):**
+- **3 verified behavioural test gaps**, each independently re-run by the orchestrator on a separate clone:
+  - `theskumar/python-dotenv` `Literal.__eq__` — 3 probe survivors; mutants survive `239 passed, 50 skipped`.
+  - `simonw/sqlite-utils` `hash_record` — 1 survivor; `sort_keys=True -> False` survives `1628 passed, 18 skipped`.
+  - `simonw/llm` `Template.interpolate` — 1 survivor; `return text -> None` survives `1562 passed, 3 skipped, 6 xfailed, 27 xpassed`.
+- **1 equivalent mutant:** `pypa/packaging` `_fast_match` — full suite `64206 passed, 1 skipped, 446 deselected`, but `None` falls back to `matches_bounds_only`, so it is a performance-path survivor, not a behavioural gap.
+- **3 honest negatives:** `tox-dev/platformdirs` (27 Windows registry baseline failures), `pydantic/pydantic-settings` (12 symlink-privilege baseline failures), `pydantic/pydantic-ai` (`ISSUE_REQUIRED` + baseline `2 failed, 8 errors`).
+- Index: `docs/caught/INDEX.md`; per-repo commands and verbatim output live in `docs/caught/*.md`.
+
+**Track 2 — PR candidates (draft only, 0 submitted):**
+- `docs/pr-candidates/python-dotenv.md` + `.patch` and `docs/pr-candidates/sqlite-utils.md` + `.patch`: test-only diffs, policy `PERMITTED`, dedupe evidence, kill-rate evidence, Go/No-Go table. Both cross-account reviewed **APPROVE**.
+- The llm draft is queued behind pool capacity; it is not required for the two approved drafts.
+
+**Track 3 — AEO/GEO:**
+- Added `web/llms.txt`; expanded `web/robots.txt` (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot, Bingbot); added a `WebSite` node to the JSON-LD `@graph`; synced `373 -> 432` across README, site, `docs/CLAIMS.md`, `docs/BENCHMARKS.md`, `docs/PILOT_OFFER.md`, `docs/WEBSITE_DEPLOY.md`; marked the old design brief as superseded.
+- Cross-account review: **APPROVE**, canonical one-liner identical across README, site meta/JSON-LD, and `llms.txt`.
+
+**Track 4 — distribution + a real defect found:**
+- Added `docs/LAUNCH.md` (one Show HN draft, one r/programming draft, posting checklist), `docs/PRODUCT_HUNT.md`, `scripts/demo_asciinema.sh`.
+- Review found a real defect: on a clean PyPI install of `cordis-verify==0.4.0`, `cordis demo` exits **1** (`requires 'experiments/demo_fixtures.py'`) because the wheel excludes `experiments/`. Fixed every public CTA to `uvx cordis-verify verify-git --base-ref HEAD~1` (verified working from the same PyPI wheel: `BLOCKED`, exit 1 on a tampered diff) and documented that demo/benchmark need a source checkout.
+- End-to-end tampered-repo demo: Gate 1 `3 violations`, Gate 2 `0/4 killed`, Gate 3A `5 counterexamples`, verdict `BLOCKED`, exit 1. `demo --output-html` exits 0 and writes the HTML scorecard.
+
+**Known limitation / next release:** v0.4.0's wheel excludes `experiments/`, so `demo` and `benchmark` only run from a source checkout. A v0.4.1 packaging fix (ship demo fixtures in the package or add a graceful fallback) is needed before advertising `uvx cordis-verify demo` again.
