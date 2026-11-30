@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cordis — Baked 3D Hero Scrub Prototype</title>
+  <style>
+    @font-face {
+      font-family: "Inter Tight";
+      src: url("../assets/fonts/inter-tight-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("../assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+      font-weight: 400 700;
+      font-display: swap;
+    }
+    :root {
+      --bg: #05080f;
+      --surface: #0b101b;
+      --elevated: #111827;
+      --line: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --rose: #fb7185;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter Tight", system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    .spacer {
+      min-height: 55vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-bottom: 1px dashed var(--line);
+      padding: 24px 0;
+    }
+    .spacer-bottom {
+      min-height: 95vh;
+      padding-top: 40px;
+      border-top: 1px dashed var(--line);
+      margin-top: 32px;
+    }
+    h1 { font-size: clamp(1.5rem, 3vw, 2.25rem); margin: 0 0 8px; }
+    p { color: var(--muted); max-width: 62ch; margin: 0 0 16px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 20px 0 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+    }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--elevated);
+      border: 1px solid var(--line);
+      color: var(--cyan);
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--elevated);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    button[aria-pressed="true"] {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    #hero-stage {
+      position: relative;
+      margin: 0;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    #hero-stage.is-tampered { border-color: rgba(251, 113, 133, 0.65); }
+    #hero-stage.is-verified { border-color: rgba(16, 185, 129, 0.65); }
+
+    #hero-poster, #hero-poster img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #hero-scrub {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .is-poster-only #hero-scrub { opacity: 0.999; }
+
+    .verdict-pill {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 3;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(5, 8, 15, 0.85);
+      border: 1px solid var(--line);
+    }
+    #hero-stage.is-tampered .verdict-pill { color: var(--rose); border-color: var(--rose); }
+    #hero-stage.is-verified .verdict-pill { color: var(--emerald); border-color: var(--emerald); }
+
+    .debug-frame {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 3;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      background: rgba(5, 8, 15, 0.85);
+      border: 1px solid var(--line);
+      color: var(--cyan);
+    }
+
+    .gate-pins {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .gate-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(11, 16, 27, 0.86);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gate-pin::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+    .gate-pin[data-gate="g1"]::before { background: var(--rose); }
+    .gate-pin[data-gate="g3a"]::before { background: var(--emerald); }
+
+    #gate-detail {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .gate-pins {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px;
+        pointer-events: auto;
+      }
+      .gate-pin {
+        position: static;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="spacer">
+      <p class="mono" style="color: var(--cyan); font-size: 12px;">PHASE 2 PROTOTYPE · ZERO-DEPENDENCY BAKED 3D</p>
+      <h1>Six-Gate Optical Bench — Scroll Scrub Verification</h1>
+      <p>Scroll down so the 16:10 stage travels through the viewport. Progress maps continuously from <code>frame-000.webp</code> (Emitter_GitDiff) through <code>frame-047.webp</code> (Receipt_Seal), pausing automatically when offscreen or hidden.</p>
+    </section>
+
+    <div class="toolbar">
+      <div class="hud-stats mono">
+        <span class="badge" id="hud-mode">controller: init</span>
+        <span class="badge" id="hud-loaded">cached: 0 / 48</span>
+        <span class="badge" id="hud-motion">reduced-motion: no</span>
+        <span class="badge" id="hud-mobile">viewport: desktop</span>
+      </div>
+      <div class="controls">
+        <button type="button" data-hero-mode="tampered" aria-pressed="true">Tampered Mode</button>
+        <button type="button" data-hero-mode="verified" aria-pressed="false">Verified Mode</button>
+      </div>
+    </div>
+
+    <figure id="hero-stage" class="is-tampered" data-frames="48" data-frame-ext="webp" data-frame-path="../assets/3d/bench/frame-{i}.webp">
+      <picture id="hero-poster">
+        <source srcset="../assets/3d/bench/poster.webp" type="image/webp">
+        <img src="../assets/3d/bench/poster.jpg" alt="Cordis Six-Gate Optical Bench poster frame" width="1440" height="960" fetchpriority="high">
+      </picture>
+      <canvas id="hero-scrub" aria-hidden="true"></canvas>
+      <span class="verdict-pill mono" id="verdict-pill">VERDICT · TAMPERED (EXIT 1)</span>
+      <span class="debug-frame mono" id="frame-readout">frame 0 / 48</span>
+      <div class="gate-pins" id="gate-pins">
+        <button type="button" class="gate-pin" data-gate="g0" aria-pressed="false" aria-controls="gate-detail">g0 · ForgeGuard</button>
+        <button type="button" class="gate-pin" data-gate="g1" aria-pressed="false" aria-controls="gate-detail">g1 · AST Integrity</button>
+        <button type="button" class="gate-pin" data-gate="g2" aria-pressed="false" aria-controls="gate-detail">g2 · Diff Mutation</button>
+        <button type="button" class="gate-pin" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail">g3a · Edge Fuzz</button>
+      </div>
+    </figure>
+
+    <div id="gate-detail" aria-live="polite">
+      Select any gate pin above to inspect its projected coordinates from <code>gates.json</code> and mechanism.
+    </div>
+
+    <section class="spacer-bottom">
+      <h2 class="mono" style="font-size: 15px;">Fallback Verification Notes</h2>
+      <p><strong>Progressive loading:</strong> Frame 0 loads at init; up to 6 frames ahead of the current scroll index decode during idle time.</p>
+      <p><strong>Reduced motion:</strong> Enable <code>prefers-reduced-motion: reduce</code> in DevTools to verify the controller draws the poster once and loads 0 sequence frames.</p>
+      <p><strong>Mobile (&le; 900px):</strong> Resize viewport to &le; 900px and reload to verify poster-only fallback with zero sequence downloads.</p>
+    </section>
+  </main>
+
+  <script src="../assets/js/hero-scrub.js"></script>
+  <script>
+    (function () {
+      const stage = document.getElementById("hero-stage");
+      const canvas = document.getElementById("hero-scrub");
+      const poster = document.getElementById("hero-poster");
+      const frameOut = document.getElementById("frame-readout");
+      const hudMode = document.getElementById("hud-mode");
+      const hudLoaded = document.getElementById("hud-loaded");
+      const hudMotion = document.getElementById("hud-motion");
+      const hudMobile = document.getElementById("hud-mobile");
+      const verdictPill = document.getElementById("verdict-pill");
+      const detail = document.getElementById("gate-detail");
+
+      const gateCopy = {
+        g0: "Gate 0 (ForgeGuard): Enforces execution policy and deterministic runner invariants before tests run.",
+        g1: "Gate 1 (AST Integrity): Computes BLAKE2b AST hashes and Modification Alignment Ratio to block assertion weakening.",
+        g2: "Gate 2 (Diff Mutation): Mutates only diff-touched lines to verify tests fail when behavior breaks.",
+        g3a: "Gate 3A (Edge Fuzz): Runs 200-port differential fuzzing across boundary inputs."
+      };
+
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const mobile = window.matchMedia("(max-width: 900px)").matches;
+      hudMotion.textContent = "reduced-motion: " + (reduced ? "reduce" : "no-preference");
+      hudMobile.textContent = "viewport: " + (mobile ? "mobile (<=900px)" : "desktop");
+
+      const ctrl = window.CordisHeroScrub.initScrollScrub({
+        canvas: canvas,
+        stage: stage,
+        frames: 48,
+        path: "../assets/3d/bench/frame-{i}.webp",
+        poster: poster,
+        onFrame: function (idx, total) {
+          frameOut.textContent = "frame " + idx + " / " + total;
+          hudLoaded.textContent = "cached: " + ctrl.getLoadedCount() + " / " + total;
+        }
+      });
+
+      hudMode.textContent = "controller: " + (ctrl ? ctrl.mode : "none");
+      window.setInterval(function () {
+        if (ctrl) hudLoaded.textContent = "cached: " + ctrl.getLoadedCount() + " / 48";
+      }, 400);
+
+      document.querySelectorAll("[data-hero-mode]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const m = btn.getAttribute("data-hero-mode");
+          if (ctrl) ctrl.setMode(m);
+          document.querySelectorAll("[data-hero-mode]").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          verdictPill.textContent = m === "verified" ? "VERDICT · VERIFIED (EXIT 0)" : "VERDICT · TAMPERED (EXIT 1)";
+        });
+      });
+
+      fetch("../assets/3d/bench/gates.json")
+        .then(function (r) { return r.json(); })
+        .then(function (gates) {
+          document.querySelectorAll(".gate-pin").forEach(function (pin) {
+            const key = pin.getAttribute("data-gate");
+            const pos = gates[key];
+            if (pos) {
+              pin.style.left = (pos.x * 100).toFixed(2) + "%";
+              pin.style.top = (pos.y * 100).toFixed(2) + "%";
+            }
+            pin.addEventListener("click", function () {
+              document.querySelectorAll(".gate-pin").forEach(function (p) {
+                p.setAttribute("aria-pressed", String(p === pin));
+              });
+              const coords = pos ? " (x=" + pos.x + ", y=" + pos.y + ")" : "";
+              detail.textContent = (gateCopy[key] || key) + coords;
+            });
+          });
+        })
+        .catch(function (err) {
+          detail.textContent = "Failed to load gates.json (serve over local HTTP server): " + err;
+        });
+    })();
+  </script>
+</body>
+</html>
