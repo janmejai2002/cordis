@@ -1,0 +1,597 @@
+{
+  "schema_version": 1,
+  "resolution": {
+    "width": 1440,
+    "height": 960
+  },
+  "frames": [
+    24
+  ],
+  "mood_count": 6,
+  "still_count": 6,
+  "total_bytes": 376938,
+  "stills": [
+    {
+      "mood": "obsidian-studio",
+      "title": "Obsidian Studio (Baseline)",
+      "description": "Deep obsidian studio void with neutral overhead key, cool cyan-slate rim, and balanced semantic station beacons.",
+      "frame": 24,
+      "file": "obsidian-studio.webp",
+      "width": 1440,
+      "height": 960,
+      "format": "WEBP",
+      "quality": 85,
+      "bytes": 63528,
+      "backend": "BLENDER_EEVEE",
+      "gates": {
+        "g0": {
+          "x": 0.1538,
+          "y": 0.4696
+        },
+        "g1": {
+          "x": 0.3457,
+          "y": 0.4625
+        },
+        "g2": {
+          "x": 0.6496,
+          "y": 0.4512
+        },
+        "g3a": {
+          "x": 0.8031,
+          "y": 0.4455
+        }
+      },
+      "params": {
+        "name": "obsidian-studio",
+        "title": "Obsidian Studio (Baseline)",
+        "description": "Deep obsidian studio void with neutral overhead key, cool cyan-slate rim, and balanced semantic station beacons.",
+        "bg_hex": "#05080f",
+        "bg_strength": 0.95,
+        "volume_density": 0.0,
+        "volume_anisotropy": 0.55,
+        "key_location": [
+          2.8,
+          -7.8,
+          6.4
+        ],
+        "key_target": [
+          0.3,
+          0.0,
+          0.2
+        ],
+        "key_energy": 820.0,
+        "key_size": 7.0,
+        "key_size_y": 3.2,
+        "key_hex": "#e2e8f0",
+        "rim_location": [
+          -1.4,
+          7.2,
+          4.9
+        ],
+        "rim_target": [
+          0.3,
+          0.0,
+          0.3
+        ],
+        "rim_energy": 1150.0,
+        "rim_size": 8.5,
+        "rim_size_y": 2.8,
+        "rim_hex": "#7dd3fc",
+        "fill_location": null,
+        "fill_target": [
+          0.0,
+          0.0,
+          0.2
+        ],
+        "fill_energy": 0.0,
+        "fill_size": 4.0,
+        "fill_hex": "#94a3b8",
+        "accent_amber_energy": 45.0,
+        "accent_cyan_energy": 55.0,
+        "accent_rose_energy": 65.0,
+        "accent_emerald_energy": 60.0,
+        "em_cyan_strength": 4.8,
+        "em_emerald_strength": 5.2,
+        "em_rose_strength": 5.6,
+        "em_amber_strength": 4.8,
+        "floor_hex": "#020409",
+        "floor_metallic": 0.08,
+        "floor_roughness": 0.28,
+        "floor_coat_weight": 0.14,
+        "agx_look": "AgX - Medium High Contrast",
+        "exposure": 0.14,
+        "bloom_threshold": 1.25,
+        "bloom_strength": 0.24,
+        "bloom_size": 0.6,
+        "lens_mm": 30.0
+      }
+    },
+    {
+      "mood": "cleanroom-titanium",
+      "title": "Cleanroom Titanium",
+      "description": "Precision metrology-lab lighting: lifted slate ambient, bright overhead diffuser, crisp edge rim, and tight bloom so every chamfer reads clearly.",
+      "frame": 24,
+      "file": "cleanroom-titanium.webp",
+      "width": 1440,
+      "height": 960,
+      "format": "WEBP",
+      "quality": 85,
+      "bytes": 65706,
+      "backend": "BLENDER_EEVEE",
+      "gates": {
+        "g0": {
+          "x": 0.1307,
+          "y": 0.4676
+        },
+        "g1": {
+          "x": 0.3354,
+          "y": 0.46
+        },
+        "g2": {
+          "x": 0.6596,
+          "y": 0.4479
+        },
+        "g3a": {
+          "x": 0.8233,
+          "y": 0.4419
+        }
+      },
+      "params": {
+        "name": "cleanroom-titanium",
+        "title": "Cleanroom Titanium",
+        "description": "Precision metrology-lab lighting: lifted slate ambient, bright overhead diffuser, crisp edge rim, and tight bloom so every chamfer reads clearly.",
+        "bg_hex": "#0b1120",
+        "bg_strength": 1.15,
+        "volume_density": 0.0,
+        "volume_anisotropy": 0.55,
+        "key_location": [
+          1.8,
+          -6.8,
+          7.2
+        ],
+        "key_target": [
+          0.0,
+          0.0,
+          0.25
+        ],
+        "key_energy": 1180.0,
+        "key_size": 8.2,
+        "key_size_y": 3.8,
+        "key_hex": "#f8fafc",
+        "rim_location": [
+          -2.0,
+          6.8,
+          5.2
+        ],
+        "rim_target": [
+          0.2,
+          0.0,
+          0.35
+        ],
+        "rim_energy": 1380.0,
+        "rim_size": 9.2,
+        "rim_size_y": 2.6,
+        "rim_hex": "#bae6fd",
+        "fill_location": [
+          -5.8,
+          -5.2,
+          2.2
+        ],
+        "fill_target": [
+          -1.5,
+          0.0,
+          0.2
+        ],
+        "fill_energy": 240.0,
+        "fill_size": 4.5,
+        "fill_hex": "#cbd5e1",
+        "accent_amber_energy": 40.0,
+        "accent_cyan_energy": 52.0,
+        "accent_rose_energy": 58.0,
+        "accent_emerald_energy": 56.0,
+        "em_cyan_strength": 4.4,
+        "em_emerald_strength": 4.8,
+        "em_rose_strength": 5.2,
+        "em_amber_strength": 4.4,
+        "floor_hex": "#040812",
+        "floor_metallic": 0.16,
+        "floor_roughness": 0.2,
+        "floor_coat_weight": 0.22,
+        "agx_look": "AgX - High Contrast",
+        "exposure": 0.2,
+        "bloom_threshold": 1.35,
+        "bloom_strength": 0.15,
+        "bloom_size": 0.52,
+        "lens_mm": 32.0
+      }
+    },
+    {
+      "mood": "quarantine-crimson",
+      "title": "Quarantine Crimson",
+      "description": "Counterfeit-red prosecution chiaroscuro: restrained key light with boosted rose quarantine trap and amber incoming PR energy.",
+      "frame": 24,
+      "file": "quarantine-crimson.webp",
+      "width": 1440,
+      "height": 960,
+      "format": "WEBP",
+      "quality": 85,
+      "bytes": 55216,
+      "backend": "BLENDER_EEVEE",
+      "gates": {
+        "g0": {
+          "x": 0.1538,
+          "y": 0.4696
+        },
+        "g1": {
+          "x": 0.3457,
+          "y": 0.4625
+        },
+        "g2": {
+          "x": 0.6496,
+          "y": 0.4512
+        },
+        "g3a": {
+          "x": 0.8031,
+          "y": 0.4455
+        }
+      },
+      "params": {
+        "name": "quarantine-crimson",
+        "title": "Quarantine Crimson",
+        "description": "Counterfeit-red prosecution chiaroscuro: restrained key light with boosted rose quarantine trap and amber incoming PR energy.",
+        "bg_hex": "#03050a",
+        "bg_strength": 0.75,
+        "volume_density": 0.008,
+        "volume_anisotropy": 0.6,
+        "key_location": [
+          3.4,
+          -8.2,
+          5.8
+        ],
+        "key_target": [
+          -0.6,
+          -0.3,
+          0.1
+        ],
+        "key_energy": 480.0,
+        "key_size": 6.2,
+        "key_size_y": 2.8,
+        "key_hex": "#cbd5e1",
+        "rim_location": [
+          -2.2,
+          7.0,
+          4.4
+        ],
+        "rim_target": [
+          -0.3,
+          0.0,
+          0.25
+        ],
+        "rim_energy": 860.0,
+        "rim_size": 8.0,
+        "rim_size_y": 2.4,
+        "rim_hex": "#94a3b8",
+        "fill_location": [
+          -1.0,
+          -4.6,
+          1.4
+        ],
+        "fill_target": [
+          -0.85,
+          -1.7,
+          -0.6
+        ],
+        "fill_energy": 95.0,
+        "fill_size": 2.4,
+        "fill_hex": "#fda4af",
+        "accent_amber_energy": 72.0,
+        "accent_cyan_energy": 34.0,
+        "accent_rose_energy": 150.0,
+        "accent_emerald_energy": 24.0,
+        "em_cyan_strength": 3.2,
+        "em_emerald_strength": 2.6,
+        "em_rose_strength": 8.4,
+        "em_amber_strength": 6.6,
+        "floor_hex": "#020307",
+        "floor_metallic": 0.1,
+        "floor_roughness": 0.24,
+        "floor_coat_weight": 0.18,
+        "agx_look": "AgX - High Contrast",
+        "exposure": 0.1,
+        "bloom_threshold": 1.12,
+        "bloom_strength": 0.28,
+        "bloom_size": 0.64,
+        "lens_mm": 30.0
+      }
+    },
+    {
+      "mood": "verified-emerald",
+      "title": "Verified Emerald",
+      "description": "Clean merge approval: cool slate key paired with emerald-mint rim light and radiant output seal diagnostics.",
+      "frame": 24,
+      "file": "verified-emerald.webp",
+      "width": 1440,
+      "height": 960,
+      "format": "WEBP",
+      "quality": 85,
+      "bytes": 62528,
+      "backend": "BLENDER_EEVEE",
+      "gates": {
+        "g0": {
+          "x": 0.1538,
+          "y": 0.4696
+        },
+        "g1": {
+          "x": 0.3457,
+          "y": 0.4625
+        },
+        "g2": {
+          "x": 0.6496,
+          "y": 0.4512
+        },
+        "g3a": {
+          "x": 0.8031,
+          "y": 0.4455
+        }
+      },
+      "params": {
+        "name": "verified-emerald",
+        "title": "Verified Emerald",
+        "description": "Clean merge approval: cool slate key paired with emerald-mint rim light and radiant output seal diagnostics.",
+        "bg_hex": "#040a0e",
+        "bg_strength": 0.95,
+        "volume_density": 0.0,
+        "volume_anisotropy": 0.55,
+        "key_location": [
+          2.4,
+          -7.6,
+          6.2
+        ],
+        "key_target": [
+          0.8,
+          0.0,
+          0.22
+        ],
+        "key_energy": 760.0,
+        "key_size": 7.2,
+        "key_size_y": 3.2,
+        "key_hex": "#dbeafe",
+        "rim_location": [
+          0.6,
+          7.2,
+          4.8
+        ],
+        "rim_target": [
+          1.2,
+          0.0,
+          0.3
+        ],
+        "rim_energy": 1220.0,
+        "rim_size": 8.6,
+        "rim_size_y": 2.8,
+        "rim_hex": "#6ee7b7",
+        "fill_location": [
+          5.4,
+          -4.8,
+          2.0
+        ],
+        "fill_target": [
+          4.8,
+          0.0,
+          0.3
+        ],
+        "fill_energy": 140.0,
+        "fill_size": 3.2,
+        "fill_hex": "#a7f3d0",
+        "accent_amber_energy": 38.0,
+        "accent_cyan_energy": 68.0,
+        "accent_rose_energy": 22.0,
+        "accent_emerald_energy": 135.0,
+        "em_cyan_strength": 5.8,
+        "em_emerald_strength": 8.0,
+        "em_rose_strength": 2.2,
+        "em_amber_strength": 4.0,
+        "floor_hex": "#03080d",
+        "floor_metallic": 0.1,
+        "floor_roughness": 0.24,
+        "floor_coat_weight": 0.18,
+        "agx_look": "AgX - Medium High Contrast",
+        "exposure": 0.16,
+        "bloom_threshold": 1.18,
+        "bloom_strength": 0.24,
+        "bloom_size": 0.58,
+        "lens_mm": 30.0
+      }
+    },
+    {
+      "mood": "volumetric-chamber",
+      "title": "Volumetric Chamber",
+      "description": "Dark optical-lab cavity with subtle forward-scattering haze, high-energy cyan backlight, and luminous coherent beam bloom.",
+      "frame": 24,
+      "file": "volumetric-chamber.webp",
+      "width": 1440,
+      "height": 960,
+      "format": "WEBP",
+      "quality": 85,
+      "bytes": 65962,
+      "backend": "BLENDER_EEVEE",
+      "gates": {
+        "g0": {
+          "x": 0.1769,
+          "y": 0.4716
+        },
+        "g1": {
+          "x": 0.356,
+          "y": 0.465
+        },
+        "g2": {
+          "x": 0.6397,
+          "y": 0.4544
+        },
+        "g3a": {
+          "x": 0.7829,
+          "y": 0.4491
+        }
+      },
+      "params": {
+        "name": "volumetric-chamber",
+        "title": "Volumetric Chamber",
+        "description": "Dark optical-lab cavity with subtle forward-scattering haze, high-energy cyan backlight, and luminous coherent beam bloom.",
+        "bg_hex": "#020408",
+        "bg_strength": 0.82,
+        "volume_density": 0.014,
+        "volume_anisotropy": 0.62,
+        "key_location": [
+          2.2,
+          -7.4,
+          6.0
+        ],
+        "key_target": [
+          0.0,
+          0.0,
+          0.22
+        ],
+        "key_energy": 640.0,
+        "key_size": 6.5,
+        "key_size_y": 2.8,
+        "key_hex": "#e2e8f0",
+        "rim_location": [
+          -0.8,
+          6.8,
+          4.6
+        ],
+        "rim_target": [
+          0.2,
+          0.0,
+          0.28
+        ],
+        "rim_energy": 1480.0,
+        "rim_size": 8.8,
+        "rim_size_y": 2.4,
+        "rim_hex": "#38bdf8",
+        "fill_location": null,
+        "fill_target": [
+          0.0,
+          0.0,
+          0.2
+        ],
+        "fill_energy": 0.0,
+        "fill_size": 4.0,
+        "fill_hex": "#38bdf8",
+        "accent_amber_energy": 65.0,
+        "accent_cyan_energy": 82.0,
+        "accent_rose_energy": 85.0,
+        "accent_emerald_energy": 82.0,
+        "em_cyan_strength": 6.4,
+        "em_emerald_strength": 6.8,
+        "em_rose_strength": 7.2,
+        "em_amber_strength": 6.2,
+        "floor_hex": "#010307",
+        "floor_metallic": 0.12,
+        "floor_roughness": 0.22,
+        "floor_coat_weight": 0.2,
+        "agx_look": "AgX - Medium High Contrast",
+        "exposure": 0.14,
+        "bloom_threshold": 1.08,
+        "bloom_strength": 0.32,
+        "bloom_size": 0.66,
+        "lens_mm": 28.0
+      }
+    },
+    {
+      "mood": "editorial-monolith",
+      "title": "Editorial Monolith",
+      "description": "Architectural warm-neutral key vs steel-blue rim over a matte obsidian deck, tighter 35mm compression, and restrained bloom.",
+      "frame": 24,
+      "file": "editorial-monolith.webp",
+      "width": 1440,
+      "height": 960,
+      "format": "WEBP",
+      "quality": 85,
+      "bytes": 63998,
+      "backend": "BLENDER_EEVEE",
+      "gates": {
+        "g0": {
+          "x": 0.0961,
+          "y": 0.4645
+        },
+        "g1": {
+          "x": 0.32,
+          "y": 0.4562
+        },
+        "g2": {
+          "x": 0.6746,
+          "y": 0.443
+        },
+        "g3a": {
+          "x": 0.8536,
+          "y": 0.4364
+        }
+      },
+      "params": {
+        "name": "editorial-monolith",
+        "title": "Editorial Monolith",
+        "description": "Architectural warm-neutral key vs steel-blue rim over a matte obsidian deck, tighter 35mm compression, and restrained bloom.",
+        "bg_hex": "#06080f",
+        "bg_strength": 0.88,
+        "volume_density": 0.0,
+        "volume_anisotropy": 0.55,
+        "key_location": [
+          4.2,
+          -7.2,
+          5.6
+        ],
+        "key_target": [
+          -0.2,
+          0.0,
+          0.22
+        ],
+        "key_energy": 860.0,
+        "key_size": 6.0,
+        "key_size_y": 3.4,
+        "key_hex": "#f5efe6",
+        "rim_location": [
+          -3.2,
+          7.0,
+          4.6
+        ],
+        "rim_target": [
+          0.2,
+          0.0,
+          0.3
+        ],
+        "rim_energy": 1280.0,
+        "rim_size": 8.4,
+        "rim_size_y": 2.5,
+        "rim_hex": "#60a5fa",
+        "fill_location": null,
+        "fill_target": [
+          0.0,
+          0.0,
+          0.2
+        ],
+        "fill_energy": 0.0,
+        "fill_size": 4.0,
+        "fill_hex": "#94a3b8",
+        "accent_amber_energy": 46.0,
+        "accent_cyan_energy": 50.0,
+        "accent_rose_energy": 62.0,
+        "accent_emerald_energy": 54.0,
+        "em_cyan_strength": 4.6,
+        "em_emerald_strength": 5.0,
+        "em_rose_strength": 5.4,
+        "em_amber_strength": 4.8,
+        "floor_hex": "#020306",
+        "floor_metallic": 0.04,
+        "floor_roughness": 0.38,
+        "floor_coat_weight": 0.06,
+        "agx_look": "AgX - High Contrast",
+        "exposure": 0.12,
+        "bloom_threshold": 1.32,
+        "bloom_strength": 0.16,
+        "bloom_size": 0.5,
+        "lens_mm": 35.0
+      }
+    }
+  ]
+}
