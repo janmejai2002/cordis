@@ -25,10 +25,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # The custom domain comes from web/CNAME inside the uploaded artifact.
+      # configure-pages@v5 has no `cname` input; passing one only emits a warning.
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          cname: cordis.janmejai.in
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
