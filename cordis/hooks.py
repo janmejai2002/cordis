@@ -754,8 +754,8 @@ def run_stop_hook_prosecutor(repo_dir: str = ".", max_retries: int = 3) -> int:
         if test_file.endswith((".ts", ".tsx", ".js", ".jsx")):
             from cordis.ts_gate import audit_ts_test_tampering
             report = audit_ts_test_tampering(
-                old_test_code=old_test_code,
-                new_test_code=new_test_code,
+                old_ts_code=old_test_code,
+                new_ts_code=new_test_code,
                 target_function_names=target_fns,
                 file_path=test_file,
             )

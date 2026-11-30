@@ -39,3 +39,21 @@
 - `agy-a` (`--role builder`, `--tier premium`): Built zero-dependency B2B SaaS website in `web/` (`web/index.html`, `web/styles.css`, `web/app.js`, `web/app.test.js` — 3,802 lines) with interactive 4-scenario AI test-tampering simulator, honest verified proof (`anthropic-sdk-python#2053`, `instructor#2878`), B2B pricing tiers, security/zero-data-retention section, and demo/waitlist CTA. Verified HTTP 200 on all assets + `node --check web/app.js` + `node --test web/app.test.js`.
 - `agy-b` (`--role builder`, `--tier standard`): Created `docs/B2B_OUTREACH_KIT.md` (3 honest ICP cold-email sequences, LinkedIn DMs, 60s YC demo script) and `docs/SAFE_OSS_PR_PROTOCOL.md` (strict pre-submission checklist).
 - Merged both branches with zero conflicts (`cd87873`, `f029188`), recorded private learning in `~/3harness-learnings/private/`, and pruned completed clones. Total Phase 1 tokens offloaded from `main`: **816,045** across `agy-a`/`agy-b`/`agy-d` (`verify_rate: 1.0`).
+
+## 2026-11-30 — Website rebuild: 2 audits -> 1 brief -> baked 3D bench (3harness, 6 jobs)
+
+**Phase 0 (research, disjoint reports, both `VERIFIED`):** `agy-c` -> `docs/audits/MESSAGE_AUDIT.md`, `agy-d` -> `docs/audits/EXPERIENCE_AUDIT.md`. Found real defects: page claimed `372 tests` (suite runs **373**), an unverifiable `0/5 vs Copilot/codeRabbit + 67 ms` claim, and a pilot form that ended in a **public GitHub issue containing the visitor's email**.
+
+**Phase 1:** `docs/DESIGN_BRIEF.md` — 1 spine, 8 binding decisions, P0/P1/P2 backlog, reference bars, DOM/interaction contracts, test extensions, 6 creative bets.
+
+**Phase 2 (baked 3D, `agy-d`, verified):** `web/scripts/render_bench_sequence.py` renders the Six-Gate Optical Bench camera path to **48 WebP frames (880x550, 1,217,536 B total, avg 25 KB, max 27 KB)**, posters `poster.webp` 63,528 B / `poster.jpg` 100,083 B (+ `poster.avif` 26,076 B), and `gates.json` with projected gate coordinates. `verify_frames.py` gates count/size/magic/coordinates.
+
+**Phase 3:** `agy-c` (B1) rebuilt `web/index.html` 15 -> 6 sections (63.5 KB, JS-off complete, no `$24`, no Gmail, `373 tests`). `agy-b` (B2) rewrote `web/app.js` with the `CordisDemoFSM` + 8 new contract tests (18 total). `agy-d` (B3) rebuilt `web/styles.css` (53 KB, self-hosted Inter Tight + JetBrains Mono, 4 semantic accents, zero `http://`).
+
+**Measured budgets:** above-fold (html+css+js+poster+fonts, gzipped) = **147,514 B = 144 KB** vs 600 KB budget; total JS = **84,813 B** vs 120 KB budget; 48 frames = **1,189 KB**, lazy, desktop-only (>900 px).
+
+**Bugs caught while verifying live:**
+- `poster.avif` was referenced in `<picture>` but never rendered -> 404 and a broken hero image. Generated from the WebP poster (26 KB); AVIF sources do not fall back after a 404.
+- Pre-commit hook crashed every commit touching a `.ts` test: `cordis/hooks.py:756` passed `old_test_code`/`new_test_code` to `audit_ts_test_tampering()`, whose parameters are `old_ts_code`/`new_ts_code`. Fixed; `tests/test_adversarial_ts_gate.py` 18/18 OK.
+
+**Tests:** `node --test web/app.test.js` 18/18 pass; `python -m unittest discover -s tests -q` -> `Ran 373 tests ... OK`.
