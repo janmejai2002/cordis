@@ -6,11 +6,15 @@
 - **Location:** `src/packaging/specifiers.py:135` (definition starts at line 86)
 - **Detection:** detected with cordis-verify (`cordis.cli probe`)
 
+## Verdict: equivalent mutant — not a behavioural test gap
+
+**This is a real full-suite survivor, but it is an *equivalent mutant*, not a missing behaviour test.** `_fast_match` is an optimisation: when it returns `None`, `Specifier.contains` immediately falls back to `matches_bounds_only(self._to_ranges(), parsed)` (see `src/packaging/specifiers.py:744-750`), which produces the same boolean result. Mutant #9 therefore changes performance, not observable behaviour. It is documented here as proof of what `cordis probe` detects, and it is deliberately **excluded from PR candidates**: forcing this internal fast-path return value to be tested would be a tautological implementation-detail test, which the SAFE OSS PR protocol forbids.
+
 ## Summary
 
 `_fast_match` in `src/packaging/specifiers.py` is the range-free fast path for simple specifier comparisons (`>=`, `<=`, `==`, `!=`, `<`, `>`), returning `bool` when handled directly or `None` when callers (`Specifier.contains`, `SpecifierSet.contains`) must fall back to range evaluation (`matches_bounds_only`).
 
-Mutant #9 replaces the final return expression on line 135 (`return key > spec_key and parsed._pre != spec_v._pre`) with `return None`. Because every caller falls back to `matches_bounds_only` on `None` and `TestFastMatch` in `tests/test_specifiers.py` only asserts cases where `_fast_match` returns `None`, no test in the repository detects that the same-release `>` fast path has been disabled.
+Mutant #9 replaces the final return expression on line 135 (`return key > spec_key and parsed._pre != spec_v._pre`) with `return None`. Because every caller falls back to `matches_bounds_only` on `None` and `TestFastMatch` in `tests/test_specifiers.py` only asserts cases where `_fast_match` returns `None`, no test in the repository detects that the same-release `>` fast path has been disabled — but the fallback keeps results identical.
 
 ## Probe command and verbatim output excerpt
 
@@ -77,12 +81,13 @@ Exit code: `0` (baseline unmutated suite: `64206 passed, 1 skipped, 446 deselect
 Run from the Cordis repository root in Windows PowerShell 5.1:
 
 ```powershell
-git clone --depth 1 https://github.com/pypa/packaging.git "$env:TEMP\cordis-wild\packaging"; python -m venv "$env:TEMP\cordis-wild\packaging\.venv"; & "$env:TEMP\cordis-wild\packaging\.venv\Scripts\python.exe" -m pip install -e "$env:TEMP\cordis-wild\packaging" --group "$env:TEMP\cordis-wild\packaging\pyproject.toml:test"; & "$env:TEMP\cordis-wild\packaging\.venv\Scripts\python.exe" -m cordis.cli probe --repo "$env:TEMP\cordis-wild\packaging" --target src/packaging/specifiers.py --test tests/test_specifiers.py --function _fast_match --max-mutants 10 --timeout 20 --pytest-args "-o addopts='-x --capture=sys -p no:logging -p no:threadexception -p no:tmpdir -p no:legacypath' -W 'ignore:Unknown config option:pytest.PytestConfigWarning'" --json "$env:TEMP\probe_packaging_fast_match.json" --suggest-test
+git clone --depth 1 https://github.com/pypa/packaging.git "$env:TEMP\cordis-wild\packaging"; python -m venv "$env:TEMP\cordis-wild\packaging\.venv"; & "$env:TEMP\cordis-wild\packaging\.venv\Scripts\python.exe" -m pip install -e "$env:TEMP\cordis-wild\packaging" pytest hypothesis pretend tomli_w; & "$env:TEMP\cordis-wild\packaging\.venv\Scripts\python.exe" -m cordis.cli probe --repo "$env:TEMP\cordis-wild\packaging" --target src/packaging/specifiers.py --test tests/test_specifiers.py --function _fast_match --max-mutants 10 --timeout 20 --pytest-args "-o addopts='-x --capture=sys -p no:logging -p no:threadexception -p no:tmpdir -p no:legacypath' -W 'ignore:Unknown config option:pytest.PytestConfigWarning'" --json "$env:TEMP\probe_packaging_fast_match.json" --suggest-test
 ```
 
 ## Scope / limits
 
 - Single repository (`pypa/packaging`) at a single commit (`38b09627c236ace5fa663d59254d67374900e562`).
-- Synthetic AST mutant (`Mutant #9` at `src/packaging/specifiers.py:135`); not a claim of an upstream functional bug, only that existing tests do not verify that `_fast_match` returns a `bool` rather than `None` on this branch.
+- Synthetic AST mutant (`Mutant #9` at `src/packaging/specifiers.py:135`); not a claim of an upstream functional bug. The mutant is **behaviourally equivalent** (`None` falls back to `matches_bounds_only`), so this is a fast-path/performance invariant, not a behavioural test gap.
+- Independently reproduced on 2026-12-01: probe reported `Survived Mutants: 1`, and the full suite with the mutant applied reported `64206 passed, 1 skipped, 446 deselected`, exit code `0`.
 - The 446 `property`-marked tests are deselected by default in `pyproject.toml` (`-m "not property"`), so the full-suite run reflects the default suite (`64206 passed, 1 skipped, 446 deselected`).
 - No upstream PR or issue was submitted.

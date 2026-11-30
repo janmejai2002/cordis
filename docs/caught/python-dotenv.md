@@ -157,6 +157,19 @@ Verbatim last 3 lines and exit code:
 EXIT:0
 ```
 
+## Reproduction precondition (important)
+
+`pytest` creates its temp directories under `%TEMP%`. These tests call `dotenv.find_dotenv(usecwd=True)`, which walks **up from that temp directory**. If any ancestor of `%TEMP%` contains a `.env` file (for example `C:\Users\<name>\.env`), two unrelated tests (`test_find_dotenv_no_file_raise`, `test_find_dotenv_no_file_no_raise`) fail even on an unmodified checkout.
+
+Before reproducing, point `TEMP`/`TMP` at a clean directory that has no `.env` in its ancestry, e.g.:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "C:\cordis-wild\tmp" | Out-Null
+$env:TEMP = "C:\cordis-wild\tmp"; $env:TMP = "C:\cordis-wild\tmp"
+```
+
+With that precondition, the clean baseline is `239 passed, 50 skipped` and the mutant below still passes the full suite (independently reproduced on 2026-12-01: baseline exit `0`, mutant exit `0`).
+
 ## Reproduce in one command
 
 From the Cordis repository root (Windows PowerShell 5.1):
@@ -170,4 +183,5 @@ $r = "$env:TEMP\cordis-wild\python-dotenv-repro"; if (-not (Test-Path $r)) { git
 - One repository (`theskumar/python-dotenv`), one commit (`4fbc6ff07215367ece731006855e732d1405992c`).
 - Synthetic AST mutants injected by `cordis probe` (not a claim of an active upstream bug).
 - On Windows without POSIX utilities or `ipython`, 50 tests in the baseline suite are skipped (`239 passed, 50 skipped`), and `C:\Program Files\Git\usr\bin` is added to `PATH` so `tests/test_cli.py` can execute `printenv`.
+- `%TEMP%` must not live under a directory that contains a `.env` file; otherwise two unrelated `find_dotenv` tests fail on an unmodified checkout. See "Reproduction precondition" above.
 - No upstream PR or issue has been submitted.
