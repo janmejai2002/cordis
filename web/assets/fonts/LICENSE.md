@@ -1,15 +1,15 @@
-Cordis web fonts — self-hosted, no CDN
-=====================================
+﻿Cordis web fonts — self-hosted, no third-party requests
+=======================================================
 
-web/assets/fonts/inter-tight-latin.woff2
-  "Inter Tight" variable (wght 400..800), latin subset.
-  Copyright (c) 2020 The Inter Project Authors. SIL Open Font License 1.1.
-  https://github.com/rsms/inter
+web/assets/fonts/newsreader-latin.woff2
+  "Newsreader" variable (wght 400..700, opsz), latin subset. SIL OFL 1.1.
+  https://github.com/productiontype/Newsreader
 
-web/assets/fonts/jetbrains-mono-latin.woff2
-  "JetBrains Mono" variable (wght 400..700), latin subset.
-  Copyright (c) 2020 The JetBrains Mono Project Authors. SIL Open Font License 1.1.
-  https://github.com/JetBrains/JetBrainsMono
+web/assets/fonts/plex-sans-latin.woff2
+  "IBM Plex Sans", latin subset. SIL OFL 1.1. https://github.com/IBM/plex
 
-Both files were downloaded from the Google Fonts CDN at BUILD time and are served
-from this repository at runtime. At runtime the site makes zero external requests.
+web/assets/fonts/plex-mono-latin.woff2
+  "IBM Plex Mono", latin subset. SIL OFL 1.1. https://github.com/IBM/plex
+
+Downloaded at build time from the Google Fonts API and served same-origin at runtime.
+Previously used (retired 2026-11-30 in the "Case File" art direction): Inter Tight, JetBrains Mono.
