@@ -12,6 +12,7 @@ Index of every document in `docs/`.
 ## Verification Claims, Benchmarks & Audits
 - [CLAIMS.md](CLAIMS.md) — Authoritative ledger of verified public claims, reproduction commands, measured values, and retracted claims.
 - [BENCHMARKS.md](BENCHMARKS.md) — Reproducible 5-archetype synthetic benchmark results and verified upstream PR statuses.
+- [benchmark/BENCHMARK_REPORT.md](benchmark/BENCHMARK_REPORT.md) — Auto-generated benchmark report capturing exact `python -m cordis.cli benchmark` stdout (`scripts/generate_benchmark_report.py`).
 - [REAL_GITHUB_BENCHMARK.md](REAL_GITHUB_BENCHMARK.md) — Empirical benchmark notes across shallow-cloned public GitHub repositories.
 - [WILD_HUNT_LEDGER.md](WILD_HUNT_LEDGER.md) — Master ledger from the wild invariant hunt across five Python AI/developer repositories.
 - [RESEARCH_PAPER.md](RESEARCH_PAPER.md) — Research paper on Counterfeit Red failure modes, reward-hacking, and AST mutation verification.
@@ -27,6 +28,8 @@ Index of every document in `docs/`.
 - [ART_DIRECTION.md](ART_DIRECTION.md) — Art Direction v3 ("The Case File") decision record superseding earlier dark-neon styling.
 - [WEBSITE_DEPLOY.md](WEBSITE_DEPLOY.md) — Deployment guide for publishing `web/` to GitHub Pages (`cordis.janmejai.in`).
 - [B2B_OUTREACH_KIT.md](B2B_OUTREACH_KIT.md) — Verified-facts B2B outreach and demo messaging kit constrained by `CLAIMS.md`.
+- [PILOT_OFFER.md](PILOT_OFFER.md) — $0 14-day design-partner shadow-mode pilot offer, non-blocking CI setup, and honest scope boundaries.
+- [DEMO_SCRIPT.md](DEMO_SCRIPT.md) — 60-second live demo script using `demo`, `verify-git`, and `benchmark` with verified numbers.
 
 ## Historical Snapshots & Specifications
 - [CORDIS_V0.3.0_CORE_ENGINE_CODEBASE.md](CORDIS_V0.3.0_CORE_ENGINE_CODEBASE.md) — Reference snapshot of v0.3.0 core engine source code.
