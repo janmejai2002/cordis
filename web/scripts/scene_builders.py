@@ -29,6 +29,18 @@ HEX_ROSE = "#f43f5e"
 HEX_AMBER = "#f59e0b"
 HEX_VIOLET = "#a78bfa"
 
+# Case File (v3) editorial photography palette
+HEX_PAPER_SWEEP = "#efe9dc"
+HEX_CASE_RED = "#b4231f"
+HEX_CASE_GREEN = "#1f6b4e"
+HEX_CASE_AMBER = "#a86412"
+HEX_ALUMINIUM_6061 = "#c8cdd2"
+HEX_BLACK_ANODISED = "#1b1d21"
+HEX_POLISHED_BRASS = "#d4af5a"
+HEX_BOROSILICATE = "#f4f8f6"
+HEX_WHITE_CERAMIC = "#f1eee7"
+HEX_STEEL_RAIL = "#8e959e"
+
 
 def srgb_to_linear(c: float) -> float:
     """Convert a single sRGB channel [0, 1] to linear RGB for Blender shaders."""
@@ -348,6 +360,132 @@ def make_beam_gradient(
         nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
     else:
         nt.links.new(emis.outputs["Emission"], out.inputs["Surface"])
+    return mat
+
+
+# ---------------------------------------------------------------------------
+# Case File (v3) Physical Hardware & Paper Sweep Materials
+# ---------------------------------------------------------------------------
+
+
+def make_paper_sweep(
+    name: str = "PaperSweep",
+    hex_color: str = HEX_PAPER_SWEEP,
+    roughness: float = 0.85,
+) -> bpy.types.Material:
+    """Seamless warm paper sweep material (matte, no texture maps)."""
+    mat, _, bsdf = _new_material(name)
+    bsdf.inputs["Base Color"].default_value = hex_to_linear_rgba(hex_color)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Specular IOR Level"].default_value = 0.15
+    return mat
+
+
+def make_brushed_aluminium_6061(
+    name: str = "M_Al6061",
+    hex_color: str = HEX_ALUMINIUM_6061,
+    metallic: float = 1.0,
+    roughness: float = 0.38,
+    anisotropic: float = 0.45,
+) -> bpy.types.Material:
+    """Brushed 6061 aluminium (metallic 1.0, roughness 0.38) with fine linear grain."""
+    mat, nt, bsdf = _new_material(name)
+    bsdf.inputs["Base Color"].default_value = hex_to_linear_rgba(hex_color)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Anisotropic"].default_value = anisotropic
+
+    tex_coord = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (4.0, 90.0, 4.0)
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 32.0
+    noise.inputs["Detail"].default_value = 6.0
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.025
+
+    nt.links.new(tex_coord.outputs["Object"], mapping.inputs["Vector"])
+    nt.links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def make_black_anodised(
+    name: str = "M_BlackAnodised",
+    hex_color: str = HEX_BLACK_ANODISED,
+    metallic: float = 0.85,
+    roughness: float = 0.55,
+) -> bpy.types.Material:
+    """Black anodised machined hardware (metallic 0.85, roughness 0.55)."""
+    mat, _, bsdf = _new_material(name)
+    bsdf.inputs["Base Color"].default_value = hex_to_linear_rgba(hex_color)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Specular IOR Level"].default_value = 0.50
+    return mat
+
+
+def make_polished_brass(
+    name: str = "M_PolishedBrass",
+    hex_color: str = HEX_POLISHED_BRASS,
+    metallic: float = 1.0,
+    roughness: float = 0.22,
+) -> bpy.types.Material:
+    """Polished brass (metallic 1.0, roughness 0.22) reserved for the verified path."""
+    mat, _, bsdf = _new_material(name)
+    bsdf.inputs["Base Color"].default_value = hex_to_linear_rgba(hex_color)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
+    return mat
+
+
+def make_borosilicate_glass(
+    name: str = "M_Borosilicate",
+    tint_hex: str = HEX_BOROSILICATE,
+    transmission: float = 0.92,
+    ior: float = 1.47,
+    roughness: float = 0.04,
+) -> bpy.types.Material:
+    """Clear laboratory borosilicate optical glass (transmission 0.92, IOR 1.47)."""
+    mat, _, bsdf = _new_material(name)
+    bsdf.inputs["Base Color"].default_value = hex_to_linear_rgba(tint_hex)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["IOR"].default_value = ior
+    bsdf.inputs["Transmission Weight"].default_value = transmission
+    mat.use_raytrace_refraction = True
+    return mat
+
+
+def make_matte_ceramic(
+    name: str = "M_WhiteCeramic",
+    hex_color: str = HEX_WHITE_CERAMIC,
+    roughness: float = 0.62,
+) -> bpy.types.Material:
+    """Matte white technical alumina ceramic."""
+    mat, _, bsdf = _new_material(name)
+    bsdf.inputs["Base Color"].default_value = hex_to_linear_rgba(hex_color)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    return mat
+
+
+def make_state_led(
+    name: str,
+    hex_color: str,
+    strength: float = 2.8,
+) -> bpy.types.Material:
+    """Small 6mm station state LED indicator material (no bloom)."""
+    mat, _, bsdf = _new_material(name)
+    r, g, b, a = hex_to_linear_rgba(hex_color)
+    bsdf.inputs["Base Color"].default_value = (r * 0.25, g * 0.25, b * 0.25, a)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.18
+    bsdf.inputs["Emission Color"].default_value = (r, g, b, a)
+    bsdf.inputs["Emission Strength"].default_value = strength
     return mat
 
 
@@ -769,5 +907,84 @@ def add_studio_floor_plane(
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.location = (0.0, 0.0, z)
+    assign_material(obj, mat)
+    return obj
+
+
+def add_softbox_light(
+    name: str,
+    location: Sequence[float],
+    target: Sequence[float],
+    energy: float,
+    size: float,
+    size_y: float | None = None,
+    temperature_k: float = 4300.0,
+) -> bpy.types.Object:
+    """Create an aimed studio softbox area light using blackbody Kelvin temperature."""
+    ldata = bpy.data.lights.new(name, type="AREA")
+    ldata.energy = energy
+    ldata.color = (1.0, 1.0, 1.0)
+    ldata.use_temperature = True
+    ldata.temperature = temperature_k
+    ldata.shape = "RECTANGLE" if size_y is not None else "DISK"
+    ldata.size = size
+    if size_y is not None:
+        ldata.size_y = size_y
+
+    lobj = bpy.data.objects.new(name, ldata)
+    bpy.context.collection.objects.link(lobj)
+    lobj.location = location
+    direction = Vector(target) - Vector(location)
+    lobj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    return lobj
+
+
+def add_paper_sweep(
+    z: float = 0.0,
+    width: float = 14.0,
+    front_y: float = -5.0,
+    curve_start_y: float = 0.70,
+    curve_radius: float = 0.85,
+    back_height: float = 4.5,
+    curve_segments: int = 24,
+    hex_color: str = HEX_PAPER_SWEEP,
+    roughness: float = 0.85,
+    name: str = "PaperSweep",
+) -> bpy.types.Object:
+    """Create a seamless curved studio paper sweep (cyc) so paper edges bleed out of frame."""
+    mat = make_paper_sweep(name=f"{name}_Mat", hex_color=hex_color, roughness=roughness)
+    mesh = bpy.data.meshes.new(f"{name}_mesh")
+    bm = bmesh.new()
+
+    half_w = width * 0.5
+    profile_yz: list[tuple[float, float]] = [
+        (front_y, z),
+        (curve_start_y, z),
+    ]
+    for i in range(1, curve_segments + 1):
+        ang = (math.pi * 0.5) * (i / curve_segments)
+        py = curve_start_y + curve_radius * math.sin(ang)
+        pz = z + curve_radius * (1.0 - math.cos(ang))
+        profile_yz.append((py, pz))
+    profile_yz.append((curve_start_y + curve_radius, z + curve_radius + back_height))
+
+    rows: list[tuple[bmesh.types.BMVert, bmesh.types.BMVert]] = []
+    for py, pz in profile_yz:
+        v_left = bm.verts.new((-half_w, py, pz))
+        v_right = bm.verts.new((half_w, py, pz))
+        rows.append((v_left, v_right))
+
+    for i in range(len(rows) - 1):
+        l0, r0 = rows[i]
+        l1, r1 = rows[i + 1]
+        bm.faces.new((l0, r0, r1, l1))
+
+    bm.normal_update()
+    bm.to_mesh(mesh)
+    bm.free()
+
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    set_smooth(obj)
     assign_material(obj, mat)
     return obj
