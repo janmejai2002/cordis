@@ -135,7 +135,7 @@ class TestSarifReport(unittest.TestCase):
 
         driver = report["runs"][0]["tool"]["driver"]
         self.assertEqual(driver["name"], "Cordis")
-        self.assertEqual(driver["version"], "0.3.0")
+        self.assertEqual(driver["version"], "0.4.0")
         self.assertEqual(driver["rules"], [])
         self.assertEqual(report["runs"][0]["results"], [])
 
