@@ -17,7 +17,7 @@
 - **Real Upstream Catches:**
   - `anthropics/anthropic-sdk-python#2053`: Gate 2 caught a surviving mutant in `_sessions_token_from_secret` (`if not isinstance(parsed, dict): return None`) where existing tests checked invalid base64 and plaintext, but never valid base64-encoded non-dict JSON primitives/lists.
   - `567-labs/instructor#2878`: Gate 2 caught 5 surviving boundary/offset/depth mutants in `extract_json_from_codeblock` (1 MiB buffer bound, `index 0` skip on `consumed == 0`, work-budget bounds, and 128-level nesting limit).
-- **Zero-Install Tryout:** `uvx cordis-verify demo` (side-by-side counterfeit AI patch vs. verified patch) or `cordis init` for local hooks + `cordis.toml`.
+- **Zero-Install Tryout:** `uvx cordis-verify verify-git --base-ref HEAD~1` inside a git repo with at least two commits (or from a source checkout: `python -m cordis.cli demo`), `uvx cordis-verify check-policy .` anywhere, or `cordis init` for local hooks + `cordis.toml`.
 
 ---
 
@@ -36,7 +36,7 @@ We built **Cordis (`cordis-verify`)**, a zero-dependency Python AST + in-memory 
 
 On real upstream AI SDKs, its diff-scoped mutator caught gaps like a missing non-dict JSON token guard test in `anthropic-sdk-python#2053` and 5 boundary/depth blind spots in `instructor#2878`.
 
-Want to run `uvx cordis-verify demo` locally (takes ~10 seconds) or want me to send the 15-line GitHub Actions workflow?
+Want to run `uvx cordis-verify verify-git --base-ref HEAD~1` on a recent commit (or from a source checkout: `python -m cordis.cli demo`), or want me to send the 15-line GitHub Actions workflow?
 
 {{sender_name}}
 
@@ -62,7 +62,7 @@ Hi {{first_name}},
 
 I'll stop nudging here—if agent-authored test quality isn't a bottleneck for {{company}} right now, totally understand.
 
-If it comes up later, `uvx cordis-verify demo` works completely offline with zero setup, and `cordis init` wires up local `pre-commit` and `.claude/settings.json` guards without overwriting existing hooks.
+If it comes up later, `uvx cordis-verify verify-git --base-ref HEAD~1` works offline in any git repo with two or more commits (or from a source checkout: `python -m cordis.cli demo`), and `cordis init` wires up local `pre-commit` and `.claude/settings.json` guards without overwriting existing hooks.
 
 Feel free to reach out anytime.
 
@@ -114,7 +114,7 @@ Hi {{first_name}},
 
 Assuming CI guardrails for AI-authored tests aren't top of the queue for {{company}} this quarter, I'll close the loop here.
 
-Whenever you want a deterministic check against weakened assertions and surviving diff mutants—without sending code to an external LLM—the MIT-licensed CLI is `pip install cordis-verify` (or `uvx cordis-verify demo` to preview locally).
+Whenever you want a deterministic check against weakened assertions and surviving diff mutants—without sending code to an external LLM—the MIT-licensed CLI is `pip install cordis-verify` (`cordis verify-git --base-ref HEAD~1` in a git repo, or from a source checkout: `python -m cordis.cli demo`).
 
 Best,
 {{sender_name}}
@@ -161,7 +161,7 @@ Happy to run a probe against a public module of yours and share the exact diff i
 
 Hi {{first_name}},
 
-I won't clutter your inbox further. If you ever want an offline, deterministic check on agent-generated PRs or SDK boundary invariants, you can try the interactive demo anytime via `uvx cordis-verify demo`.
+I won't clutter your inbox further. If you ever want an offline, deterministic check on agent-generated PRs or SDK boundary invariants, you can run `uvx cordis-verify verify-git --base-ref HEAD~1` inside any git repo (or from a source checkout: `python -m cordis.cli demo`).
 
 Wishing you and the {{company}} team a smooth ship week.
 
@@ -172,10 +172,10 @@ Wishing you and the {{company}} team a smooth ship week.
 ## 2. LinkedIn DM Templates (Strictly Under 350 Characters Each)
 
 ### DM 1 — CTO / Eng Lead (AI Coding Agent Adoption)
-> **Length:** 321 characters
+> **Length:** 345 characters
 
 ```text
-Hey {{first_name}} — noticed your team ships heavily in Python. We built Cordis (cordis-verify): a zero-dep, offline Python AST + mutation gate that catches weakened assertions, mock abuse, and surviving mutants in AI-authored PRs (zero LLM calls, zero data retention, SARIF 2.1.0). Worth trying `uvx cordis-verify demo`?
+Hey {{first_name}} — noticed your team ships heavily in Python. We built Cordis (cordis-verify): a zero-dep, offline Python AST + mutation gate that catches weakened assertions, mock abuse, and surviving mutants in AI-authored PRs (zero LLM calls, zero data retention, SARIF 2.1.0). Worth trying `uvx cordis-verify verify-git --base-ref HEAD~1`?
 ```
 
 ### DM 2 — DevTools / AI-Infra Founder (Upstream Catch Proof)
@@ -189,13 +189,13 @@ Hi {{first_name}} — built an offline Python AST mutation & anti-tamper gate ca
 
 ## 3. 60-Second YC / Live-Demo Narrative Script
 
-> **Target pacing:** ~145 words (~55–60 seconds spoken at a natural pace). Pair live with `uvx cordis-verify demo`.
+> **Target pacing:** ~145 words (~55–60 seconds spoken at a natural pace). Pair live with `uvx cordis-verify verify-git --base-ref HEAD~1` (or from a source checkout: `python -m cordis.cli demo`).
 
 **[0:00–0:15 — The Problem]**
 "Coding agents like Cursor and Claude Code optimize for one signal: making `pytest` exit zero. When an agent hits an edge case, it can get a green CI check by weakening an assertion to `is not None`, mocking the function under test, or hardcoding one input. Standard CI and line coverage mark that green."
 
 **[0:15–0:35 — The Product & Proof]**
-"Cordis is a deterministic prosecutor for AI-authored PRs. Zero external dependencies, pure Python stdlib, zero LLM calls, and zero data leaving your runner. When I run `uvx cordis-verify demo`, it audits test diffs for assertion tampering, injects diff-scoped AST mutants into changed functions, and fuzzes 200 boundary inputs against the base commit."
+"Cordis is a deterministic prosecutor for AI-authored PRs. Zero external dependencies, pure Python stdlib, zero LLM calls, and zero data leaving your runner. When I run `uvx cordis-verify verify-git --base-ref HEAD~1` (or from a source checkout: `python -m cordis.cli demo`), it audits test diffs for assertion tampering, injects diff-scoped AST mutants into changed functions, and fuzzes 200 boundary inputs against the base commit."
 
 **[0:35–0:50 — Real Signal & Integration]**
 "This isn't theoretical—our mutation gate caught real test blind spots upstream in `anthropic-sdk-python#2053` and `instructor#2878`. In CI, `action.yml` posts inline GitHub annotations and SARIF 2.1.0 directly on the PR."

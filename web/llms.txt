@@ -20,15 +20,17 @@
 
 ## Install
 
-- Zero-install demo: `uvx cordis-verify demo`
+- Zero-install check (inside a git repo with 2+ commits): `uvx cordis-verify verify-git --base-ref HEAD~1` (or `uvx cordis-verify check-policy .` anywhere).
 - CLI install: `uv tool install cordis-verify` or `pip install cordis-verify`
 - [PyPI Package](https://pypi.org/project/cordis-verify/): Published Python package metadata (`cordis-verify` v0.4.0).
 - [Quickstart](https://github.com/janmejai2002/cordis/blob/main/docs/QUICKSTART.md): Setup and local walkthrough.
 
 ## Core commands
 
-- `uvx cordis-verify demo` — Run the self-contained counterfactual PR comparison and generate `cordis_report.html`.
-- `python -m cordis.cli benchmark` — Run the 5-archetype synthetic benchmark (`experiments/benchmark_suite.py`).
+- `uvx cordis-verify verify-git --base-ref HEAD~1` — Prosecute local working-tree or branch changes against `HEAD~1` (requires a git repo with at least two commits).
+- `uvx cordis-verify check-policy .` — Audit repository policy checks in any directory.
+- `python -m cordis.cli demo` — Run the self-contained counterfactual PR comparison and generate `cordis_report.html` (requires a source checkout because `v0.4.0`'s PyPI wheel does not include `experiments/`).
+- `python -m cordis.cli benchmark` — Run the 5-archetype synthetic benchmark (`experiments/benchmark_suite.py`; requires a source checkout).
 - `cordis init --dry-run` / `cordis init` — Inspect or install optional `cordis.toml`, git `pre-commit`, and Claude Code hooks.
 - `python -m cordis.cli verify-git --base-ref HEAD~1` — Prosecute local working-tree or branch changes against a base ref.
 - `python -m cordis.cli probe --source <module.py> --test <test_file.py> --func <name> --suggest-test` — Mutate a single Python function and suggest mutant-killing assertions.

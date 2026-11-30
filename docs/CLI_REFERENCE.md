@@ -31,8 +31,10 @@ cordis-verify [SUBCOMMAND] [OPTIONS]
 ### 1. `cordis demo`
 Runs the interactive SWE-bench F2P-killer adversarial PR demonstration. Simulates an AI agent submitting a Pull Request containing a single-input overfit and weakened assertions, demonstrating how standard test runners are fooled while Cordis intercepts and blocks the PR.
 
+> **Source Checkout Required (`v0.4.0`):** `v0.4.0`'s PyPI wheel does not include `experiments/`, so `demo` and `benchmark` require a source checkout (`python -m cordis.cli demo`). `verify-git`, `probe`, `check-policy`, and `init` work directly from PyPI.
+
 ```bash
-cordis demo [OPTIONS]
+python -m cordis.cli demo [OPTIONS]
 ```
 
 #### Options:
@@ -44,7 +46,7 @@ cordis demo [OPTIONS]
 
 #### Example:
 ```bash
-cordis demo --github-comment --output-html scorecard.html
+python -m cordis.cli demo --github-comment --output-html scorecard.html
 ```
 
 ---

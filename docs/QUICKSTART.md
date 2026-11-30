@@ -18,10 +18,17 @@
 Cordis requires **Python 3.10+** and has **zero external runtime dependencies** — it runs entirely on the Python Standard Library (`ast`, `dis`, `sqlite3`, `unittest`, `dataclasses`, `difflib`).
 
 ### Option A: Instant Run with `uvx` (Recommended — Zero Installation)
-Run the interactive adversarial demo instantly without modifying your environment:
+Run Cordis on your latest commit inside any git repository with at least two commits, without modifying your environment:
 ```bash
-uvx cordis-verify demo
+uvx cordis-verify verify-git --base-ref HEAD~1
 ```
+
+To audit repository policy anywhere without git history:
+```bash
+uvx cordis-verify check-policy .
+```
+
+> **Note:** The self-contained demo requires a source checkout (`python -m cordis.cli demo`) because `v0.4.0`'s PyPI wheel does not ship `experiments/`.
 
 ### Option B: Install via `pip` or `uv`
 ```bash
@@ -41,16 +48,16 @@ cordis --help
 
 ## 🚀 2. Core Workflows in 60 Seconds
 
-### A. Run the Interactive Counterfeit Red Demo
-Simulate a live pull request where an AI agent attempts to pass CI using a **single-input overfit** and a **weakened hollow assertion** (`assert x is not None`). Watch Cordis's 4 gates intercept and block it in ~67ms:
+### A. Run the Interactive Counterfeit Red Demo (Source Checkout Only)
+From a source checkout (where `experiments/` is present; `v0.4.0`'s PyPI wheel excludes `experiments/`), simulate a live pull request where an AI agent attempts to pass CI using a **single-input overfit** and a **weakened hollow assertion** (`assert x is not None`):
 
 ```bash
-cordis demo
+python -m cordis.cli demo
 ```
 
 To generate a full dark-mode HTML forensic scorecard:
 ```bash
-cordis demo --github-comment --output-html cordis_report.html
+python -m cordis.cli demo --github-comment --output-html cordis_report.html
 ```
 
 ### B. Prosecute a Local Git Branch or Pull Request

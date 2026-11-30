@@ -679,7 +679,7 @@ test("Agent handoff card embeds exact brief inside <pre id=\"agent-brief\"> targ
       .replace(/&#39;/g, "'");
   const briefText = decodeEntities(detailsMatch[1]).replace(/\r\n/g, "\n");
 
-  assert.ok(briefText.includes("uvx cordis-verify demo"));
+  assert.ok(briefText.includes("uvx cordis-verify verify-git --base-ref HEAD~1"));
   for (const verdictValue of ["adopt", "trial-in-shadow-mode", "skip"]) {
     assert.ok(briefText.includes(verdictValue), `Brief must include verdict option "${verdictValue}"`);
   }
@@ -1013,4 +1013,39 @@ test("AEO/GEO deliverables: JSON-LD WebSite + v0.4.0, llms.txt, sitemap.xml, rob
   // (v) Assert no "373 tests" remains in web/index.html or README.md
   assert.equal(INDEX_HTML.includes("373 tests"), false, 'web/index.html must not contain "373 tests"');
   assert.equal(readmeMd.includes("373 tests"), false, 'README.md must not contain "373 tests"');
+});
+
+test("CTA regression guard: zero-install demo command replaced with verify-git and source-checkout caveat", () => {
+  const repoRoot = path.resolve(WEB_DIR, "..");
+  const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
+  const quickstart = fs.readFileSync(path.join(repoRoot, "docs", "QUICKSTART.md"), "utf8");
+  const llmsTxt = fs.readFileSync(path.join(WEB_DIR, "llms.txt"), "utf8");
+
+  // (a) "uvx cordis-verify demo" appears in none of README.md, web/index.html, web/llms.txt, docs/QUICKSTART.md
+  for (const [label, content] of [
+    ["README.md", readme],
+    ["web/index.html", INDEX_HTML],
+    ["web/llms.txt", llmsTxt],
+    ["docs/QUICKSTART.md", quickstart]
+  ]) {
+    assert.equal(
+      content.includes("uvx cordis-verify demo"),
+      false,
+      `${label} must not contain "uvx cordis-verify demo"`
+    );
+  }
+
+  // (b) Hero command contains "verify-git"
+  const heroCmdMatch = INDEX_HTML.match(/<code\b[^>]*id="hero-cmd-text"[^>]*>([\s\S]*?)<\/code>/i);
+  assert.ok(heroCmdMatch, 'Missing <code id="hero-cmd-text"> in web/index.html');
+  assert.ok(
+    heroCmdMatch[1].includes("verify-git"),
+    `Hero command must contain "verify-git", got: ${heroCmdMatch[1]}`
+  );
+
+  // (c) README.md and web/llms.txt contain the source-checkout caveat for demo
+  assert.match(readme, /source checkout/i, "README.md must state the source-checkout caveat for demo");
+  assert.match(readme, /python -m cordis\.cli demo/, "README.md must document python -m cordis.cli demo");
+  assert.match(llmsTxt, /source checkout/i, "web/llms.txt must state the source-checkout caveat for demo");
+  assert.match(llmsTxt, /python -m cordis\.cli demo/, "web/llms.txt must document python -m cordis.cli demo");
 });

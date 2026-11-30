@@ -5,7 +5,15 @@ set -euo pipefail
 # Generates demo.cast using real cordis CLI commands against a temporary git repo.
 
 CAST_FILE="${1:-demo.cast}"
-CALLER_PWD="$(pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+
+if [[ ! -f "$REPO_ROOT/experiments/demo_fixtures.py" ]]; then
+  echo "Error: '$REPO_ROOT/experiments/demo_fixtures.py' is missing. Run this script from a Cordis source checkout." >&2
+  exit 1
+fi
+
+export PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
 # 1. Prerequisite checks: asciinema, git, python (>= 3.10)
 for cmd in asciinema git; do
@@ -40,13 +48,22 @@ REPO_DIR="$TMP_DIR/demo-repo"
 BIN_DIR="$TMP_DIR/bin"
 mkdir -p "$REPO_DIR" "$BIN_DIR"
 
+if ! command -v python >/dev/null 2>&1 || ! python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" >/dev/null 2>&1; then
+  cat > "$BIN_DIR/python" <<EOF
+#!/usr/bin/env bash
+exec "$PYTHON_BIN" "\$@"
+EOF
+  chmod +x "$BIN_DIR/python"
+  export PATH="$BIN_DIR:$PATH"
+fi
+
 # 2. Use installed cordis-verify or install it into an isolated temporary venv
 if command -v cordis >/dev/null 2>&1; then
   :
 elif "$PYTHON_BIN" -c "import cordis.cli" >/dev/null 2>&1; then
   cat > "$BIN_DIR/cordis" <<EOF
 #!/usr/bin/env bash
-export PYTHONPATH="$CALLER_PWD\${PYTHONPATH:+:\$PYTHONPATH}"
+export PYTHONPATH="$REPO_ROOT\${PYTHONPATH:+:\$PYTHONPATH}"
 exec "$PYTHON_BIN" -m cordis.cli "\$@"
 EOF
   chmod +x "$BIN_DIR/cordis"
@@ -139,8 +156,8 @@ elif [[ "\$rc" -ne 1 ]]; then
 fi
 
 echo ""
-echo "\$ cordis demo --output-html $HTML_OUT"
-cordis demo --output-html "$HTML_OUT"
+echo "\$ python -m cordis.cli demo --output-html $HTML_OUT"
+python -m cordis.cli demo --output-html "$HTML_OUT"
 
 touch "$SENTINEL"
 EOF

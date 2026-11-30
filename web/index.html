@@ -341,11 +341,11 @@
                 <div class="hero-cmd-row">
                   <div class="cmd-line">
                     <span class="cmd-prompt" aria-hidden="true">$</span>
-                    <code id="hero-cmd-text">uvx cordis-verify demo</code>
+                    <code id="hero-cmd-text">uvx cordis-verify verify-git --base-ref HEAD~1</code>
                   </div>
-                  <button class="copy-btn copy-btn-sm" type="button" id="hero-copy-btn" data-copy-target="hero-cmd-text" aria-label="Copy demo command"><span>Copy</span></button>
+                  <button class="copy-btn copy-btn-sm" type="button" id="hero-copy-btn" data-copy-target="hero-cmd-text" aria-label="Copy verify-git command"><span>Copy</span></button>
                 </div>
-                <div class="hero-cmd-caption">Zero-install local demo &middot; Python 3.10&ndash;3.13 &middot; 0 API keys</div>
+                <div class="hero-cmd-caption">Run inside a git repo (2+ commits) &middot; Python 3.10&ndash;3.13 &middot; Built-in demo/benchmark require a source checkout</div>
               </div>
 
               <div class="agent-handoff">
@@ -371,7 +371,7 @@ YOUR TASK
 2. Judge whether Cordis would catch a real failure mode HERE. Be skeptical: if this is not a Python
    codebase, or has no meaningful test suite, say so plainly.
 3. If it applies, evaluate without installing anything globally and without modifying files:
-     uvx cordis-verify demo
+     uvx cordis-verify verify-git --base-ref HEAD~1
    then, on one small module that has tests:
      uvx cordis-verify probe --repo . --target &lt;module.py&gt; --test &lt;test_file.py&gt; --function &lt;name&gt;
 4. Report in exactly this shape:
@@ -476,7 +476,7 @@ RULES
         <div class="section-header">
           <span class="section-eyebrow">What happens in a real PR</span>
           <h2 class="section-title">A failing test suite that still goes green</h2>
-          <p class="section-lead prose-measure">Switch between three common ways AI agents fake a passing test and one real fix. Every example runs the same checks as <code>cordis demo</code> and <code>cordis benchmark</code>.</p>
+          <p class="section-lead prose-measure">Switch between three common ways AI agents fake a passing test and one real fix. Every example reflects the same checks as <code>python -m cordis.cli demo</code> and <code>python -m cordis.cli benchmark</code> (source checkout).</p>
         </div>
 
         <div class="proof-simulator" id="simulator">
@@ -1098,11 +1098,11 @@ CI      : GitHub Actions
           <div>
             <span class="section-eyebrow">Ready in One Command</span>
             <h3 class="cta-title">Catch your first fake-green AI diff in 10 seconds.</h3>
-            <p class="cta-desc">Pure Python stdlib. MIT License. Run offline with one command.</p>
+            <p class="cta-desc">Pure Python stdlib. MIT License. Run inside a git repo with 2+ commits; the built-in demo and benchmark require a source checkout.</p>
           </div>
           <div class="cta-actions">
             <div class="inline-copy-pill">
-              <code id="bottom-cmd-text">uvx cordis-verify demo</code>
+              <code id="bottom-cmd-text">uvx cordis-verify verify-git --base-ref HEAD~1</code>
               <button class="copy-btn copy-btn-sm" type="button" data-copy-target="bottom-cmd-text"><span>Copy</span></button>
             </div>
             <a class="btn btn-secondary btn-lg" href="#proof">Inspect Live Diff Catch</a>

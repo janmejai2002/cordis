@@ -17,16 +17,18 @@ Cordis runs deterministic AST anti-tampering checks, diff-scoped AST mutation te
 ## Try It in One Command
 
 ```bash
-uvx cordis-verify demo
+uvx cordis-verify verify-git --base-ref HEAD~1
 ```
 
-Or from a local checkout:
+Run it inside a git repository with at least two commits; the self-contained demo requires a source checkout (`python -m cordis.cli demo`) because `v0.4.0`'s PyPI wheel does not ship `experiments/`.
+
+From a local source checkout:
 
 ```bash
 python -m cordis.cli demo
 ```
 
-This runs a self-contained comparison between a counterfeit AI patch (single-input overfit + weakened assertion) and a verified fix across Gates 1–3, then prints a terminal scorecard and writes `cordis_report.html`.
+`python -m cordis.cli demo` runs a self-contained comparison between a counterfeit AI patch (single-input overfit + weakened assertion) and a verified fix across Gates 1–3, then prints a terminal scorecard and writes `cordis_report.html`.
 
 ## Honest Proof
 

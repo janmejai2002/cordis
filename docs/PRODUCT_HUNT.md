@@ -51,8 +51,10 @@ How it works:
 Install and run locally:
   uv tool install cordis-verify
   pip install cordis-verify
-  cordis demo
-  cordis verify-git --base-ref main --suggest-test
+  cordis verify-git --base-ref HEAD~1
+  cordis check-policy .
+
+Source-checkout caveat: `verify-git`, `probe`, `check-policy`, and `init` run directly from the PyPI package (`verify-git` requires a git repo with at least two commits). The self-contained `demo` and `benchmark` commands require a source checkout (`python -m cordis.cli demo` / `python -m cordis.cli benchmark`) because `v0.4.0`'s wheel excludes `experiments/`.
 
 Honest scope and verified status:
 - Production language: Python 3.10–3.13. TypeScript/JavaScript, Go, and Rust support consists of experimental lexical/regex Gate 1 scanners only (not full AST), and Gate 2 mutation testing is Python-only.
