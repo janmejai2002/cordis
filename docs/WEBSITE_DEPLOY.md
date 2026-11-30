@@ -51,7 +51,7 @@ every absolute URL moves with it.
 
 ## Parked follow-ups for the Cordis work itself
 
-- The CI workflow `cordis.yml` is green on Linux 3.11/3.12/3.13 (373 tests) after the
+- The CI workflow `cordis.yml` is green on Linux 3.11/3.12/3.13 (432 tests) after the
   POSIX path-normalization fix in `cordis/hooks.py`.
 - Google Search Console: the apex domain has a verification TXT; add a `cordis.janmejai.in`
   property (or use the domain property) and submit `sitemap.xml`.

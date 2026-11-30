@@ -48,6 +48,8 @@ A CTO has 20 seconds. They must leave able to say three things: **what breaks**,
 | D7 | **Test count is 373** — measured `Ran 373 tests ... OK` on `python -m unittest discover -s tests -q` (Python 3.13, 193 s). Page copy must say `373 tests`; the old "372" was stale. | "372 tests" hardcoded | The message audit flagged the drift; the suite is the only source of truth. |
 | D8 | **JS-off must be complete.** Default diff, default YAML/TOML, default brief, and open FAQ bodies ship in the HTML; JS only enhances. | Today's blank panels with `hidden` | 30% of the page is currently unreadable with JS off. |
 
+> **Superseded number (2026-11-30, v0.4.0):** the D7 decision recorded `373 tests` for the v0.3.0 era. The current suite reports `Ran 432 tests ... OK`; the live claim is tracked in [CLAIMS.md](CLAIMS.md). This line is kept as history, not as current copy.
+
 ---
 
 ## 3. Reference bars (what to borrow, never the assets)

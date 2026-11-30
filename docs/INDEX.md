@@ -23,6 +23,17 @@ Index of every document in `docs/`.
 - [OSS_PR_PLAN.md](OSS_PR_PLAN.md) — Execution plan and repository selection rules for upstream open-source test-gap contributions.
 - [SAFE_OSS_PR_PROTOCOL.md](SAFE_OSS_PR_PROTOCOL.md) — Mandatory pre-submission rules and policy checks for any upstream OSS pull request.
 
+## Proof Engine & PR Candidates (v0.4.0)
+- [caught/INDEX.md](caught/INDEX.md) - Which upstream repositories were actually run, which catches survived the full suite, and which were negative or equivalent.
+- [caught/python-dotenv.md](caught/python-dotenv.md) - Full-suite survivor in `Literal.__eq__` (behavioural test gap), with reproduction preconditions.
+- [caught/sqlite-utils.md](caught/sqlite-utils.md) - Full-suite survivor in `hash_record` key-order handling (behavioural test gap).
+- [caught/llm.md](caught/llm.md) - Full-suite survivor in `Template.interpolate` for the empty-string input.
+- [caught/packaging.md](caught/packaging.md) - Full-suite survivor that is explicitly labelled an equivalent fast-path mutant, not a test gap.
+- [pr-candidates/python-dotenv.md](pr-candidates/python-dotenv.md) - Draft test-only PR for `Literal` equality, with policy, dedupe, and kill-rate evidence. Not submitted.
+- [pr-candidates/sqlite-utils.md](pr-candidates/sqlite-utils.md) - Draft test-only PR for `hash_record` key-order invariance. Not submitted.
+- [LAUNCH.md](LAUNCH.md) - One Show HN draft, one r/programming draft, and a human posting checklist.
+- [PRODUCT_HUNT.md](PRODUCT_HUNT.md) - Draft Product Hunt listing and launch-day checklist.
+
 ## Website, Brand & Outreach
 - [DESIGN_BRIEF.md](DESIGN_BRIEF.md) — Phase 1 synthesis and copy/design constraints for the `web/` marketing site.
 - [ART_DIRECTION.md](ART_DIRECTION.md) — Art Direction v3 ("The Case File") decision record superseding earlier dark-neon styling.
