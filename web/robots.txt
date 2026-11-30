@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://janmejai2002.github.io/cordis/sitemap.xml
+Sitemap: https://cordis.janmejai.in/sitemap.xml

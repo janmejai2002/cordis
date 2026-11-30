@@ -154,7 +154,7 @@ test("static website has zero external CDN dependencies, required sections, and 
   const externalLinkTags = [...INDEX_HTML.matchAll(/<link\b[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>/gi)];
   for (const match of externalLinkTags) {
     assert.match(match[0], /\brel=["'](?:canonical|alternate)["']/i, `Unexpected external <link>: ${match[0]}`);
-    assert.equal(match[1], "https://janmejai2002.github.io/cordis/", `Unexpected external <link> href: ${match[1]}`);
+    assert.equal(match[1], "https://cordis.janmejai.in/", `Unexpected external <link> href: ${match[1]}`);
   }
   assert.doesNotMatch(INDEX_HTML, /<script[^>]+src=["']https?:\/\//i);
   assert.doesNotMatch(STYLES_CSS, /@import\s+url\(/i);
@@ -212,8 +212,8 @@ test("static website has zero external CDN dependencies, required sections, and 
   }
 });
 
-test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitHub Pages", () => {
-  const BASE_URL = "https://janmejai2002.github.io/cordis/";
+test("SEO metadata, JSON-LD, CNAME, robots.txt, and sitemap.xml are configured for custom domain", () => {
+  const BASE_URL = "https://cordis.janmejai.in/";
   const HERO_IMG_URL = `${BASE_URL}assets/3d/hero-vault.png`;
   const SITEMAP_URL = `${BASE_URL}sitemap.xml`;
 
@@ -224,7 +224,11 @@ test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitH
   // Canonical and alternate hreflang
   assert.match(
     headHtml,
-    /<link\s+rel="canonical"\s+href="https:\/\/janmejai2002\.github\.io\/cordis\/">/i
+    /<link\s+rel="canonical"\s+href="https:\/\/cordis\.janmejai\.in\/">/i
+  );
+  assert.match(
+    headHtml,
+    /<link\s+rel="alternate"\s+hreflang="en"\s+href="https:\/\/cordis\.janmejai\.in\/">/i
   );
 
   // Open Graph & Twitter cards
@@ -234,11 +238,11 @@ test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitH
   assert.match(headHtml, /<meta\s+property="og:description"\s+content="[^"]+">/i);
   assert.match(
     headHtml,
-    /<meta\s+property="og:url"\s+content="https:\/\/janmejai2002\.github\.io\/cordis\/">/i
+    /<meta\s+property="og:url"\s+content="https:\/\/cordis\.janmejai\.in\/">/i
   );
   assert.match(
     headHtml,
-    /<meta\s+property="og:image"\s+content="https:\/\/janmejai2002\.github\.io\/cordis\/assets\/3d\/hero-vault\.png">/i
+    /<meta\s+property="og:image"\s+content="https:\/\/cordis\.janmejai\.in\/assets\/3d\/hero-vault\.png">/i
   );
   assert.match(headHtml, /<meta\s+property="og:image:alt"\s+content="[^"]+">/i);
   assert.match(headHtml, /<meta\s+property="og:image:type"\s+content="image\/png">/i);
@@ -247,10 +251,10 @@ test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitH
   assert.match(headHtml, /<meta\s+name="twitter:description"\s+content="[^"]+">/i);
   assert.match(
     headHtml,
-    /<meta\s+name="twitter:image"\s+content="https:\/\/janmejai2002\.github\.io\/cordis\/assets\/3d\/hero-vault\.png">/i
+    /<meta\s+name="twitter:image"\s+content="https:\/\/cordis\.janmejai\.in\/assets\/3d\/hero-vault\.png">/i
   );
 
-  // Every absolute https URL in <head> metadata tags (<link> and <meta>) starts with the Pages base URL
+  // Every absolute https URL in <head> metadata tags (<link> and <meta>) starts with the custom domain base URL
   const headMetaAndLinkTags = [...headHtml.matchAll(/<(?:link|meta)\b[^>]*>/gi)].map((m) => m[0]);
   for (const tag of headMetaAndLinkTags) {
     const urls = [...tag.matchAll(/https:\/\/[^\s"'<>]+/gi)].map((m) => m[0]);
@@ -258,6 +262,10 @@ test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitH
       assert.ok(
         url.startsWith(BASE_URL),
         `Expected head metadata URL "${url}" to start with "${BASE_URL}"`
+      );
+      assert.ok(
+        !url.slice("https://".length).includes("//"),
+        `Unexpected double slash in head metadata URL "${url}"`
       );
     }
   }
@@ -276,6 +284,8 @@ test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitH
   assert.equal(software.name, "Cordis");
   assert.equal(software.alternateName, "cordis-verify");
   assert.equal(software.applicationCategory, "DeveloperApplication");
+  assert.equal(software.url, BASE_URL);
+  assert.equal(software.sameAs, "https://github.com/janmejai2002/cordis");
   assert.equal(software.isAccessibleForFree, true);
   assert.ok(Array.isArray(software.offers) && software.offers.length >= 1);
   assert.equal(software.offers[0].price, 0);
@@ -307,7 +317,15 @@ test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitH
     assert.ok(faqPage.mainEntity[i].acceptedAnswer.text.length > 20);
   }
 
-  // robots.txt and sitemap.xml
+  // CNAME, robots.txt, and sitemap.xml
+  const cnameBuf = fs.readFileSync(path.join(WEB_DIR, "CNAME"));
+  assert.notEqual(
+    cnameBuf.subarray(0, 3).toString("hex"),
+    "efbbbf",
+    "web/CNAME must not have a UTF-8 BOM"
+  );
+  assert.equal(cnameBuf.toString("utf8"), "cordis.janmejai.in\n");
+
   const robotsTxt = fs.readFileSync(path.join(WEB_DIR, "robots.txt"), "utf8");
   assert.match(robotsTxt, /User-agent:\s*\*/i);
   assert.match(robotsTxt, /Allow:\s*\//i);
@@ -316,6 +334,28 @@ test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitH
   const sitemapXml = fs.readFileSync(path.join(WEB_DIR, "sitemap.xml"), "utf8");
   assert.ok(sitemapXml.includes(`<loc>${BASE_URL}</loc>`));
   assert.match(sitemapXml, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+
+  // No file under web/ may reference the old github.io host
+  const oldPagesHost = "janmejai2002" + ".github.io";
+  const walkFiles = (dir) => {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...walkFiles(fullPath));
+      } else if (/\.(?:html|js|css|txt|xml|json|md)$/i.test(entry.name) || entry.name === "CNAME") {
+        out.push(fullPath);
+      }
+    }
+    return out;
+  };
+  for (const filePath of walkFiles(WEB_DIR)) {
+    const content = fs.readFileSync(filePath, "utf8");
+    assert.ok(
+      !content.includes(oldPagesHost),
+      `Stale GitHub Pages host found in ${path.relative(WEB_DIR, filePath)}`
+    );
+  }
 
   // Zero external script hosts
   assert.doesNotMatch(INDEX_HTML, /<script[^>]+src=["']https?:\/\//i);
