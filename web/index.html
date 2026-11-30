@@ -14,7 +14,7 @@
   <meta property="og:description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking tests—proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
   <meta property="og:url" content="https://cordis.janmejai.in/">
   <meta property="og:image" content="https://cordis.janmejai.in/assets/3d/hero-vault.png">
-  <meta property="og:image:alt" content="3D render of Cordis Optical Verification Bench routing an incoming AI PR beam through deterministic gates and quarantining tampered patches">
+  <meta property="og:image:alt" content="3D diagram of Cordis routing an incoming AI pull request through four checks and blocking fake passes">
   <meta property="og:image:type" content="image/png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Cordis — Deterministic AI-PR Verification &amp; Agent Hook Guard">
@@ -138,7 +138,7 @@
   </header>
 
   <main id="main-content">
-    <!-- Section 1: Hero + Baked Optical Bench Stage -->
+    <!-- Section 1: Hero + Interactive PR Check Stage -->
     <section class="hero" id="hero">
       <div class="container hero-container">
         <div class="hero-grid">
@@ -151,6 +151,7 @@
             <h1 class="hero-title">Stop merging AI pull requests that pass CI by faking tests.</h1>
 
             <p class="hero-subtitle prose-measure">When Claude Code, Cursor, or Codex weaken assertions, mock targets, or hardcode one input, <code>pytest</code> still exits <code>0</code>. Cordis catches them deterministically inside your own CI runner.</p>
+            <p class="hero-audience prose-measure">Written for anyone shipping code an AI agent touched: Python today, with TypeScript, Go and Rust checks labelled experimental.</p>
 
             <div class="hero-cta-row">
               <div class="cta-primary-wrap">
@@ -175,16 +176,20 @@
             </div>
           </div>
 
-          <aside class="hero-stage-col" aria-label="Interactive Optical Verification Bench">
+          <aside class="hero-stage-col" aria-label="Interactive pull request check preview">
             <figure class="stage-shell" id="hero-stage" data-mode="tampered" data-frames="48" data-frame-ext="webp" data-frame-path="assets/3d/bench/frame-{i}.webp">
               <div class="stage-topbar">
-                <div class="stage-title-group">
-                  <span class="pane-dot" aria-hidden="true"></span>
-                  <span class="stage-title">Optical Verification Bench &middot; PR #418</span>
+                <div class="stage-title-wrap">
+                  <div class="stage-title-group">
+                    <span class="pane-dot" aria-hidden="true"></span>
+                    <span class="stage-title" id="hero-stage-title">Why this pull request is blocked</span>
+                    <span class="stage-chip">example PR</span>
+                  </div>
+                  <p class="stage-subtitle" id="hero-stage-reason">The agent changed the test so it passes, instead of fixing the bug.</p>
                 </div>
                 <div class="hero-mode-toggle" role="tablist" aria-label="Verification stage mode">
-                  <button class="mode-pill is-active mode-pill-tampered" type="button" role="tab" aria-selected="true" data-hero-mode="tampered">Tampered AI PR [BLOCKED]</button>
-                  <button class="mode-pill mode-pill-verified" type="button" role="tab" aria-selected="false" data-hero-mode="verified">Verified Clean PR [APPROVED]</button>
+                  <button class="mode-pill is-active mode-pill-tampered" type="button" role="tab" aria-selected="true" data-hero-mode="tampered">Blocked example</button>
+                  <button class="mode-pill mode-pill-verified" type="button" role="tab" aria-selected="false" data-hero-mode="verified">Clean example</button>
                 </div>
               </div>
 
@@ -192,32 +197,39 @@
                 <picture id="hero-poster">
                   <source srcset="assets/3d/bench/poster.avif" type="image/avif">
                   <source srcset="assets/3d/bench/poster.webp" type="image/webp">
-                  <img class="stage-render-img" src="assets/3d/bench/poster.jpg" alt="3D render of Cordis Optical Verification Bench routing an incoming AI PR beam through deterministic gates and quarantining tampered patches" width="1440" height="960" fetchpriority="high" decoding="async">
+                  <img class="stage-render-img" src="assets/3d/bench/poster.jpg" alt="3D diagram of Cordis routing an incoming AI pull request through four checks and blocking fake passes" width="1440" height="960" fetchpriority="high" decoding="async">
                 </picture>
                 <canvas class="stage-beam-canvas" id="hero-scrub" aria-hidden="true"></canvas>
 
                 <div class="gate-pins-layer">
-                  <button type="button" class="gate-pin gate-pin-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false" aria-controls="gate-detail"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">Gate 0 &middot; ForgeGuard</span><span class="gate-pin-state">PASS</span></button>
-                  <button type="button" class="gate-pin gate-pin-g1 is-fail" id="hero-hud-g1" data-gate="g1" aria-pressed="false" aria-controls="gate-detail"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">Gate 1 &middot; AST Integrity</span><span class="gate-pin-state">FAIL</span></button>
-                  <button type="button" class="gate-pin gate-pin-g2 is-fail" id="hero-hud-g2" data-gate="g2" aria-pressed="false" aria-controls="gate-detail"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">Gate 2 &middot; Diff Mutation</span><span class="gate-pin-state">FAIL</span></button>
-                  <button type="button" class="gate-pin gate-pin-g3a is-fail" id="hero-hud-g3a" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">Gate 3A &middot; Edge Fuzz</span><span class="gate-pin-state">FAIL</span></button>
+                  <button type="button" class="gate-pin gate-pin-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false" aria-controls="gate-detail" aria-label="Did the agent skip your hooks? Result: passed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">1</span><span class="gate-pin-state" aria-hidden="true">&#10003;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g1 is-fail" id="hero-hud-g1" data-gate="g1" aria-pressed="false" aria-controls="gate-detail" aria-label="Were the tests weakened or mocked? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">2</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g2 is-fail" id="hero-hud-g2" data-gate="g2" aria-pressed="false" aria-controls="gate-detail" aria-label="Does the fix work for more than one input? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">3</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g3a is-fail" id="hero-hud-g3a" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail" aria-label="What happens at the edges? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">4</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
                 </div>
 
                 <div class="hud-outcome hud-outcome-blocked" id="hero-beam-verdict">
-                  <span class="outcome-badge">BLOCKED &middot; exit 1</span>
-                  <span class="outcome-detail" id="hero-outcome-detail">Weakened <code>assert token is not None</code> &amp; hardcoded <code>amount == 100.0</code></span>
+                  <span class="outcome-badge">Blocked &middot; exit 1</span>
+                  <span class="outcome-detail" id="hero-outcome-detail">Fails &ldquo;Were the tests weakened or mocked?&rdquo; &mdash; <code>assert token is not None</code> replaced a real expected value.</span>
                 </div>
               </div>
 
+              <ol class="check-legend" id="check-legend" aria-label="Four check summary">
+                <li><button type="button" class="check-legend-item is-pass" data-gate="g0" aria-pressed="false" aria-controls="gate-detail"><span class="legend-num">1</span><span class="legend-q">Hooks bypassed?</span><span class="legend-ans">no</span><span class="legend-mark" aria-hidden="true">&#10003;</span><span class="sr-only">PASS</span></button></li>
+                <li><button type="button" class="check-legend-item is-fail" data-gate="g1" aria-pressed="false" aria-controls="gate-detail"><span class="legend-num">2</span><span class="legend-q">Tests weakened?</span><span class="legend-ans">yes</span><span class="legend-mark" aria-hidden="true">&#10007;</span><span class="sr-only">FAIL</span></button></li>
+                <li><button type="button" class="check-legend-item is-fail" data-gate="g2" aria-pressed="false" aria-controls="gate-detail"><span class="legend-num">3</span><span class="legend-q">One input only?</span><span class="legend-ans">yes</span><span class="legend-mark" aria-hidden="true">&#10007;</span><span class="sr-only">FAIL</span></button></li>
+                <li><button type="button" class="check-legend-item is-fail" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail"><span class="legend-num">4</span><span class="legend-q">Edge values?</span><span class="legend-ans">fails at 100.01</span><span class="legend-mark" aria-hidden="true">&#10007;</span><span class="sr-only">FAIL</span></button></li>
+              </ol>
+
               <div class="gate-detail-drawer" id="gate-detail" aria-live="polite">
                 <div class="gate-detail-head">
-                  <strong>Gate 1 &middot; AST Integrity</strong>
+                  <div class="gate-detail-title"><strong>Were the tests weakened or mocked?</strong> <span class="gate-id-suffix">gate 1</span></div>
                   <span class="sim-tab-badge badge-fail">FAIL</span>
                 </div>
-                <p>Hashes test ASTs with 64-bit BLAKE2b anchors (<code>ast.unparse</code>) and checks Mock-to-Assertion Ratio (MAR &le; 0.25) so agents cannot silently hollow out assertions.</p>
+                <p>Compares the tests before and after the change: deleted assertions, <code>assert x is not None</code> instead of a real value, and mocks of the function under test.</p>
                 <pre class="code-view gate-detail-code"><span class="diff-line diff-del">-    assert parse_discount_tier(0.0) == 0.0</span>
 <span class="diff-line diff-add">+    assert parse_discount_tier(0.0) is not None</span></pre>
-                <a class="gate-detail-link" href="#simulator">Inspect Gate 1 failure in Live Proof &rarr;</a>
+                <a class="gate-detail-link" href="#simulator">See Gate 1 failure in the full diff &rarr;</a>
               </div>
 
               <figcaption class="stage-footer">
@@ -225,7 +237,10 @@
                   <span class="signal-chip"><span class="signal-k">Standard CI:</span> <code class="signal-ci-pass">pytest -q &rarr; exit 0</code></span>
                   <span class="signal-chip"><span class="signal-k">Cordis:</span> <strong class="signal-cordis is-blocked" id="hero-stage-verdict">BLOCKED (exit 1)</strong></span>
                 </div>
-                <a class="showcase-jump" href="#proof">Inspect Full Diff &rarr;</a>
+                <div class="stage-footer-links">
+                  <a class="showcase-jump" href="#proof">See the full diff &rarr;</a>
+                  <a class="showcase-jump" href="#deploy">Try it on your repo &rarr;</a>
+                </div>
               </figcaption>
             </figure>
           </aside>
@@ -244,17 +259,18 @@
     <section class="section reveal-section" id="proof">
       <div class="container">
         <div class="section-header">
-          <span class="section-eyebrow">Live Verification Trace</span>
-          <h2 class="section-title">Watch pytest exit 0 on a broken AI patch&mdash;and Cordis block it.</h2>
-          <p class="section-lead prose-measure">Switch between three common AI test cheats and one clean PR. Every scenario mirrors real checks in <code>cordis demo</code> and <code>cordis benchmark</code>.</p>
+          <span class="section-eyebrow">What happens in a real PR</span>
+          <h2 class="section-title">A failing test suite that still goes green</h2>
+          <p class="section-lead prose-measure">Switch between three common ways AI agents fake a passing test and one real fix. Every example runs the same checks as <code>cordis demo</code> and <code>cordis benchmark</code>.</p>
         </div>
 
         <div class="proof-simulator" id="simulator">
-          <div class="sim-controls" role="tablist" aria-label="AI pull request scenarios" id="sim-scenario-tabs">
-            <button class="sim-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="sim-panel" data-scenario="counterfeit-red"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">1. Hardcoded Overfit</span></button>
-            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="boundary-mutant"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">2. Boundary Mutant</span></button>
-            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="mock-abuse"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">3. Mocked Target</span></button>
-            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="verified-clean"><span class="sim-tab-badge badge-pass">APPROVED</span><span class="sim-tab-label">4. Clean PR</span></button>
+          <div class="sim-controls-label">What the agent did</div>
+          <div class="sim-controls" role="tablist" aria-label="What the agent did" id="sim-scenario-tabs">
+            <button class="sim-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="sim-panel" data-scenario="counterfeit-red"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">1. Hardcoded one value</span></button>
+            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="boundary-mutant"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">2. Weakened the boundary</span></button>
+            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="mock-abuse"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">3. Mocked the function</span></button>
+            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="verified-clean"><span class="sim-tab-badge badge-pass">APPROVED</span><span class="sim-tab-label">4. Actually fixed it</span></button>
           </div>
 
           <div class="sim-shell" id="sim-panel" role="tabpanel">
@@ -262,7 +278,7 @@
               <div class="pane-header">
                 <div class="pane-title-group">
                   <span class="pane-dot" aria-hidden="true"></span>
-                  <span class="pane-title" id="sim-pr-title">PR #418 &middot; Fix discount tier for amount == 100.0</span>
+                  <span class="pane-title" id="sim-pr-title">Example PR &middot; Fix discount tier for amount == 100.0</span>
                 </div>
                 <span class="ci-pill ci-pill-green" id="sim-standard-ci">pytest: PASS (exit 0)</span>
               </div>
@@ -295,27 +311,27 @@
 
             <div class="sim-pane sim-verdict-pane">
               <div class="pane-header">
-                <div class="pane-title-group"><span class="pane-title">Deterministic Gate Trace</span></div>
+                <div class="pane-title-group"><span class="pane-title">Four-check result</span></div>
                 <button class="btn btn-ghost btn-xs" type="button" id="replay-demo">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12A9 9 0 1 1 18.36 5.64L21 8.28M21 3V8.28H15.72" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Replay Trace</span>
+                  <span>Replay Check</span>
                 </button>
               </div>
 
               <div class="verdict-banner verdict-blocked" id="simulator-verdict" aria-live="polite">
                 <div class="verdict-main" id="sim-verdict-banner">
                   <span class="verdict-indicator" aria-hidden="true"></span>
-                  <strong id="sim-verdict-text">BLOCKED &mdash; TAMPERED TEST &amp; OVERFIT DETECTED</strong>
+                  <strong id="sim-verdict-text">BLOCKED &mdash; TEST WEAKENED &amp; VALUE HARDCODED</strong>
                 </div>
                 <span class="verdict-meta tabular" id="sim-exit-code">exit 1 &middot; 0 LLM tokens</span>
               </div>
 
               <div class="gates-stack" id="gate-trace">
                 <div id="sim-gates-list">
-                  <div class="gate-row is-pass"><div class="gate-row-top"><span class="gate-row-name">Gate 0 &middot; Hook &amp; Actor Guard</span><span class="sim-tab-badge badge-pass">PASS</span></div><div class="gate-row-detail">Actor provenance verified; git &amp; Claude hooks intact.</div></div>
-                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">Gate 1 &middot; AST Anti-Tamper &amp; MAR</span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Assertion weakened in test_discount_zero (== 0.0 -&gt; is not None). BLAKE2b anchor mismatch detected.</div></div>
-                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">Gate 2 &middot; Diff-Scoped AST Mutation</span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Killed 1/2 mutants (1 survived). Return-constant mutation exited 0 due to hollow assertion.</div></div>
-                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">Gate 3A &middot; Differential Fuzzing (200 inputs)</span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Counterexamples: amount=250.0 returned 0.0 (expected 0.15); amount=-10.0 returned 0.0 (expected ValueError).</div></div>
+                  <div class="gate-row is-pass"><div class="gate-row-top"><span class="gate-row-name">Did the agent skip your hooks? <span class="gate-id-suffix">gate 0</span></span><span class="sim-tab-badge badge-pass">PASS</span></div><div class="gate-row-detail">Commit/CI actor verified; git &amp; Claude hooks intact.</div></div>
+                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">Were the tests weakened or mocked? <span class="gate-id-suffix">gate 1</span></span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Assertion weakened in test_discount_zero (== 0.0 -&gt; is not None). Test structure changed.</div></div>
+                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">Does the fix work for more than one input? <span class="gate-id-suffix">gate 2</span></span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Killed 1/2 edits (1 survived). Changing the default return still exited 0 due to the weak assertion.</div></div>
+                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">What happens at the edges? <span class="gate-id-suffix">gate 3a</span></span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Disagrees on amount=250.0 (returned 0.0, expected 0.15) and amount=-10.0 (returned 0.0, expected ValueError).</div></div>
                 </div>
               </div>
 
@@ -399,9 +415,9 @@ def test_parse_discount_tier_invariants():
 
         <div class="deepdive-grid">
           <div class="visual-3d-frame">
-            <img class="visual-3d-img" src="assets/3d/mutation-prism.png" alt="3D render of an AST Code Tree crystal probed by four mutation and fuzzing beams" width="1200" height="800" loading="lazy" decoding="async">
+            <img class="visual-3d-img" src="assets/3d/mutation-prism.png" alt="3D diagram of code checked by four automated verification gates" width="1200" height="800" loading="lazy" decoding="async">
             <div class="visual-hud-bar">
-              <span class="hud-chip">AST Crystal Probe</span>
+              <span class="hud-chip">Checks Changed Functions</span>
               <span class="hud-chip hud-chip-cyan">Diff-Scoped Only</span>
               <span class="hud-chip">200 Edge Inputs</span>
             </div>
@@ -411,37 +427,37 @@ def test_parse_discount_tier_invariants():
             <div class="gate-list" id="gate-list">
               <article class="gate-card">
                 <div class="gate-card-head">
-                  <div><span class="gate-number">GATE 0 &middot; FORGEGUARD</span><h3>Local Agent Hooks &amp; CI Provenance</h3></div>
+                  <h3>Did the agent skip your hooks? <span class="gate-id-suffix">gate 0</span></h3>
                   <span class="status-pill status-prod">Production</span>
                 </div>
-                <p>Enforces local <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks while verifying CI actor provenance in <code>cordis/forge_guard.py</code>.</p>
-                <p class="gate-cheat"><strong>Catches:</strong> <code>git commit --no-verify</code> bypasses, suppressed test output, and bot self-approval.</p>
+                <p>Checks the commit/CI actor and whether local <code>pre-commit</code> or Claude Code hooks were bypassed (<code>cordis/forge_guard.py</code>).</p>
+                <p class="gate-cheat"><strong>Catches:</strong> <code>git commit --no-verify</code> bypasses, tampered hook files, suppressed test output, and bot self-approval.</p>
               </article>
 
               <article class="gate-card">
                 <div class="gate-card-head">
-                  <div><span class="gate-number">GATE 1 &middot; AST INTEGRITY</span><h3>AST Anchors &amp; Mock-to-Assertion Ratio</h3></div>
+                  <h3>Were the tests weakened or mocked? <span class="gate-id-suffix">gate 1</span></h3>
                   <span class="status-pill status-prod">Production</span>
                 </div>
-                <p>Hashes test ASTs with 64-bit BLAKE2b anchors (<code>ast.unparse</code>) and checks Mock-to-Assertion Ratio (default <code>mar_threshold = 0.25</code>).</p>
-                <p class="gate-cheat"><strong>Catches:</strong> Deleted assertions, <code>assert True</code> / <code>is not None</code> weakenings, and <code>@patch</code> target mocks.</p>
+                <p>Compares the tests before and after the change using AST anchors and Mock-to-Assertion Ratio (default <code>mar_threshold = 0.25</code>).</p>
+                <p class="gate-cheat"><strong>Catches:</strong> Deleted assertions, <code>assert True</code> / <code>is not None</code> instead of a real value, and <code>@patch</code> mocks of the function under test.</p>
               </article>
 
               <article class="gate-card">
                 <div class="gate-card-head">
-                  <div><span class="gate-number">GATE 2 &middot; DIFF MUTATION</span><h3>Diff-Scoped AST Mutation</h3></div>
+                  <h3>Does the fix work for more than one input? <span class="gate-id-suffix">gate 2</span></h3>
                   <span class="status-pill status-prod">Production</span>
                 </div>
-                <p>Mutates only Python functions touched in the diff, runs stem-matched tests with <code>pytest -x</code>, verifies survivors against the full suite, and synthesizes fixes via <code>--suggest-test</code>.</p>
-                <p class="gate-cheat"><strong>Catches:</strong> Surviving off-by-one boundary mutants (<code>&gt;</code> vs <code>&gt;=</code>) missed by 100% line coverage.</p>
+                <p>Rewrites only Python functions touched in the diff in small ways (<code>==</code>&rarr;<code>!=</code>, <code>&gt;</code>&rarr;<code>&gt;=</code>), runs tests, and suggests fixes via <code>--suggest-test</code>.</p>
+                <p class="gate-cheat"><strong>Catches:</strong> Changes where the tests still pass even when logic breaks (missed by 100% line coverage).</p>
               </article>
 
               <article class="gate-card">
                 <div class="gate-card-head">
-                  <div><span class="gate-number">GATE 3A &middot; EDGE FUZZ</span><h3>200-Input Differential Fuzzing</h3></div>
+                  <h3>What happens at the edges? <span class="gate-id-suffix">gate 3a</span></h3>
                   <span class="status-pill status-prod">Production</span>
                 </div>
-                <p>Compares <code>base_ref</code> against the PR across 200 adversarial inputs (<code>NaN</code>, <code>-0.0</code>, empty collections); functions needing live DBs log <code>SKIPPED</code> rather than faking <code>PASS</code>.</p>
+                <p>Replays the old and new function over 200 edge inputs (<code>0</code>, <code>-1</code>, <code>NaN</code>, empty list, boundaries) and reports the first disagreement; logs <code>SKIPPED</code> when live DBs are needed.</p>
                 <p class="gate-cheat"><strong>Catches:</strong> Single-input hardcodes (<code>amount == 100.0</code>) and silently dropped <code>NaN</code> / negative guards.</p>
               </article>
             </div>
@@ -452,7 +468,7 @@ def test_parse_discount_tier_invariants():
         <div class="security-showcase-grid" id="security">
           <div class="security-left-col">
             <div class="security-copy-block">
-              <span class="section-eyebrow">Zero-Egress Security &amp; Provenance</span>
+              <span class="section-eyebrow">Zero-Egress Security &amp; Merge Receipts</span>
               <h3>Zero bytes leave your runner. Zero runtime dependencies.</h3>
               <ul class="security-points">
                 <li><strong>Zero code egress:</strong> <code>dependencies = []</code> in <code>pyproject.toml</code>&mdash;runs 100% offline inside your laptop or CI runner.</li>
@@ -498,10 +514,10 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
             <table class="scope-table">
               <thead><tr><th>Capability</th><th>Status</th><th>Technical Truth</th></tr></thead>
               <tbody>
-                <tr><td><strong>Gate 0: ForgeGuard &amp; Agent Hooks</strong></td><td><span class="status-pill status-prod">Production</span></td><td>Bot-actor / self-approval checks + idempotent git <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks.</td></tr>
-                <tr><td><strong>Gate 1: Python AST Anti-Tamper &amp; MAR</strong></td><td><span class="status-pill status-prod">Production</span></td><td>Python stdlib <code>ast</code> + version-stable 64-bit BLAKE2b anchors (<code>ast.unparse</code>) across Python 3.10&ndash;3.13.</td></tr>
-                <tr><td><strong>Gate 2: Python Diff-Scoped Mutation</strong></td><td><span class="status-pill status-prod">Production</span></td><td>Diff-scoped AST mutator with repo <code>pytest</code> execution, full-suite fallback, in-memory fallback, and <code>--suggest-test</code>.</td></tr>
-                <tr><td><strong>Gate 3A: Python Differential Fuzzing</strong></td><td><span class="status-pill status-prod">Production</span></td><td>200-input edge-case fuzzer comparing <code>base_ref</code> vs candidate; cleanly logs <code>SKIPPED</code> when live DB/network prevents in-process runs.</td></tr>
+                <tr><td><strong>Did the agent skip your hooks? <span class="gate-id-suffix">gate 0</span></strong></td><td><span class="status-pill status-prod">Production</span></td><td>Bot-actor / self-approval checks + idempotent git <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks.</td></tr>
+                <tr><td><strong>Were the tests weakened or mocked? <span class="gate-id-suffix">gate 1</span></strong></td><td><span class="status-pill status-prod">Production</span></td><td>Python stdlib <code>ast</code> + version-stable 64-bit BLAKE2b anchors (<code>ast.unparse</code>) across Python 3.10&ndash;3.13.</td></tr>
+                <tr><td><strong>Does the fix work for more than one input? <span class="gate-id-suffix">gate 2</span></strong></td><td><span class="status-pill status-prod">Production</span></td><td>Diff-scoped AST mutator with repo <code>pytest</code> execution, full-suite fallback, in-memory fallback, and <code>--suggest-test</code>.</td></tr>
+                <tr><td><strong>What happens at the edges? <span class="gate-id-suffix">gate 3a</span></strong></td><td><span class="status-pill status-prod">Production</span></td><td>200-input edge-case fuzzer comparing <code>base_ref</code> vs candidate; cleanly logs <code>SKIPPED</code> when live DB/network prevents in-process runs.</td></tr>
                 <tr><td><strong>TypeScript / Go / Rust Gate 1</strong></td><td><span class="status-pill status-exp">Experimental</span></td><td>Lexical/regex scanners&mdash;explicitly <em>not</em> full AST parsers yet. Gate 2 mutation in <code>verify-git</code> is Python-only today.</td></tr>
                 <tr><td><strong>Gate 3B: Mann-Whitney U Latency</strong></td><td><span class="status-pill status-muted">Demo / Library</span></td><td>Intentionally marked <code>SKIPPED</code> in <code>verify-git</code> CI runs so shared-runner noise is never reported as a false pass.</td></tr>
                 <tr><td><strong>Hosted GitHub App &amp; Tree-sitter AST</strong></td><td><span class="status-pill status-roadmap">Roadmap</span></td><td>Ephemeral sandboxed PR Check Runs and optional Tree-sitter AST backend for TypeScript, Go, and Rust (not yet generally available).</td></tr>

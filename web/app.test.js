@@ -598,3 +598,55 @@ test("initApp safely no-ops on partial DOM and boots only once per Document", ()
   assert.doesNotThrow(() => web.initApp(fakeDoc));
   assert.equal(listenerCount, 0);
 });
+
+test("Anti-slop regression guard: index.html has no banned jargon and uses plain-language check labels", () => {
+  const sanitizedHtml = INDEX_HTML
+    .replace(/<a\b[^>]*href=["'][^"']*docs\/[^"']*["'][^>]*>[\s\S]*?<\/a>/gi, "")
+    .replace(/\bdocs\/[^\s"'<>`]+/gi, "")
+    .replace(/\bassets\/3d\/bench\/[^\s"'<>]+/gi, "");
+
+  const bannedPatterns = [
+    { label: "Optical", re: /\boptical\b/i },
+    { label: "Bench", re: /(?<!SWE-)\bbench\b/i },
+    { label: "Chamber", re: /\bchamber\b/i },
+    { label: "ForgeGuard", re: /\bforgeguard\b/i },
+    { label: "AST Integrity", re: /\bast\s+integrity\b/i },
+    { label: "Diff Mutation", re: /\bdiff\s+mutation\b/i },
+    { label: "Edge Fuzz", re: /\bedge\s+fuzz\b/i },
+    { label: "Tampered AI PR", re: /\btampered\s+ai\s+pr\b/i },
+    { label: "Verified Clean PR", re: /\bverified\s+clean\s+pr\b/i },
+    { label: "quarantine", re: /\bquarantin(?:e|ed|es|ing)?\b/i },
+    { label: "provenance", re: /\bprovenance\b/i },
+    { label: "deterministic prison", re: /\bdeterministic\s+prison\b/i },
+    { label: "counterfeit red", re: /\bcounterfeit\s+red\b/i },
+    { label: "harness", re: /\bharness\b/i },
+    { label: "Gate N · codename", re: /\bgate\s+(?:0|1|2|3a)\s*(?:·|&middot;)/i }
+  ];
+
+  for (const { label, re } of bannedPatterns) {
+    assert.doesNotMatch(
+      sanitizedHtml,
+      re,
+      `Banned word/label "${label}" must not appear in index.html`
+    );
+  }
+
+  for (const requiredText of [
+    "Why this pull request is blocked",
+    "example PR",
+    "The agent changed the test so it passes, instead of fixing the bug.",
+    "Blocked example",
+    "Clean example",
+    '<ol class="check-legend"',
+    "Written for anyone shipping code an AI agent touched: Python today, with TypeScript, Go and Rust checks labelled experimental.",
+    "Did the agent skip your hooks?",
+    "Were the tests weakened or mocked?",
+    "Does the fix work for more than one input?",
+    "What happens at the edges?"
+  ]) {
+    assert.ok(
+      INDEX_HTML.includes(requiredText),
+      `Expected plain-language copy "${requiredText}" in index.html`
+    );
+  }
+});

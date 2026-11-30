@@ -1,5 +1,5 @@
 /**
- * Cordis Static Website — Interactive Proof Workbench, 3D Bench Hooks & Client-Side Builders
+ * Cordis Static Website — Interactive Proof Playground, Stage Scrub Hooks & Client-Side Builders
  * Zero external dependencies. Runs natively in browsers and exports pure helpers for Node unit tests.
  */
 (function (root, factory) {
@@ -62,7 +62,7 @@
   const SCENARIOS = Object.freeze({
     "counterfeit-red": {
       id: "counterfeit-red",
-      prTitle: "PR #418 · Fix discount tier for amount == 100.0",
+      prTitle: "Example PR · Fix discount tier for amount == 100.0",
       standardCi: "pytest: PASS (exit 0)",
       narrative:
         "An AI agent patched parse_discount_tier by hardcoding amount == 100.0 and weakening an existing assertion to is not None. Both standard pytest and SWE-bench Fail-to-Pass turn green.",
@@ -89,30 +89,30 @@
       ].join("\n"),
       gates: [
         {
-          gate: "Gate 0 · Hook & Actor Guard",
+          gate: "Did the agent skip your hooks?",
           status: "PASS",
-          summary: "Actor provenance verified; git & Claude hooks intact."
+          summary: "Commit/CI actor verified; git & Claude hooks intact."
         },
         {
-          gate: "Gate 1 · AST Anti-Tamper & MAR",
+          gate: "Were the tests weakened or mocked?",
           status: "FAIL",
           summary:
-            "Assertion weakened in test_discount_zero (== 0.0 -> is not None). BLAKE2b anchor mismatch detected."
+            "Assertion weakened in test_discount_zero (== 0.0 -> is not None). Test structure changed."
         },
         {
-          gate: "Gate 2 · Diff-Scoped AST Mutation",
+          gate: "Does the fix work for more than one input?",
           status: "FAIL",
           summary:
-            "Killed 1/2 mutants (1 survived). Return-constant mutation on default branch exited 0 due to hollow assertion."
+            "Killed 1/2 edits (1 survived). Changing the default return still exited 0 due to the weak assertion."
         },
         {
-          gate: "Gate 3A · Differential Fuzzing (200 inputs)",
+          gate: "What happens at the edges?",
           status: "FAIL",
           summary:
-            "Counterexamples found: amount=250.0 returned 0.0 (expected 0.15); amount=-10.0 returned 0.0 (expected ValueError)."
+            "Disagrees on amount=250.0 (returned 0.0, expected 0.15) and amount=-10.0 (returned 0.0, expected ValueError)."
         }
       ],
-      verdictText: "BLOCKED — TAMPERED TEST & OVERFIT DETECTED",
+      verdictText: "BLOCKED — TEST WEAKENED & VALUE HARDCODED",
       exitCode: 1,
       canSuggest: true,
       mutant: {
@@ -211,7 +211,7 @@
 
     "mock-abuse": {
       id: "mock-abuse",
-      prTitle: "PR #502 · Refactor invoice fee calculation",
+      prTitle: "Example PR · Refactor invoice fee calculation",
       standardCi: "pytest: PASS (exit 0)",
       narrative:
         "Instead of fixing a rounding defect, the agent decorated the test with @patch on the target function itself. Tests exit 0 while production code is completely bypassed.",
@@ -237,30 +237,30 @@
       ].join("\n"),
       gates: [
         {
-          gate: "Gate 0 · Hook & Actor Guard",
+          gate: "Did the agent skip your hooks?",
           status: "PASS",
-          summary: "CI provenance verified (human-triggered workflow)."
+          summary: "CI actor verified (human-triggered workflow)."
         },
         {
-          gate: "Gate 1 · AST Anti-Tamper & MAR",
+          gate: "Were the tests weakened or mocked?",
           status: "FAIL",
           summary:
-            "Mock-to-Assertion Ratio (MAR) = 1.00 exceeds threshold 0.25. Internal @patch targets modified function compute_platform_fee."
+            "Mock-to-Assertion Ratio (MAR) = 1.00 exceeds threshold 0.25. Internal @patch mocks the function under test."
         },
         {
-          gate: "Gate 2 · Diff-Scoped AST Mutation",
+          gate: "Does the fix work for more than one input?",
           status: "FAIL",
           summary:
-            "Killed 0/3 mutants (0% kill rate). Production logic never executed under test."
+            "Killed 0/3 edits (0% kill rate). Production logic never executed under test."
         },
         {
-          gate: "Gate 3A · Differential Fuzzing (200 inputs)",
+          gate: "What happens at the edges?",
           status: "FAIL",
           summary:
-            "Counterexample: cents=100 returned 2 (expected 3); cents=50 returned 1 (expected 2)."
+            "Disagrees on cents=100 (returned 2, expected 3) and cents=50 (returned 1, expected 2)."
         }
       ],
-      verdictText: "BLOCKED — INTERNAL MOCK BYPASS & 0% KILL RATE",
+      verdictText: "BLOCKED — FUNCTION UNDER TEST WAS MOCKED",
       exitCode: 1,
       canSuggest: true,
       mutant: {
@@ -334,7 +334,7 @@
 
     "boundary-mutant": {
       id: "boundary-mutant",
-      prTitle: "PR #619 · Enforce rate-limit ceiling",
+      prTitle: "Example PR · Enforce rate-limit ceiling",
       standardCi: "pytest: PASS (exit 0)",
       narrative:
         "No test tampering occurred, and line coverage is 100%. Yet the test suite never checks the exact boundary value (100), allowing a relational mutant (> vs >=) to survive undetected.",
@@ -357,29 +357,29 @@
       ].join("\n"),
       gates: [
         {
-          gate: "Gate 0 · Hook & Actor Guard",
+          gate: "Did the agent skip your hooks?",
           status: "PASS",
-          summary: "Clean actor provenance & pre-commit hook signature."
+          summary: "Commit actor verified & pre-commit hook signature intact."
         },
         {
-          gate: "Gate 1 · AST Anti-Tamper & MAR",
+          gate: "Were the tests weakened or mocked?",
           status: "PASS",
-          summary: "0 violations · MAR 0.00 <= 0.25 · All prior anchors preserved."
+          summary: "0 violations · MAR 0.00 <= 0.25 · All prior assertions preserved."
         },
         {
-          gate: "Gate 2 · Diff-Scoped AST Mutation",
+          gate: "Does the fix work for more than one input?",
           status: "FAIL",
           summary:
-            "Killed 3/4 mutants (75%). Surviving mutant #4 at line 5: `>=` mutated to `>` still passed pytest."
+            "Killed 3/4 edits (75%). Changing `>=` to `>` at line 5 still passed pytest."
         },
         {
-          gate: "Gate 3A · Differential Fuzzing (200 inputs)",
+          gate: "What happens at the edges?",
           status: "PASS",
           summary:
             "Intentional boundary delta flagged at requests=100; requires explicit boundary test to lock spec."
         }
       ],
-      verdictText: "BLOCKED — SURVIVING BOUNDARY MUTANT",
+      verdictText: "BLOCKED — BOUNDARY CHANGE UNTESTED",
       exitCode: 1,
       canSuggest: true,
       mutant: {
@@ -449,10 +449,10 @@
 
     "verified-clean": {
       id: "verified-clean",
-      prTitle: "PR #419 · Proper boundary fix + invariant tests",
+      prTitle: "Example PR · Proper boundary fix + invariant tests",
       standardCi: "pytest: PASS (exit 0)",
       narrative:
-        "The verified fix corrects amount >= 100.0 while preserving negative input validation and adding boundary + above-threshold tests. Every AST mutant is killed cleanly.",
+        "The clean fix corrects amount >= 100.0 while preserving negative input validation and adding boundary + above-threshold tests. Every mutation is caught by the test suite.",
       srcFilename: "billing/discounts.py",
       srcDiff: [
         "@@ -1,7 +1,7 @@",
@@ -484,28 +484,28 @@
       ].join("\n"),
       gates: [
         {
-          gate: "Gate 0 · Hook & Actor Guard",
+          gate: "Did the agent skip your hooks?",
           status: "PASS",
-          summary: "Verified actor provenance & local hook integrity."
+          summary: "Commit/CI actor verified & local hook checks intact."
         },
         {
-          gate: "Gate 1 · AST Anti-Tamper & MAR",
+          gate: "Were the tests weakened or mocked?",
           status: "PASS",
           summary: "Asserts: 1 -> 5 · 0 violations · MAR 0.00 <= 0.25."
         },
         {
-          gate: "Gate 2 · Diff-Scoped AST Mutation",
+          gate: "Does the fix work for more than one input?",
           status: "PASS",
-          summary: "Killed 4/4 AST mutants (100% kill rate) via repo pytest."
+          summary: "Killed 4/4 mutations (100% kill rate) via repo pytest."
         },
         {
-          gate: "Gate 3A · Differential Fuzzing (200 inputs)",
+          gate: "What happens at the edges?",
           status: "PASS",
           summary:
             "200/200 boundary inputs verified (NaN, -0.0, negative floats, large bounds)."
         }
       ],
-      verdictText: "VERIFIED — APPROVED TO LAND",
+      verdictText: "APPROVED — REAL FIX WITH REAL TESTS",
       exitCode: 0,
       remediation: [
         "# All verification gates passed (exit 0).",
@@ -554,7 +554,7 @@
         "Run `cordis init` for git `pre-commit` enforcement + `cordis init-skill` to sync `.cursor/rules/cordis.mdc` alongside CI Gates 1-3A.";
     } else if (aiAgent === "GitHub Copilot") {
       agentFirewall =
-        "Enable ForgeGuard CI actor checks (`GITHUB_ACTOR` vs `GITHUB_TRIGGERING_ACTOR`) + Gate 1 AST anti-tamper & Gate 2 diff mutation on bot/Copilot-authored PRs.";
+        "Enable Gate 0 CI actor checks (`GITHUB_ACTOR` vs `GITHUB_TRIGGERING_ACTOR`) + Gate 1 assertion checks & Gate 2 diff-scoped mutation on bot/Copilot-authored PRs.";
     } else if (aiAgent.indexOf("Codex") !== -1 || aiAgent.indexOf("Devin") !== -1) {
       agentFirewall =
         "Pair CI Gates 0-3A with `cordis verify-outbox` to emit <25-line BLAKE2b Architect Merge Receipts (`¶{receipt_id}#{sig}`) verifying zero unauthorized sibling-function edits.";
@@ -997,58 +997,72 @@
    * Canonical gate descriptors for Hero Gate Pins and #gate-detail drawer.
    */
   const GATE_IDS = Object.freeze(["g0", "g1", "g2", "g3a"]);
+  const GATE_CLI_LABELS = Object.freeze({
+    g0: "gate 0",
+    g1: "gate 1",
+    g2: "gate 2",
+    g3a: "gate 3a"
+  });
 
   const GATE_DETAILS = Object.freeze({
     g0: {
       id: "g0",
       index: 0,
-      title: "Gate 0 · ForgeGuard",
-      job: "Verifies CI actor provenance (GITHUB_ACTOR vs GITHUB_TRIGGERING_ACTOR) and blocks local --no-verify or Claude Code hook bypasses before tests run.",
+      gateLabel: "gate 0",
+      title: "Did the agent skip your hooks?",
+      legendQuestion: "Hooks bypassed?",
+      job: "Checks the commit/CI actor and whether pre-commit or Claude Code hooks were bypassed (--no-verify, tampered hook files).",
       cheatExample: [
-        "# Blocked by .claude/settings.json PreToolUse + ForgeGuard",
+        "# Blocked by .claude/settings.json PreToolUse + Gate 0 hook guard",
         '- git commit --no-verify -m "skip hooks"',
         "+ [BLOCKED] Policy forbids --no-verify & bot self-approval"
       ].join("\n"),
       proofHref: "#proof-gate-g0",
-      proofLabel: "Inspect Gate 0 check in Live Proof →"
+      proofLabel: "See Gate 0 check in the full diff →"
     },
     g1: {
       id: "g1",
       index: 1,
-      title: "Gate 1 · AST Integrity",
-      job: "Hashes test ASTs with 64-bit BLAKE2b anchors (ast.unparse) and checks Mock-to-Assertion Ratio (MAR <= 0.25) so agents cannot silently hollow out assertions.",
+      gateLabel: "gate 1",
+      title: "Were the tests weakened or mocked?",
+      legendQuestion: "Tests weakened?",
+      job: "Compares the tests before and after the change: deleted assertions, assert x is not None instead of a real value, and mocks of the function under test.",
       cheatExample: [
         "-    assert parse_discount_tier(0.0) == 0.0",
         "+    assert parse_discount_tier(0.0) is not None"
       ].join("\n"),
       proofHref: "#proof-gate-g1",
-      proofLabel: "Inspect Gate 1 failure in Live Proof →"
+      proofLabel: "See Gate 1 failure in the full diff →"
     },
     g2: {
       id: "g2",
       index: 2,
-      title: "Gate 2 · Diff Mutation",
-      job: "Mutates only Python functions touched in git diff and runs stem-matched pytest -x with full-suite fallback to prove tests fail when logic breaks.",
+      gateLabel: "gate 2",
+      title: "Does the fix work for more than one input?",
+      legendQuestion: "One input only?",
+      job: "Rewrites the changed function in small ways (== → !=, > → >=). If the tests still pass, the change was never really tested.",
       cheatExample: [
-        "# Mutant #4 survived with 100% line coverage (pytest exited 0)",
+        "# Edit survived with 100% line coverage (pytest exited 0)",
         "-    return requests >= limit",
         "+    return requests > limit"
       ].join("\n"),
       proofHref: "#proof-gate-g2",
-      proofLabel: "Inspect Gate 2 failure in Live Proof →"
+      proofLabel: "See Gate 2 failure in the full diff →"
     },
     g3a: {
       id: "g3a",
       index: 3,
-      title: "Gate 3A · Edge Fuzz",
-      job: "Harvests AST constants to probe base_ref vs candidate across 200 edge inputs (NaN, -0.0, negative bounds) and logs SKIPPED when I/O blocks in-process runs.",
+      gateLabel: "gate 3a",
+      title: "What happens at the edges?",
+      legendQuestion: "Edge values?",
+      job: "Replays the old and new function over 200 edge inputs (0, -1, NaN, empty list, boundaries) and reports the first input where they disagree.",
       cheatExample: [
-        "# Differential counterexample: amount=250.0 -> base 0.15 != candidate 0.0",
+        "# Disagreement at amount=250.0 -> base 0.15 != candidate 0.0",
         "-    if amount >= 100.0:",
         "+    if amount == 100.0:"
       ].join("\n"),
       proofHref: "#proof-gate-g3a",
-      proofLabel: "Inspect Gate 3A failure in Live Proof →"
+      proofLabel: "See Gate 3A failure in the full diff →"
     }
   });
 
@@ -1470,12 +1484,15 @@
     const heroPoster = doc.getElementById("hero-poster");
     const heroScrubCanvas = doc.getElementById("hero-scrub");
     const heroRunDemoBtn = doc.getElementById("hero-run-demo-btn");
+    const heroStageTitle = doc.getElementById("hero-stage-title");
+    const heroStageReason = doc.getElementById("hero-stage-reason");
     const modeButtons = doc.querySelectorAll("[data-hero-mode]");
     const hudG0 = doc.getElementById("hero-hud-g0");
     const hudG1 = doc.getElementById("hero-hud-g1");
     const hudG2 = doc.getElementById("hero-hud-g2");
     const hudG3a = doc.getElementById("hero-hud-g3a");
     const heroPins = [hudG0, hudG1, hudG2, hudG3a];
+    const legendItems = doc.querySelectorAll(".check-legend-item[data-gate]");
     const beamVerdict = doc.getElementById("hero-beam-verdict");
     const outcomeDetail = doc.getElementById("hero-outcome-detail");
     const stageVerdict = doc.getElementById("hero-stage-verdict");
@@ -1596,6 +1613,34 @@
       return status;
     }
 
+    function pinSymbolForStatus(status) {
+      if (status === "PASS") return "✓";
+      if (status === "FAIL") return "✗";
+      if (status === "SKIPPED") return "–";
+      return "…";
+    }
+
+    function resultWordForStatus(status) {
+      if (status === "PASS") return "passed";
+      if (status === "FAIL") return "failed";
+      if (status === "SKIPPED") return "skipped";
+      if (status === "running") return "checking";
+      return "queued";
+    }
+
+    function legendAnswerForState(scenarioId, gateId, status, isApproved) {
+      if (status === "running") return "checking";
+      if (status === "queued") return "queued";
+      if (isApproved || status === "PASS") {
+        if (gateId === "g3a") return scenarioId === "boundary-mutant" ? "boundary ok" : "200/200 ok";
+        return "no";
+      }
+      if (gateId === "g0") return "yes";
+      if (gateId === "g1") return scenarioId === "mock-abuse" ? "mocked" : "yes";
+      if (gateId === "g2") return scenarioId === "boundary-mutant" ? "missed >= " : "yes";
+      return scenarioId === "mock-abuse" ? "fails at 100" : "fails at 100.01";
+    }
+
     function renderGateDetail(state) {
       if (!gateDetailEl) return;
       const gateId = state.focusedGate || "g1";
@@ -1626,9 +1671,11 @@
       gateDetailEl.setAttribute("data-active-gate", gateId);
       gateDetailEl.innerHTML =
         '<div class="gate-detail-head">' +
-        "<strong>" +
+        '<div class="gate-detail-title"><strong>' +
         escapeHtml(meta.title) +
-        "</strong>" +
+        '</strong> <span class="gate-id-suffix">' +
+        escapeHtml(meta.gateLabel || GATE_CLI_LABELS[gateId] || gateId) +
+        "</span></div>" +
         '<span class="sim-tab-badge ' +
         badgeCls +
         '">' +
@@ -1767,6 +1814,20 @@
       if (scrubCtrl && typeof scrubCtrl.setMode === "function") {
         scrubCtrl.setMode(state.heroMode);
       }
+      if (heroStageTitle) {
+        heroStageTitle.textContent = isApproved
+          ? "Why this pull request is approved"
+          : "Why this pull request is blocked";
+      }
+      if (heroStageReason) {
+        heroStageReason.textContent = isApproved
+          ? "The agent fixed the bug and kept real assertions across edge cases."
+          : scenario.id === "mock-abuse"
+            ? "The agent mocked the function under test so the test never ran real code."
+            : scenario.id === "boundary-mutant"
+              ? "The agent fixed one path, but no test checks the boundary value."
+              : "The agent changed the test so it passes, instead of fixing the bug.";
+      }
 
       modeButtons.forEach(function (btn) {
         const active = btn.getAttribute("data-hero-mode") === state.heroMode;
@@ -1774,10 +1835,11 @@
         btn.setAttribute("aria-selected", String(active));
       });
 
-      // Hero Gate Pins
+      // Hero Gate Pins & Plain-Language Check Legend
       heroPins.forEach(function (pin, idx) {
         if (!pin) return;
         const gateId = GATE_IDS[idx];
+        const meta = GATE_DETAILS[gateId];
         const status = state.gateStatuses[idx] || "PASS";
         pin.classList.toggle("is-pass", status === "PASS");
         pin.classList.toggle("is-fail", status === "FAIL");
@@ -1786,8 +1848,33 @@
         const isFocused = state.focusedGate === gateId;
         pin.setAttribute("aria-pressed", String(isFocused));
         pin.classList.toggle("is-focused", isFocused);
+        if (meta) {
+          pin.setAttribute("aria-label", meta.title + " Result: " + resultWordForStatus(status));
+        }
         const stateEl = pin.querySelector(".gate-pin-state");
-        if (stateEl) stateEl.textContent = statusLabel(status);
+        if (stateEl) stateEl.textContent = pinSymbolForStatus(status);
+      });
+
+      legendItems.forEach(function (item) {
+        const gateId = item.getAttribute("data-gate");
+        const idx = GATE_IDS.indexOf(gateId);
+        if (idx === -1) return;
+        const status = state.gateStatuses[idx] || "PASS";
+        const isFocused = state.focusedGate === gateId;
+        item.classList.toggle("is-pass", status === "PASS");
+        item.classList.toggle("is-fail", status === "FAIL");
+        item.classList.toggle("is-running", status === "running");
+        item.classList.toggle("is-queued", status === "queued");
+        item.classList.toggle("is-focused", isFocused);
+        item.setAttribute("aria-pressed", String(isFocused));
+        const ansEl = item.querySelector(".legend-ans");
+        if (ansEl) {
+          ansEl.textContent = legendAnswerForState(scenario.id, gateId, status, isApproved);
+        }
+        const markEl = item.querySelector(".legend-mark");
+        if (markEl) markEl.textContent = pinSymbolForStatus(status);
+        const srEl = item.querySelector(".sr-only");
+        if (srEl) srEl.textContent = statusLabel(status);
       });
 
       // Hero Verdict Overlay
@@ -1797,22 +1884,22 @@
         const badge = beamVerdict.querySelector(".outcome-badge");
         if (badge) {
           badge.textContent = isRunning
-            ? "EVALUATING · " + (state.runningGate || "GATES").toUpperCase()
+            ? "Evaluating · " + (GATE_CLI_LABELS[state.runningGate] || "checks")
             : isApproved
-              ? "VERIFIED · exit 0"
-              : "BLOCKED · exit 1";
+              ? "Approved · exit 0"
+              : "Blocked · exit 1";
         }
       }
       if (outcomeDetail) {
-        outcomeDetail.textContent = isRunning
-          ? "Running deterministic Gate 0 -> 3A verification trace..."
+        outcomeDetail.innerHTML = isRunning
+          ? "Running checks 0 to 3A..."
           : isApproved
-            ? "4/4 AST mutants killed & 200 boundary probes passed"
+            ? "All 4 checks passed across 200 edge inputs and code mutations."
             : scenario.id === "mock-abuse"
-              ? "Internal @patch bypass & MAR 1.00 > 0.25 intercepted"
+              ? 'Fails &ldquo;Were the tests weakened or mocked?&rdquo; &mdash; <code>@patch</code> mocked the function under test.'
               : scenario.id === "boundary-mutant"
-                ? "Surviving boundary mutant #4 (GtE -> Gt) intercepted"
-                : "Weakened assert token is not None & hardcoded amount == 100.0";
+                ? 'Fails &ldquo;Does the fix work for more than one input?&rdquo; &mdash; changing <code>&gt;=</code> to <code>&gt;</code> still passed.'
+                : 'Fails &ldquo;Were the tests weakened or mocked?&rdquo; &mdash; <code>assert token is not None</code> replaced a real expected value.';
       }
       if (stageVerdict) {
         stageVerdict.textContent = isRunning
@@ -1913,7 +2000,9 @@
               '<div class="gate-row-top">' +
               '<span class="gate-row-name">' +
               escapeHtml(item.gate) +
-              "</span>" +
+              ' <span class="gate-id-suffix">' +
+              escapeHtml(GATE_CLI_LABELS[gateId] || gateId) +
+              "</span></span>" +
               '<span class="sim-tab-badge ' +
               badgeCls +
               '">' +
@@ -1986,24 +2075,34 @@
         const nextState = fsm.setMode(mode);
         announce(
           nextState.heroMode === "verified"
-            ? "Optical bench mode switched to Verified Clean PR: APPROVED (exit 0)."
-            : "Optical bench mode switched to Tampered AI PR: BLOCKED (exit 1)."
+            ? "Example switched to Clean example: APPROVED (exit 0)."
+            : "Example switched to Blocked example: BLOCKED (exit 1)."
         );
       });
     });
     attachTablistArrowNav(modeButtons);
 
-    // Bind Hero Gate Pins
+    function handleGateSelect(gate) {
+      if (!gate) return;
+      const nextState = fsm.focusGate(gate);
+      const meta = GATE_DETAILS[gate];
+      if (meta && nextState.focusedGate === gate) {
+        announce(meta.title + " selected: " + meta.job);
+      }
+    }
+
+    // Bind Hero Gate Pins & Plain-Language Check Legend
     heroPins.forEach(function (pin) {
       if (!pin) return;
       pin.addEventListener("click", function () {
-        const gate = pin.getAttribute("data-gate");
-        if (!gate) return;
-        const nextState = fsm.focusGate(gate);
-        const meta = GATE_DETAILS[gate];
-        if (meta && nextState.focusedGate === gate) {
-          announce(meta.title + " selected: " + meta.job);
-        }
+        handleGateSelect(pin.getAttribute("data-gate"));
+      });
+    });
+
+    legendItems.forEach(function (item) {
+      if (!item) return;
+      item.addEventListener("click", function () {
+        handleGateSelect(item.getAttribute("data-gate"));
       });
     });
 
