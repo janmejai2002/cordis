@@ -1,4 +1,4 @@
-"""Render the Six-Gate Optical Bench 48-frame scroll sequence, posters, and gate pins.
+"""Render the Six-Gate Optical Bench 48-frame scroll sequence, posters, stills, and gate pins.
 
 Implements the "Case File" (v3) paper-sweep photography recipe from
 ``docs/ART_DIRECTION.md``:
@@ -9,17 +9,19 @@ Implements the "Case File" (v3) paper-sweep photography recipe from
     polished brass (verified path only), borosilicate glass, matte white ceramic
   - Emission strictly limited to one 6 mm state LED per station (no emissive rings,
     no laser beams, no bloom, no volumetric haze, no rim light)
-  - 50 mm f/4.0 camera at 1.35 m height, 55 deg pitch, 6 deg roll
+  - 55 mm f/8.0 camera at 1.35 m height, 55 deg pitch, 6 deg roll
 
 Outputs:
-  - 48 WebP frames (880x550, quality 80, RGB no-alpha): ``frame-000.webp`` .. ``frame-047.webp``
-  - Hero poster at frame 24 (1440x960): ``poster.webp`` (q85), ``poster.jpg`` (q82),
+  - 48 WebP frames (1280x800, quality 80, RGB no-alpha): ``frame-000.webp`` .. ``frame-047.webp``
+  - Hero poster at frame 24 (1600x1000): ``poster.webp`` (q85), ``poster.jpg`` (q82),
     and ``poster.avif`` (q52 via Pillow from ``poster.webp``)
-  - Normalized screen coordinates at frame 24: ``gates.json``
+  - Normalized screen coordinates and bounding boxes at frame 24: ``gates.json``
+  - Section stills (1440x960): ``architecture.{webp,jpg,avif}`` and ``security.{webp,jpg,avif}``
 
 Usage (Blender 5.2 headless):
   blender -b -P web/scripts/render_bench_sequence.py
-  blender -b -P web/scripts/render_bench_sequence.py -- --out web/assets/3d/bench --frame-start 0 --frame-end 47
+  blender -b -P web/scripts/render_bench_sequence.py -- --mode bench --frame-start 0 --frame-end 47
+  blender -b -P web/scripts/render_bench_sequence.py -- --mode stills
 """
 
 from __future__ import annotations
@@ -44,15 +46,21 @@ if str(SCRIPT_DIR) not in sys.path:
 import scene_builders as sb  # noqa: E402
 
 WEB_DIR = SCRIPT_DIR.parent
-DEFAULT_OUT_DIR = WEB_DIR / "assets" / "3d" / "bench"
+ASSETS_3D_DIR = WEB_DIR / "assets" / "3d"
+DEFAULT_OUT_DIR = ASSETS_3D_DIR / "bench"
 
 TOTAL_FRAMES = 48
 HERO_POSTER_FRAME = 24
-FRAME_WIDTH = 880
-FRAME_HEIGHT = 550
-POSTER_WIDTH = 1440
-POSTER_HEIGHT = 960
+FRAME_WIDTH = 1280
+FRAME_HEIGHT = 800
+POSTER_WIDTH = 1600
+POSTER_HEIGHT = 1000
+STILL_WIDTH = 1440
+STILL_HEIGHT = 960
+BENCH_LENS_MM = 55.0
+BENCH_APERTURE_FSTOP = 8.0
 AVIF_QUALITY = 52
+STILL_MAX_WEBP_BYTES = 95 * 1024
 
 INTERACTIVE_GATES: dict[str, str] = {
     "g0": "Gate_0_Forge",
@@ -81,6 +89,7 @@ class CaseFileMaterials:
     polished_brass: bpy.types.Material
     borosilicate: bpy.types.Material
     white_ceramic: bpy.types.Material
+    etch_white: bpy.types.Material
     led_green: bpy.types.Material
     led_red: bpy.types.Material
     led_amber: bpy.types.Material
@@ -95,10 +104,94 @@ def _create_case_file_materials() -> CaseFileMaterials:
         polished_brass=sb.make_polished_brass("M_CF_PolishedBrass", sb.HEX_POLISHED_BRASS, metallic=1.0, roughness=0.22),
         borosilicate=sb.make_borosilicate_glass("M_CF_Borosilicate", sb.HEX_BOROSILICATE, transmission=0.92, ior=1.47, roughness=0.04),
         white_ceramic=sb.make_matte_ceramic("M_CF_WhiteCeramic", sb.HEX_WHITE_CERAMIC, roughness=0.62),
+        etch_white=sb.make_matte_ceramic("M_CF_EtchWhite", "#fbfaf6", roughness=0.52),
         led_green=sb.make_state_led("LED_CF_Green", sb.HEX_CASE_GREEN, strength=3.0),
         led_red=sb.make_state_led("LED_CF_Red", sb.HEX_CASE_RED, strength=3.2),
         led_amber=sb.make_state_led("LED_CF_Amber", sb.HEX_CASE_AMBER, strength=3.0),
     )
+
+
+def _create_text_mesh(
+    name: str,
+    text: str,
+    size: float,
+    extrude: float,
+    location: tuple[float, float, float],
+    rotation: tuple[float, float, float],
+    mat: bpy.types.Material,
+) -> bpy.types.Object:
+    """Create a 3D Blender text object and convert it to a clean mesh (no textures)."""
+    curve = bpy.data.curves.new(name=f"{name}_Curve", type="FONT")
+    curve.body = text
+    curve.align_x = "CENTER"
+    curve.align_y = "CENTER"
+    curve.size = size
+    curve.extrude = extrude
+    curve.bevel_depth = 0.00018
+    curve.bevel_resolution = 1
+
+    font_obj = bpy.data.objects.new(f"{name}_FontTmp", curve)
+    bpy.context.collection.objects.link(font_obj)
+    font_obj.location = location
+    font_obj.rotation_euler = rotation
+    bpy.context.view_layer.update()
+
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    eval_obj = font_obj.evaluated_get(depsgraph)
+    mesh = bpy.data.meshes.new_from_object(eval_obj)
+    mesh.name = f"{name}_Mesh"
+
+    bpy.data.objects.remove(font_obj, do_unlink=True)
+    bpy.data.curves.remove(curve)
+
+    mesh_obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(mesh_obj)
+    mesh_obj.location = location
+    mesh_obj.rotation_euler = rotation
+    sb.assign_material(mesh_obj, mat)
+    return mesh_obj
+
+
+def _station_plate(
+    prefix: str,
+    x: float,
+    numeral: str,
+    mats: CaseFileMaterials,
+) -> list[bpy.types.Object]:
+    """Thin dark anodised station plate with white etched numeral (1-4) on paper."""
+    plate_w = 0.062
+    plate_d = 0.056
+    plate_t = 0.005
+    tilt = math.radians(15.0)
+    plate_y = -0.092
+    # Rest front edge cleanly at FLOOR_Z while back edge meets Rail_Base
+    plate_z = FLOOR_Z + (plate_d * 0.5) * math.sin(tilt) + (plate_t * 0.5) * math.cos(tilt)
+    rot = (tilt, 0.0, 0.0)
+
+    plate = sb.create_box(
+        f"{prefix}_Plate",
+        (plate_w, plate_d, plate_t),
+        location=(x, plate_y, plate_z),
+        rotation=rot,
+        mat=mats.black_anodised,
+        bevel_width=0.0010,
+        bevel_segments=2,
+    )
+
+    # Offset the etched numeral flush along the tilted plate's +Z normal
+    normal_offset = plate_t * 0.5 + 0.0002
+    num_y = plate_y - normal_offset * math.sin(tilt)
+    num_z = plate_z + normal_offset * math.cos(tilt)
+    numeral_mesh = _create_text_mesh(
+        name=f"{prefix}_Numeral",
+        text=numeral,
+        size=0.044,
+        extrude=0.0005,
+        location=(x, num_y, num_z),
+        rotation=rot,
+        mat=mats.etch_white,
+    )
+    return [plate, numeral_mesh]
 
 
 def _station_carriage(
@@ -296,6 +389,7 @@ def _build_gate_0(x: float, mats: CaseFileMaterials) -> bpy.types.Object:
             )
         )
     parts.extend(_station_carriage("G0", x, mats, mats.led_green, GATE_Z - 0.102))
+    parts.extend(_station_plate("G0", x, "1", mats))
     return sb.join_objects_into("Gate_0_Forge", parts, origin=(x, 0.0, GATE_Z))
 
 
@@ -365,6 +459,7 @@ def _build_gate_1(x: float, mats: CaseFileMaterials) -> bpy.types.Object:
         ),
     ]
     parts.extend(_station_carriage("G1", x, mats, mats.led_red, GATE_Z - 0.104))
+    parts.extend(_station_plate("G1", x, "2", mats))
     return sb.join_objects_into("Gate_1_AST", parts, origin=(x, 0.0, GATE_Z))
 
 
@@ -489,6 +584,7 @@ def _build_gate_2(x: float, mats: CaseFileMaterials) -> bpy.types.Object:
             )
         )
     parts.extend(_station_carriage("G2", x, mats, mats.led_red, GATE_Z - 0.112))
+    parts.extend(_station_plate("G2", x, "3", mats))
     return sb.join_objects_into("Gate_2_Mutation", parts, origin=(x, 0.0, GATE_Z))
 
 
@@ -547,6 +643,7 @@ def _build_gate_3a(x: float, mats: CaseFileMaterials) -> bpy.types.Object:
             )
         )
     parts.extend(_station_carriage("G3A", x, mats, mats.led_red, GATE_Z - 0.104))
+    parts.extend(_station_plate("G3A", x, "4", mats))
     return sb.join_objects_into("Gate_3A_Fuzz", parts, origin=(x, 0.0, GATE_Z))
 
 
@@ -863,7 +960,7 @@ def _build_steel_rail(
     )
 
     # Physical steel/anodised branch spur connecting Gate 1 -> Quarantine Trap on the paper
-    spur_p1 = Vector((station_xs["Gate_1_AST"], -0.062, FLOOR_Z + 0.005))
+    spur_p1 = Vector((station_xs["Gate_1_AST"] + 0.044, -0.062, FLOOR_Z + 0.005))
     spur_p2 = Vector((trap_pos.x, trap_pos.y + 0.062, FLOOR_Z + 0.005))
     spur_vec = spur_p2 - spur_p1
     spur_len = spur_vec.length
@@ -991,7 +1088,7 @@ def _setup_color_management(scene: bpy.types.Scene) -> None:
 def _camera_pose_for_frame(frame: int, total_frames: int = TOTAL_FRAMES) -> tuple[Vector, Vector]:
     """Deterministic scroll path passing through the hero frame at frame 24.
 
-    Camera height 1.35 m, 55 deg pitch (35 deg downward elevation), 50 mm f/4.0.
+    Camera height 1.35 m, 55 deg pitch (35 deg downward elevation), 55 mm f/8.0.
     """
     t = max(0.0, min(1.0, frame / float(total_frames - 1)))
     t_hero = HERO_POSTER_FRAME / float(total_frames - 1)
@@ -1023,33 +1120,48 @@ def _camera_pose_for_frame(frame: int, total_frames: int = TOTAL_FRAMES) -> tupl
     return cam_loc, target
 
 
-def _create_camera(scene: bpy.types.Scene) -> bpy.types.Object:
-    """Create the 50 mm f/4.0 exhibit camera."""
-    cam_data = bpy.data.cameras.new("BenchCamera")
-    cam_data.lens = 50.0
+def _create_camera(
+    scene: bpy.types.Scene,
+    lens_mm: float = BENCH_LENS_MM,
+    aperture_fstop: float = BENCH_APERTURE_FSTOP,
+    name: str = "BenchCamera",
+) -> bpy.types.Object:
+    """Create the Case File exhibit camera (default 55 mm f/8.0)."""
+    cam_data = bpy.data.cameras.new(name)
+    cam_data.lens = lens_mm
     cam_data.sensor_width = 36.0
     cam_data.sensor_fit = "HORIZONTAL"
     cam_data.clip_start = 0.05
     cam_data.clip_end = 50.0
     cam_data.dof.use_dof = True
-    cam_data.dof.aperture_fstop = 4.0
+    cam_data.dof.aperture_fstop = aperture_fstop
 
-    cam_obj = bpy.data.objects.new("BenchCamera", cam_data)
+    cam_obj = bpy.data.objects.new(name, cam_data)
     bpy.context.collection.objects.link(cam_obj)
     scene.camera = cam_obj
     return cam_obj
 
 
+def _aim_camera_at(
+    cam_obj: bpy.types.Object,
+    location: Vector,
+    target: Vector,
+    roll_deg: float = 0.0,
+) -> None:
+    """Position and aim ``cam_obj`` at ``target`` with optional roll in degrees."""
+    cam_obj.location = location
+    direction = target - location
+    cam_obj.data.dof.focus_distance = direction.length
+    track_quat = direction.to_track_quat("-Z", "Y")
+    roll_quat = Euler((0.0, 0.0, math.radians(roll_deg)), "XYZ").to_quaternion()
+    cam_obj.rotation_euler = (track_quat @ roll_quat).to_euler()
+    bpy.context.view_layer.update()
+
+
 def _aim_camera(cam_obj: bpy.types.Object, frame: int) -> None:
     """Position and aim camera deterministically for ``frame`` with 6 deg roll."""
     loc, target = _camera_pose_for_frame(frame)
-    cam_obj.location = loc
-    direction = target - loc
-    cam_obj.data.dof.focus_distance = direction.length
-    track_quat = direction.to_track_quat("-Z", "Y")
-    roll_quat = Euler((0.0, 0.0, math.radians(-6.0)), "XYZ").to_quaternion()
-    cam_obj.rotation_euler = (track_quat @ roll_quat).to_euler()
-    bpy.context.view_layer.update()
+    _aim_camera_at(cam_obj, loc, target, roll_deg=-6.0)
 
 
 def _available_eevee_engine() -> str | None:
@@ -1081,6 +1193,20 @@ def _configure_cycles_cpu(scene: bpy.types.Scene, samples: int = 24) -> None:
     scene.cycles.transmission_bounces = 6
 
 
+def _configure_render_backend(scene: bpy.types.Scene, backend_pref: str, cycles_samples: int = 24) -> str:
+    eevee_id = _available_eevee_engine()
+    if backend_pref in ("auto", "eevee") and eevee_id is not None:
+        try:
+            _configure_eevee(scene, eevee_id)
+            return eevee_id
+        except Exception as exc:  # noqa: BLE001 - intentional fallback to Cycles CPU
+            if backend_pref == "eevee":
+                raise
+            print(f"[render_bench_sequence] EEVEE failed ({exc}); falling back to CYCLES CPU", file=sys.stderr)
+    _configure_cycles_cpu(scene, samples=cycles_samples)
+    return "CYCLES_CPU"
+
+
 def _set_output_format(
     scene: bpy.types.Scene,
     width: int,
@@ -1109,17 +1235,38 @@ def _render_still(scene: bpy.types.Scene, filepath: Path) -> int:
     return size
 
 
+def _find_pillow_python() -> str | None:
+    candidates: list[str] = []
+    for candidate in (
+        shutil.which("python"),
+        shutil.which("python3"),
+        str(Path(r"C:\agy-work\_factgate-py\Scripts\python.exe")),
+    ):
+        if candidate and Path(candidate).is_file() and candidate not in candidates:
+            candidates.append(candidate)
+
+    for py_exe in candidates:
+        res = subprocess.run(
+            [py_exe, "-c", "from PIL import Image, features; assert features.check('avif')"],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode == 0:
+            return py_exe
+    return None
+
+
 def _generate_avif_from_webp(webp_path: Path, avif_path: Path, quality: int = AVIF_QUALITY) -> int:
-    """Regenerate ``poster.avif`` from ``poster.webp`` using Pillow at quality 52."""
+    """Regenerate ``*.avif`` from ``*.webp`` using Pillow at quality 52."""
     try:
         from PIL import Image
 
         with Image.open(webp_path) as img:
             img.convert("RGB").save(avif_path, format="AVIF", quality=quality)
     except ImportError:
-        py_exe = shutil.which("python") or shutil.which("python3")
+        py_exe = _find_pillow_python()
         if not py_exe:
-            raise RuntimeError("Pillow not found in Blender Python and no system python available for AVIF export")
+            raise RuntimeError("Pillow with AVIF support not found in Blender Python or any external Python")
         code = (
             "from PIL import Image; "
             f"im = Image.open({str(webp_path)!r}); "
@@ -1132,14 +1279,15 @@ def _generate_avif_from_webp(webp_path: Path, avif_path: Path, quality: int = AV
     return avif_path.stat().st_size
 
 
-def _compute_gates_projection(scene: bpy.types.Scene, cam_obj: bpy.types.Object) -> dict[str, dict[str, float]]:
-    """Compute normalized DOM screen positions (0..1, top-left origin) at frame 24."""
+def _compute_gates_projection(scene: bpy.types.Scene, cam_obj: bpy.types.Object) -> dict[str, dict[str, object]]:
+    """Compute normalized DOM screen positions and bounding boxes (0..1, top-left origin) at frame 24."""
     scene.render.resolution_x = FRAME_WIDTH
     scene.render.resolution_y = FRAME_HEIGHT
     scene.render.resolution_percentage = 100
     _aim_camera(cam_obj, HERO_POSTER_FRAME)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
 
-    gates: dict[str, dict[str, float]] = {}
+    gates: dict[str, dict[str, object]] = {}
     for gate_key, obj_name in INTERACTIVE_GATES.items():
         obj = bpy.data.objects.get(obj_name)
         if obj is None:
@@ -1153,9 +1301,37 @@ def _compute_gates_projection(scene: bpy.types.Scene, cam_obj: bpy.types.Object)
             raise RuntimeError(
                 f"Station {obj_name!r} out of frame at frame {HERO_POSTER_FRAME}: x={x_norm:.4f}, y={y_norm:.4f}"
             )
+
+        eval_obj = obj.evaluated_get(depsgraph)
+        mesh = eval_obj.to_mesh()
+        xs_proj: list[float] = []
+        ys_proj: list[float] = []
+        try:
+            mw = eval_obj.matrix_world
+            for vert in mesh.vertices:
+                v_ndc = world_to_camera_view(scene, cam_obj, mw @ vert.co)
+                if v_ndc.z > 0.0:
+                    xs_proj.append(float(v_ndc.x))
+                    ys_proj.append(float(1.0 - v_ndc.y))
+        finally:
+            eval_obj.to_mesh_clear()
+
+        if not xs_proj or not ys_proj:
+            raise RuntimeError(f"Station {obj_name!r} has no projected vertices at frame {HERO_POSTER_FRAME}")
+
+        min_x = max(0.0, min(xs_proj))
+        max_x = min(1.0, max(xs_proj))
+        min_y = max(0.0, min(ys_proj))
+        max_y = min(1.0, max(ys_proj))
         gates[gate_key] = {
             "x": round(x_norm, 4),
             "y": round(y_norm, 4),
+            "box": {
+                "x": round(min_x, 4),
+                "y": round(min_y, 4),
+                "w": round(max(0.0, max_x - min_x), 4),
+                "h": round(max(0.0, max_y - min_y), 4),
+            },
         }
     return gates
 
@@ -1165,6 +1341,7 @@ def render_sequence(
     frame_start: int = 0,
     frame_end: int = TOTAL_FRAMES - 1,
     backend_pref: str = "cycles",
+    render_posters: bool = True,
 ) -> dict[str, object]:
     """Build Case File bench scene, render frames + posters + gates.json, return summary."""
     if frame_start < 0 or frame_end >= TOTAL_FRAMES or frame_start > frame_end:
@@ -1182,50 +1359,31 @@ def render_sequence(
     gates_path = out_dir / "gates.json"
     gates_path.write_text(json.dumps(gates, indent=2) + "\n", encoding="utf-8")
 
-    actual_backend = ""
-    first_frame_bytes = 0
-    eevee_id = _available_eevee_engine()
-    if backend_pref in ("auto", "eevee") and eevee_id is not None:
-        try:
-            _configure_eevee(scene, eevee_id)
-            _set_output_format(scene, FRAME_WIDTH, FRAME_HEIGHT, "WEBP", 80)
-            _aim_camera(cam_obj, frame_start)
-            first_frame_bytes = _render_still(scene, out_dir / f"frame-{frame_start:03d}.webp")
-            actual_backend = eevee_id
-        except Exception as exc:  # noqa: BLE001 - intentional fallback to Cycles CPU
-            if backend_pref == "eevee":
-                raise
-            print(f"[render_bench_sequence] EEVEE failed ({exc}); falling back to CYCLES CPU", file=sys.stderr)
-
-    if not actual_backend:
-        _configure_cycles_cpu(scene)
-        _set_output_format(scene, FRAME_WIDTH, FRAME_HEIGHT, "WEBP", 80)
-        _aim_camera(cam_obj, frame_start)
-        first_frame_bytes = _render_still(scene, out_dir / f"frame-{frame_start:03d}.webp")
-        actual_backend = "CYCLES_CPU"
-
+    actual_backend = _configure_render_backend(scene, backend_pref, cycles_samples=24)
     _set_output_format(scene, FRAME_WIDTH, FRAME_HEIGHT, "WEBP", 80)
+
     frame_sizes: list[int] = []
     for frame in range(frame_start, frame_end + 1):
         frame_path = out_dir / f"frame-{frame:03d}.webp"
-        if frame == frame_start:
-            frame_sizes.append(first_frame_bytes)
-            continue
         _aim_camera(cam_obj, frame)
         size = _render_still(scene, frame_path)
         frame_sizes.append(size)
 
-    _aim_camera(cam_obj, HERO_POSTER_FRAME)
-    if actual_backend == "CYCLES_CPU":
-        scene.cycles.samples = 36
-    _set_output_format(scene, POSTER_WIDTH, POSTER_HEIGHT, "WEBP", 85)
-    poster_webp_path = out_dir / "poster.webp"
-    poster_webp_bytes = _render_still(scene, poster_webp_path)
+    poster_webp_bytes = 0
+    poster_jpg_bytes = 0
+    poster_avif_bytes = 0
+    if render_posters:
+        _aim_camera(cam_obj, HERO_POSTER_FRAME)
+        if actual_backend == "CYCLES_CPU":
+            scene.cycles.samples = 36
+        _set_output_format(scene, POSTER_WIDTH, POSTER_HEIGHT, "WEBP", 85)
+        poster_webp_path = out_dir / "poster.webp"
+        poster_webp_bytes = _render_still(scene, poster_webp_path)
 
-    _set_output_format(scene, POSTER_WIDTH, POSTER_HEIGHT, "JPEG", 82)
-    poster_jpg_bytes = _render_still(scene, out_dir / "poster.jpg")
+        _set_output_format(scene, POSTER_WIDTH, POSTER_HEIGHT, "JPEG", 82)
+        poster_jpg_bytes = _render_still(scene, out_dir / "poster.jpg")
 
-    poster_avif_bytes = _generate_avif_from_webp(poster_webp_path, out_dir / "poster.avif", quality=AVIF_QUALITY)
+        poster_avif_bytes = _generate_avif_from_webp(poster_webp_path, out_dir / "poster.avif", quality=AVIF_QUALITY)
 
     total_bytes = sum(frame_sizes)
     frame_count = len(frame_sizes)
@@ -1243,12 +1401,629 @@ def render_sequence(
     return summary
 
 
+def _render_tri_format_still(
+    scene: bpy.types.Scene,
+    out_dir: Path,
+    stem: str,
+    width: int = STILL_WIDTH,
+    height: int = STILL_HEIGHT,
+    webp_quality: int = 85,
+    jpg_quality: int = 82,
+    avif_quality: int = AVIF_QUALITY,
+    max_webp_bytes: int = STILL_MAX_WEBP_BYTES,
+) -> dict[str, int]:
+    """Render ``stem.webp``, ``stem.jpg``, and Pillow-converted ``stem.avif``."""
+    out_dir = out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    webp_path = out_dir / f"{stem}.webp"
+    jpg_path = out_dir / f"{stem}.jpg"
+    avif_path = out_dir / f"{stem}.avif"
+
+    q = webp_quality
+    _set_output_format(scene, width, height, "WEBP", q)
+    webp_bytes = _render_still(scene, webp_path)
+    while webp_bytes > max_webp_bytes and q > 65:
+        q -= 5
+        _set_output_format(scene, width, height, "WEBP", q)
+        webp_bytes = _render_still(scene, webp_path)
+
+    _set_output_format(scene, width, height, "JPEG", jpg_quality)
+    jpg_bytes = _render_still(scene, jpg_path)
+
+    avif_bytes = _generate_avif_from_webp(webp_path, avif_path, quality=avif_quality)
+    return {
+        "webp_bytes": webp_bytes,
+        "webp_quality": q,
+        "jpg_bytes": jpg_bytes,
+        "avif_bytes": avif_bytes,
+    }
+
+
+def render_architecture_still(
+    out_dir: Path = ASSETS_3D_DIR,
+    backend_pref: str = "cycles",
+) -> dict[str, object]:
+    """Render 1440x960 diagrammatic overhead view of the Case File bench."""
+    build_case_file_bench_scene()
+    scene = bpy.context.scene
+    _setup_lighting(scene)
+    _setup_color_management(scene)
+    actual_backend = _configure_render_backend(scene, backend_pref, cycles_samples=28)
+
+    cam_obj = _create_camera(scene, lens_mm=50.0, aperture_fstop=11.0, name="ArchCamera")
+    target = Vector((0.055, -0.025, 0.085))
+    cam_z = 2.15
+    dz = cam_z - target.z
+    pitch_from_nadir = math.radians(34.0)  # 56 deg downward elevation for diagrammatic sequence clarity
+    azimuth = math.radians(3.0)
+    horiz_dist = dz * math.tan(pitch_from_nadir)
+    cam_loc = Vector((
+        target.x + horiz_dist * math.sin(azimuth),
+        target.y - horiz_dist * math.cos(azimuth),
+        cam_z,
+    ))
+    _aim_camera_at(cam_obj, cam_loc, target, roll_deg=0.0)
+
+    sizes = _render_tri_format_still(scene, out_dir, "architecture")
+    return {"asset": "architecture", "backend": actual_backend, **sizes}
+
+
+def _make_clear_window_glass(name: str = "M_CF_WindowGlass") -> bpy.types.Material:
+    """Crystal-clear borosilicate viewing window with transparent shadow rays for Cycles."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (460, 0)
+
+    light_path = nt.nodes.new("ShaderNodeLightPath")
+    light_path.location = (-220, 180)
+
+    transp_shadow = nt.nodes.new("ShaderNodeBsdfTransparent")
+    transp_shadow.location = (0, 160)
+    transp_shadow.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+
+    # Subtle glossy + mostly transparent optical glass so the interior rail reads crisply
+    transp_view = nt.nodes.new("ShaderNodeBsdfTransparent")
+    transp_view.location = (-220, -40)
+    transp_view.inputs["Color"].default_value = (0.96, 0.98, 0.97, 1.0)
+
+    glossy = nt.nodes.new("ShaderNodeBsdfGlossy")
+    glossy.location = (-220, -180)
+    glossy.inputs["Color"].default_value = (0.95, 0.98, 0.97, 1.0)
+    glossy.inputs["Roughness"].default_value = 0.03
+
+    layer_weight = nt.nodes.new("ShaderNodeLayerWeight")
+    layer_weight.location = (-420, -100)
+    layer_weight.inputs["Blend"].default_value = 0.14
+
+    glass_mix = nt.nodes.new("ShaderNodeMixShader")
+    glass_mix.location = (0, -80)
+    nt.links.new(layer_weight.outputs["Fresnel"], glass_mix.inputs["Fac"])
+    nt.links.new(transp_view.outputs["BSDF"], glass_mix.inputs[1])
+    nt.links.new(glossy.outputs["BSDF"], glass_mix.inputs[2])
+
+    shadow_mix = nt.nodes.new("ShaderNodeMixShader")
+    shadow_mix.location = (240, 20)
+    nt.links.new(light_path.outputs["Is Shadow Ray"], shadow_mix.inputs["Fac"])
+    nt.links.new(glass_mix.outputs["Shader"], shadow_mix.inputs[1])
+    nt.links.new(transp_shadow.outputs["BSDF"], shadow_mix.inputs[2])
+    nt.links.new(shadow_mix.outputs["Shader"], out.inputs["Surface"])
+    return mat
+
+
+def build_case_file_security_scene() -> None:
+    """Build the Case File air-gapped enclosure on seamless warm paper sweep."""
+    sb.reset_scene()
+    mats = _create_case_file_materials()
+    window_glass = _make_clear_window_glass()
+
+    # Outer machined black anodised enclosure dimensions (meters)
+    box_w = 0.560
+    box_d = 0.380
+    foot_h = 0.010
+    wall_t = 0.034
+    floor_t = 0.026
+    body_h = 0.210
+    body_bot_z = FLOOR_Z + foot_h
+    body_top_z = body_bot_z + body_h
+
+    inner_w = box_w - 2.0 * wall_t
+    inner_d = box_d - 2.0 * wall_t
+    inner_floor_z = body_bot_z + floor_t
+
+    enclosure_parts: list[bpy.types.Object] = []
+
+    # 4 machined aluminium isolation feet (grounded at FLOOR_Z)
+    for fx in (-box_w * 0.40, box_w * 0.40):
+        for fy in (-box_d * 0.38, box_d * 0.38):
+            enclosure_parts.append(
+                sb.create_cylinder(
+                    f"Enc_Foot_{fx:.2f}_{fy:.2f}",
+                    0.024,
+                    foot_h,
+                    segments=24,
+                    location=(fx, fy, FLOOR_Z + foot_h * 0.5),
+                    mat=mats.al_6061,
+                    bevel_width=0.0012,
+                    bevel_segments=2,
+                )
+            )
+
+    # Solid bottom base plate (no network ports or cable pass-throughs)
+    enclosure_parts.append(
+        sb.create_box(
+            "Enc_BaseSlab",
+            (box_w, box_d, floor_t),
+            location=(0.0, 0.0, body_bot_z + floor_t * 0.5),
+            mat=mats.black_anodised,
+            bevel_width=0.0025,
+            bevel_segments=2,
+        )
+    )
+
+    # Interior white ceramic metrology deck + rear reflector so the rail reads crisply inside
+    enclosure_parts.extend(
+        [
+            sb.create_box(
+                "Enc_InteriorDeck",
+                (inner_w - 0.004, inner_d - 0.004, 0.008),
+                location=(0.0, 0.0, inner_floor_z + 0.004),
+                mat=mats.white_ceramic,
+                bevel_width=0.001,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_InteriorBackLiner",
+                (inner_w - 0.008, 0.006, body_h - floor_t - 0.012),
+                location=(0.0, inner_d * 0.5 - 0.003, inner_floor_z + (body_h - floor_t) * 0.5),
+                mat=mats.white_ceramic,
+                bevel_width=0.0008,
+                bevel_segments=2,
+            ),
+        ]
+    )
+
+    # Back wall, left wall, right wall, and lower front wall (carving out an open viewing chamber)
+    wall_h = body_h - floor_t
+    wall_mid_z = inner_floor_z + wall_h * 0.5
+    enclosure_parts.extend(
+        [
+            sb.create_box(
+                "Enc_BackWall",
+                (box_w, wall_t, wall_h),
+                location=(0.0, box_d * 0.5 - wall_t * 0.5, wall_mid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.002,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_LeftWall",
+                (wall_t, inner_d, wall_h),
+                location=(-box_w * 0.5 + wall_t * 0.5, 0.0, wall_mid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.002,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_RightWall",
+                (wall_t, inner_d, wall_h),
+                location=(box_w * 0.5 - wall_t * 0.5, 0.0, wall_mid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.002,
+                bevel_segments=2,
+            ),
+            # Front lower wall leaves a front-facing viewing aperture as well as top viewing bay
+            sb.create_box(
+                "Enc_FrontApron",
+                (inner_w, wall_t, 0.056),
+                location=(0.0, -box_d * 0.5 + wall_t * 0.5, inner_floor_z + 0.028),
+                mat=mats.black_anodised,
+                bevel_width=0.002,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_FrontLeftPillar",
+                (wall_t, wall_t, wall_h),
+                location=(-box_w * 0.5 + wall_t * 0.5, -box_d * 0.5 + wall_t * 0.5, wall_mid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.002,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_FrontRightPillar",
+                (wall_t, wall_t, wall_h),
+                location=(box_w * 0.5 - wall_t * 0.5, -box_d * 0.5 + wall_t * 0.5, wall_mid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.002,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_FrontTopHeader",
+                (inner_w, wall_t, 0.022),
+                location=(0.0, -box_d * 0.5 + wall_t * 0.5, body_top_z - 0.011),
+                mat=mats.black_anodised,
+                bevel_width=0.0018,
+                bevel_segments=2,
+            ),
+        ]
+    )
+
+    # Machined side heat-sink / stiffening ribs (sealed exterior, zero ports)
+    for side_x in (-box_w * 0.5 - 0.004, box_w * 0.5 + 0.004):
+        for r_i in range(4):
+            ry = -0.105 + r_i * 0.070
+            enclosure_parts.append(
+                sb.create_box(
+                    f"Enc_SideRib_{side_x:.2f}_{r_i}",
+                    (0.008, 0.018, body_h - 0.030),
+                    location=(side_x, ry, body_bot_z + body_h * 0.5),
+                    mat=mats.black_anodised,
+                    bevel_width=0.001,
+                    bevel_segments=2,
+                )
+            )
+
+    # Top lid frame + brushed 6061 aluminium window bezel
+    lid_z = body_top_z + 0.010
+    win_w = 0.440
+    win_d = 0.270
+    frame_side_w = (box_w - win_w) * 0.5
+    frame_fb_d = (box_d - win_d) * 0.5
+    enclosure_parts.extend(
+        [
+            sb.create_box(
+                "Enc_LidBack",
+                (box_w + 0.006, frame_fb_d, 0.020),
+                location=(0.0, box_d * 0.5 - frame_fb_d * 0.5, lid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.0018,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_LidFront",
+                (box_w + 0.006, frame_fb_d, 0.020),
+                location=(0.0, -box_d * 0.5 + frame_fb_d * 0.5, lid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.0018,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_LidLeft",
+                (frame_side_w, win_d, 0.020),
+                location=(-box_w * 0.5 + frame_side_w * 0.5, 0.0, lid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.0018,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_LidRight",
+                (frame_side_w, win_d, 0.020),
+                location=(box_w * 0.5 - frame_side_w * 0.5, 0.0, lid_z),
+                mat=mats.black_anodised,
+                bevel_width=0.0018,
+                bevel_segments=2,
+            ),
+        ]
+    )
+
+    # Brushed aluminium bezel framing the top borosilicate glass window
+    bezel_t = 0.014
+    bezel_z = lid_z + 0.012
+    enclosure_parts.extend(
+        [
+            sb.create_box("Enc_BezelF", (win_w + 0.028, bezel_t, 0.008), location=(0.0, -win_d * 0.5 - bezel_t * 0.5, bezel_z), mat=mats.al_6061, bevel_width=0.001, bevel_segments=2),
+            sb.create_box("Enc_BezelB", (win_w + 0.028, bezel_t, 0.008), location=(0.0, win_d * 0.5 + bezel_t * 0.5, bezel_z), mat=mats.al_6061, bevel_width=0.001, bevel_segments=2),
+            sb.create_box("Enc_BezelL", (bezel_t, win_d, 0.008), location=(-win_w * 0.5 - bezel_t * 0.5, 0.0, bezel_z), mat=mats.al_6061, bevel_width=0.001, bevel_segments=2),
+            sb.create_box("Enc_BezelR", (bezel_t, win_d, 0.008), location=(win_w * 0.5 + bezel_t * 0.5, 0.0, bezel_z), mat=mats.al_6061, bevel_width=0.001, bevel_segments=2),
+        ]
+    )
+
+    # Hex socket bolts around top window bezel
+    for bx in (-0.220, -0.075, 0.075, 0.220):
+        for by in (-win_d * 0.5 - bezel_t * 0.5, win_d * 0.5 + bezel_t * 0.5):
+            enclosure_parts.append(
+                sb.create_cylinder(
+                    f"Enc_Bolt_{bx:.2f}_{by:.2f}",
+                    0.0045,
+                    0.004,
+                    segments=6,
+                    location=(bx, by, bezel_z + 0.004),
+                    mat=mats.black_anodised,
+                    bevel_width=0.0005,
+                    bevel_segments=1,
+                )
+            )
+
+    # Top and front clear borosilicate glass windows showing the rail inside
+    enclosure_parts.append(
+        sb.create_box(
+            "Enc_TopGlassWindow",
+            (win_w, win_d, 0.005),
+            location=(0.0, 0.0, lid_z + 0.005),
+            mat=window_glass,
+            bevel_width=0.0008,
+            bevel_segments=2,
+        )
+    )
+    front_win_h = body_h - floor_t - 0.056 - 0.022
+    front_win_z = inner_floor_z + 0.056 + front_win_h * 0.5
+    enclosure_parts.append(
+        sb.create_box(
+            "Enc_FrontGlassWindow",
+            (inner_w - 0.004, 0.005, front_win_h),
+            location=(0.0, -box_d * 0.5 + wall_t * 0.5, front_win_z),
+            mat=window_glass,
+            bevel_width=0.0006,
+            bevel_segments=2,
+        )
+    )
+
+    # Polished brass tamper-evident seal bridging the lid & front chassis seam
+    seal_x = 0.160
+    seal_y = -box_d * 0.5 - 0.005
+    seal_z = body_top_z
+    enclosure_parts.extend(
+        [
+            sb.create_cylinder(
+                "Enc_BrassSealCap",
+                0.028,
+                0.012,
+                segments=6,
+                location=(seal_x, -box_d * 0.5 + 0.032, lid_z + 0.014),
+                mat=mats.polished_brass,
+                bevel_width=0.0012,
+                bevel_segments=2,
+            ),
+            sb.create_cylinder(
+                "Enc_BrassSealInner",
+                0.016,
+                0.016,
+                segments=24,
+                location=(seal_x, -box_d * 0.5 + 0.032, lid_z + 0.016),
+                mat=mats.polished_brass,
+                bevel_width=0.001,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_BrassSealBridgeTop",
+                (0.032, 0.042, 0.009),
+                location=(seal_x, -box_d * 0.5 + 0.014, lid_z + 0.013),
+                mat=mats.polished_brass,
+                bevel_width=0.001,
+                bevel_segments=2,
+            ),
+            sb.create_box(
+                "Enc_BrassSealHaspFront",
+                (0.032, 0.011, 0.064),
+                location=(seal_x, seal_y, seal_z - 0.012),
+                mat=mats.polished_brass,
+                bevel_width=0.0012,
+                bevel_segments=2,
+            ),
+            sb.create_cylinder(
+                "Enc_BrassSealPin",
+                0.010,
+                0.015,
+                segments=6,
+                location=(seal_x, seal_y - 0.006, seal_z - 0.024),
+                rotation=(math.radians(90.0), 0.0, 0.0),
+                mat=mats.polished_brass,
+                bevel_width=0.0008,
+                bevel_segments=2,
+            ),
+            # Ceramic witness tag + single 6 mm green state LED on front apron
+            sb.create_box(
+                "Enc_CeramicWitnessTag",
+                (0.062, 0.004, 0.024),
+                location=(-0.145, -box_d * 0.5 - 0.002, inner_floor_z + 0.028),
+                mat=mats.white_ceramic,
+                bevel_width=0.0008,
+                bevel_segments=2,
+            ),
+            sb.create_cylinder(
+                "Enc_LedBezel",
+                LED_BEZEL_RADIUS,
+                0.005,
+                segments=20,
+                location=(-0.205, -box_d * 0.5 - 0.002, inner_floor_z + 0.028),
+                rotation=(math.radians(90.0), 0.0, 0.0),
+                mat=mats.black_anodised,
+                bevel_width=0.0005,
+                bevel_segments=2,
+            ),
+            sb.create_cylinder(
+                "Enc_Led6mm",
+                LED_RADIUS,
+                0.004,
+                segments=18,
+                location=(-0.205, -box_d * 0.5 - 0.0035, inner_floor_z + 0.028),
+                rotation=(math.radians(90.0), 0.0, 0.0),
+                mat=mats.led_green,
+                bevel_width=0.0006,
+                bevel_segments=2,
+            ),
+        ]
+    )
+
+    sb.join_objects_into("AirGapped_Enclosure", enclosure_parts, origin=(0.0, 0.0, FLOOR_Z))
+
+    # Internal miniature optical rail + 2 gates visible cleanly through the glass window
+    rail_base_z = inner_floor_z + 0.008
+    rail_len = inner_w - 0.050
+    rail_parts: list[bpy.types.Object] = [
+        sb.create_box(
+            "Int_RailBase",
+            (rail_len, 0.098, 0.014),
+            location=(0.0, 0.0, rail_base_z + 0.007),
+            mat=mats.black_anodised,
+            bevel_width=0.0012,
+            bevel_segments=2,
+        ),
+        sb.create_box(
+            "Int_RailSpine",
+            (rail_len - 0.016, 0.052, 0.010),
+            location=(0.0, 0.0, rail_base_z + 0.019),
+            mat=mats.steel_rail,
+            bevel_width=0.001,
+            bevel_segments=2,
+        ),
+        sb.create_box(
+            "Int_VerifiedBrassInlay",
+            (rail_len - 0.030, 0.007, 0.003),
+            location=(0.0, 0.0, rail_base_z + 0.025),
+            mat=mats.polished_brass,
+            bevel_width=0.0003,
+            bevel_segments=1,
+        ),
+    ]
+    for r_idx, rx in enumerate((-0.155, -0.052, 0.052, 0.155)):
+        rail_parts.append(
+            sb.create_box(
+                f"Int_RailRib_{r_idx}",
+                (0.008, 0.088, 0.007),
+                location=(rx, 0.0, rail_base_z + 0.017),
+                mat=mats.al_6061,
+                bevel_width=0.0006,
+                bevel_segments=2,
+            )
+        )
+
+    int_top_z = rail_base_z + 0.024
+    int_gate_z = int_top_z + 0.072
+    rot_x = (0.0, math.radians(90.0), 0.0)
+    for g_idx, (gx, segs, led_m) in enumerate(((-0.095, 8, mats.led_green), (0.095, 32, mats.led_green))):
+        rail_parts.extend(
+            [
+                sb.create_box(
+                    f"Int_Saddle_{g_idx}",
+                    (0.050, 0.068, 0.011),
+                    location=(gx, 0.0, int_top_z + 0.0055),
+                    mat=mats.black_anodised,
+                    bevel_width=0.001,
+                    bevel_segments=2,
+                ),
+                sb.create_cylinder(
+                    f"Int_Post_{g_idx}",
+                    0.0065,
+                    0.026,
+                    segments=16,
+                    location=(gx, 0.0, int_top_z + 0.022),
+                    mat=mats.steel_rail,
+                    bevel_width=0.0006,
+                    bevel_segments=2,
+                ),
+                sb.create_hollow_annulus(
+                    f"Int_Collar_{g_idx}",
+                    0.062,
+                    0.044,
+                    0.014,
+                    segments=segs,
+                    location=(gx, 0.0, int_gate_z),
+                    rotation=rot_x,
+                    mat=mats.black_anodised,
+                    bevel_width=0.001,
+                    bevel_segments=2,
+                ),
+                sb.create_hollow_annulus(
+                    f"Int_Trim_{g_idx}",
+                    0.064,
+                    0.056,
+                    0.007,
+                    segments=segs,
+                    location=(gx, 0.0, int_gate_z),
+                    rotation=rot_x,
+                    mat=mats.polished_brass if g_idx == 1 else mats.al_6061,
+                    bevel_width=0.0008,
+                    bevel_segments=2,
+                ),
+                sb.create_hollow_annulus(
+                    f"Int_Glass_{g_idx}",
+                    0.043,
+                    0.025,
+                    0.005,
+                    segments=28,
+                    location=(gx, 0.0, int_gate_z),
+                    rotation=rot_x,
+                    mat=mats.borosilicate,
+                    bevel_width=0.0006,
+                    bevel_segments=2,
+                ),
+                sb.create_cylinder(
+                    f"Int_Led_{g_idx}",
+                    0.0028,
+                    0.003,
+                    segments=16,
+                    location=(gx, -0.034, int_top_z + 0.006),
+                    rotation=(math.radians(78.0), 0.0, 0.0),
+                    mat=led_m,
+                    bevel_width=0.0004,
+                    bevel_segments=1,
+                ),
+            ]
+        )
+
+    sb.join_objects_into("Internal_Bench_Rail", rail_parts, origin=(0.0, 0.0, int_top_z))
+
+    sb.add_paper_sweep(
+        z=FLOOR_Z,
+        width=16.0,
+        front_y=-5.0,
+        curve_start_y=0.65,
+        curve_radius=0.80,
+        back_height=5.0,
+        curve_segments=28,
+        hex_color=sb.HEX_PAPER_SWEEP,
+        roughness=0.85,
+        name="PaperSweep",
+    )
+
+
+def render_security_still(
+    out_dir: Path = ASSETS_3D_DIR,
+    backend_pref: str = "cycles",
+) -> dict[str, object]:
+    """Render 1440x960 Case File air-gapped enclosure still."""
+    build_case_file_security_scene()
+    scene = bpy.context.scene
+    _setup_lighting(scene)
+    _setup_color_management(scene)
+    actual_backend = _configure_render_backend(scene, backend_pref, cycles_samples=32)
+
+    cam_obj = _create_camera(scene, lens_mm=55.0, aperture_fstop=8.0, name="SecurityCamera")
+    target = Vector((0.0, -0.01, 0.095))
+    cam_z = 1.34
+    dz = cam_z - target.z
+    pitch_from_nadir = math.radians(42.0)  # 48 deg downward elevation clearly reveals the full rail through top glass + brass seal
+    azimuth = math.radians(-24.0)
+    horiz_dist = dz * math.tan(pitch_from_nadir)
+    cam_loc = Vector((
+        target.x + horiz_dist * math.sin(azimuth),
+        target.y - horiz_dist * math.cos(azimuth),
+        cam_z,
+    ))
+    _aim_camera_at(cam_obj, cam_loc, target, roll_deg=0.0)
+
+    sizes = _render_tri_format_still(scene, out_dir, "security")
+    return {"asset": "security", "backend": actual_backend, **sizes}
+
+
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     cli_args = argv[argv.index("--") + 1 :] if "--" in argv else []
-    parser = argparse.ArgumentParser(description="Render Cordis Six-Gate Optical Bench frame sequence.")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT_DIR, help="Output directory")
+    parser = argparse.ArgumentParser(description="Render Cordis Case File 3D bench sequence and section stills.")
+    parser.add_argument(
+        "--mode",
+        choices=["all", "bench", "stills", "architecture", "security"],
+        default="all",
+        help="What to render (default: all)",
+    )
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT_DIR, help="Bench output directory")
+    parser.add_argument("--stills-out", type=Path, default=ASSETS_3D_DIR, help="Section stills output directory")
     parser.add_argument("--frame-start", type=int, default=0, help="Start frame index (0..47)")
     parser.add_argument("--frame-end", type=int, default=TOTAL_FRAMES - 1, help="End frame index (0..47)")
+    parser.add_argument("--skip-posters", action="store_true", help="Skip poster rendering when running bench")
     parser.add_argument(
         "--backend",
         choices=["auto", "eevee", "cycles"],
@@ -1260,13 +2035,26 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main() -> int:
     args = _parse_args(sys.argv)
-    summary = render_sequence(
-        out_dir=args.out,
-        frame_start=args.frame_start,
-        frame_end=args.frame_end,
-        backend_pref=args.backend,
-    )
-    print(json.dumps(summary, indent=2))
+    results: dict[str, object] = {}
+    if args.mode in ("all", "bench"):
+        results["bench"] = render_sequence(
+            out_dir=args.out,
+            frame_start=args.frame_start,
+            frame_end=args.frame_end,
+            backend_pref=args.backend,
+            render_posters=not args.skip_posters,
+        )
+    if args.mode in ("all", "stills", "architecture"):
+        results["architecture"] = render_architecture_still(
+            out_dir=args.stills_out,
+            backend_pref=args.backend,
+        )
+    if args.mode in ("all", "stills", "security"):
+        results["security"] = render_security_still(
+            out_dir=args.stills_out,
+            backend_pref=args.backend,
+        )
+    print(json.dumps(results, indent=2))
     return 0
 
 
