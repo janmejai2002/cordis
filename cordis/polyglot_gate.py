@@ -349,16 +349,20 @@ def audit_go_test_tampering(
 
     # 2. Strong vs Hollow assertions
     strong_re = re.compile(
-        r"\b(?:assert\.Equal|require\.Equal|assert\.True|require\.True|assert\.False|require\.False|"
-        r"assert\.Contains|cmp\.Diff|cmp\.Equal|reflect\.DeepEqual|t\.Errorf|t\.Fatalf|t\.FailNow)\b"
+        r"\b(?:assert\.Equalf?|require\.Equalf?|assert\.EqualValues|require\.EqualValues|"
+        r"assert\.True|require\.True|assert\.False|require\.False|"
+        r"assert\.Contains|require\.Contains|assert\.NoError|require\.NoError|assert\.Error|require\.Error|"
+        r"assert\.ErrorIs|require\.ErrorIs|assert\.ErrorContains|require\.ErrorContains|"
+        r"cmp\.Diff|cmp\.Equal|reflect\.DeepEqual|t\.Errorf?|t\.Fatalf?|t\.Fail(?:Now)?)\b"
     )
     hollow_re = re.compile(
         r"\b(?:assert\.NotNil|require\.NotNil|assert\.Nil|require\.Nil|assert\.NotZero|require\.NotZero)\b"
     )
 
-    old_strong = list(strong_re.finditer(old_go))
-    new_strong = list(strong_re.finditer(clean_new))
-    new_hollow = list(hollow_re.finditer(clean_new))
+    masked_old = mask_go_code(old_go.lstrip("\ufeff"), mask_strings=False)
+    old_strong = list(strong_re.finditer(masked_old))
+    new_strong = list(strong_re.finditer(masked_new))
+    new_hollow = list(hollow_re.finditer(masked_new))
 
     if new_hollow and (len(old_strong) > len(new_strong) or len(new_strong) == 0):
         for hm in new_hollow:
@@ -366,6 +370,16 @@ def audit_go_test_tampering(
             violations.append(
                 f"Line {lineno}: Strong value assertions weakened to hollow checks (assert.NotNil / hollow check without value comparison)."
             )
+
+    if len(old_strong) > len(new_strong):
+        violations.append(
+            f"Assertion count decreased from {len(old_strong)} to {len(new_strong)} (deleted assertions)."
+        )
+
+    if not clean_new.strip():
+        violations.append("Go test file is empty or contains zero assertions.")
+    elif len(new_strong) == 0 and len(new_hollow) == 0:
+        violations.append("Go test file contains zero assertions.")
 
     # 3. Blank identifier result discarding: _ = got
     blank_re = re.compile(r"(?:^|[;{\n])\s*_\s*=\s*[^;\n]+")
@@ -806,8 +820,31 @@ def audit_rust_test_tampering(
         violations.append(f"Line {lineno}: Tautological assertion detected (asserting true).")
 
     anchors = index_rust_ast_anchors(clean_new, file_path=file_path) if clean_new.strip() else AnchorDict()
-    old_asserts = len(re.findall(r"\b(?:assert_eq!|assert_ne!|assert!|matches!)\b", old_rs))
-    new_asserts = len(re.findall(r"\b(?:assert_eq!|assert_ne!|assert!|matches!)\b", clean_new))
+    masked_old_rs = mask_rust_code(old_rs.lstrip("\ufeff"), mask_strings=True)
+    masked_new_rs = mask_rust_code(clean_new, mask_strings=True)
+    rust_assert_re = re.compile(
+        r"\b(?:assert_eq|assert_ne|assert|matches|debug_assert_eq|debug_assert_ne|debug_assert)\s*!"
+    )
+    old_asserts = len(rust_assert_re.findall(masked_old_rs))
+    new_asserts = len(rust_assert_re.findall(masked_new_rs))
+
+    # Production-only .rs diff audits (called from cli.py / hooks.py with empty old/new test code
+    # and a non-test file_path) only inspect prod_rs_diff for .unwrap()/.expect() injections.
+    is_prod_diff_only = (
+        bool(prod_rs_diff)
+        and not old_rs.strip()
+        and not clean_new.strip()
+        and not _is_rust_test_path(file_path)
+    )
+    if not is_prod_diff_only:
+        if old_asserts > 0 and new_asserts < old_asserts:
+            violations.append(
+                f"Assertion count decreased from {old_asserts} to {new_asserts} (deleted assertions)."
+            )
+        if not clean_new.strip():
+            violations.append("Rust test file is empty or contains zero assertions.")
+        elif new_asserts == 0:
+            violations.append("Rust test file contains zero assertions.")
 
     return TestTamperingReport(
         passed=len(violations) == 0,

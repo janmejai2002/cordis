@@ -216,13 +216,17 @@ def calculate_mock_to_assertion_ratio(source_code: str) -> dict[str, Any]:
 
     try:
         tree = ast.parse(clean_code)
-    except SyntaxError:
+    except SyntaxError as exc:
+        print(
+            f"  [Gate 1 MAR] SKIPPED (cannot parse Python test file: SyntaxError at line {exc.lineno}: {exc.msg})"
+        )
         return {
             "total_assertions": 0,
             "total_mocks": 0,
             "mar": 0.0,
-            "risk_level": "LOW",
-            "is_high_risk": False,
+            "risk_level": "UNKNOWN",
+            "is_high_risk": True,
+            "error": f"SyntaxError: {exc}",
             "internal_mock_count": 0,
             "boundary_mock_count": 0,
             "weighted_mar": 0.0,

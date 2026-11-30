@@ -454,7 +454,9 @@ def audit_ts_test_tampering(old_ts_code: str, new_ts_code: str, target_function_
     new_assert_count = len(new_assert_matches)
     if old_assert_count > 0 and new_assert_count < old_assert_count:
         violations.append(f'Assertion count decreased from {old_assert_count} to {new_assert_count} (deleted assertions).')
-    if new_assert_count == 0 and len(clean_new.strip()) > 0:
+    if not clean_new.strip():
+        violations.append('Test file is empty or contains zero expect assertions.')
+    elif new_assert_count == 0:
         violations.append('Test file contains zero expect assertions.')
     old_strong = len(STRONG_MATCHER_RE.findall(old_no_comments))
     new_strong = len(STRONG_MATCHER_RE.findall(new_no_comments))
