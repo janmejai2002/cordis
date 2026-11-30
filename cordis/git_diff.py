@@ -32,6 +32,7 @@ class GitDiffReport:
     modified_functions: List[ModifiedFunction] = field(default_factory=list)
     raw_diff: str = ""
     error: Optional[str] = None
+    syntax_errors: List[str] = field(default_factory=list)
 
     @property
     def target_function_names(self) -> List[str]:
@@ -245,7 +246,13 @@ def parse_git_diff_text(
             continue
 
         if file_path.endswith(".py"):
-            funcs = find_functions_in_source(content)
+            try:
+                ast.parse(content)
+            except SyntaxError as exc:
+                report.syntax_errors.append(f"{file_path}:{exc.lineno}: {exc.msg}")
+                funcs = []
+            else:
+                funcs = find_functions_in_source(content)
         elif any(file_path.endswith(ext) for ext in TS_EXTENSIONS):
             from cordis.ts_gate import index_ts_ast_anchors
             ts_anchors = index_ts_ast_anchors(content, file_path=file_path)

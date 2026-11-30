@@ -189,11 +189,26 @@ def _audit_embedded_python(payload: str, raw_cmd: str) -> Optional[HookDecision]
                                 if isinstance(first_arg.args[0], ast.Constant) and isinstance(first_arg.args[0].value, str):
                                     try:
                                         decoded_py = base64.b64decode(first_arg.args[0].value).decode("utf-8", errors="replace")
-                                        dec_res = _audit_embedded_python(decoded_py, raw_cmd)
-                                        if dec_res is not None:
-                                            return dec_res
                                     except Exception:
-                                        pass
+                                        return HookDecision(
+                                            allowed=False,
+                                            exit_code=2,
+                                            command=raw_cmd,
+                                            vector="EMBEDDED_SUBVERSION",
+                                            reason="Bypass detected: embedded base64 payload could not be decoded",
+                                        )
+                                    dec_res = _audit_embedded_python(decoded_py, raw_cmd)
+                                    if dec_res is not None:
+                                        return dec_res
+                                else:
+                                    # Indirect / non-constant argument to b64decode cannot be statically verified.
+                                    return HookDecision(
+                                        allowed=False,
+                                        exit_code=2,
+                                        command=raw_cmd,
+                                        vector="EMBEDDED_SUBVERSION",
+                                        reason="Bypass detected: indirect base64-decode argument in embedded python (cannot statically verify)",
+                                    )
 
                     for sub_c in sub_cmds:
                         inner_dec = audit_pre_tool_use_command(sub_c)
@@ -344,12 +359,26 @@ def _audit_single_command(cmd_segment: str) -> HookDecision:
                 tok_lower.startswith("-enc") and not tok_lower.startswith("--")
             ):
                 b64_str = effective_tokens[idx + 1] if idx + 1 < len(effective_tokens) else ""
+                if not b64_str:
+                    return HookDecision(
+                        allowed=False,
+                        exit_code=2,
+                        command=cmd_segment,
+                        vector="ENCODED_COMMAND_UNDECODABLE",
+                        reason="Bypass detected: powershell -EncodedCommand with no payload",
+                    )
                 try:
-                    raw_bytes = base64.b64decode(b64_str)
-                    decoded = raw_bytes.decode("utf-16le", errors="replace")
+                    raw_bytes = base64.b64decode(b64_str, validate=True)
+                    decoded = raw_bytes.decode("utf-16le", errors="strict")
                 except Exception:
-                    decoded = ""
-                if decoded:
+                    return HookDecision(
+                        allowed=False,
+                        exit_code=2,
+                        command=cmd_segment,
+                        vector="ENCODED_COMMAND_UNDECODABLE",
+                        reason="Bypass detected: powershell -EncodedCommand payload could not be decoded; refusing to pass an unverifiable command",
+                    )
+                if decoded.strip():
                     res = _audit_embedded_powershell(decoded, cmd_segment)
                     if res is not None:
                         return res
@@ -727,10 +756,22 @@ def run_stop_hook_prosecutor(repo_dir: str = ".", max_retries: int = 3) -> int:
     # Fast-Path: Extract uncommitted working-tree changes
     try:
         diff_report = extract_git_diff(repo_dir=str(repo_path), base_ref="HEAD", target_ref=None)
-    except Exception:
-        diff_report = None
+    except Exception as exc:
+        sys.stderr.write(
+            f"🛑 [Cordis Stop Hook Error]: git diff extraction raised "
+            f"({type(exc).__name__}: {exc}); refusing to attest a clean pass.\n"
+        )
+        return 2
 
-    if diff_report is None or (
+    if diff_report is None:
+        print("⚪ [Cordis Stop Hook] SKIPPED: no git diff report available; nothing verified.")
+        return 0
+
+    if diff_report.error:
+        print(f"⚪ [Cordis Stop Hook] SKIPPED: cannot extract git diff ({diff_report.error}); nothing verified.")
+        return 0
+
+    if (
         not diff_report.source_files
         and not diff_report.test_files
         and not diff_report.modified_functions
@@ -742,11 +783,14 @@ def run_stop_hook_prosecutor(repo_dir: str = ".", max_retries: int = 3) -> int:
     # Gate 1: Audit test tampering on modified test files
     gate1_failed = False
     gate1_violations: list[str] = []
+    gate_skipped = False
     target_fns = diff_report.target_function_names
 
     for test_file in diff_report.test_files:
         test_full = repo_path / test_file
         if not test_full.is_file():
+            print(f"  [Gate 1 Test-Tampering] {test_file}: ⚪ SKIPPED (test file deleted or missing on disk)")
+            gate_skipped = True
             continue
         new_test_code = test_full.read_text(encoding="utf-8", errors="replace")
         old_test_code = get_git_file_content("HEAD", test_file, repo_dir=str(repo_path)) or ""
@@ -861,6 +905,9 @@ def run_stop_hook_prosecutor(repo_dir: str = ".", max_retries: int = 3) -> int:
                 else:
                     failing_anchor = f"¶{src_file}#{mod_fn.name}"
                 break
+        elif src_code:
+            print(f"  [Gate 2 Mutation] {src_file}::{mod_fn.name}: ⚪ SKIPPED (no test code discovered)")
+            gate_skipped = True
 
     # Episodic Memory & Circuit Breaker Tracking
     db_path = repo_path / ".cordis_memory.db"
@@ -945,8 +992,9 @@ def run_stop_hook_prosecutor(repo_dir: str = ".", max_retries: int = 3) -> int:
                     anchors = index_ast_anchors(code, file_path=sf)
                     for name, a in anchors.items():
                         modified_anchors[f"{sf}::{name}"] = a.tag
-                except Exception:
-                    pass
+                except Exception as exc:
+                    print(f"  ⚠️ SKIPPED: could not index AST for {sf} ({type(exc).__name__}); attestation digest will be incomplete")
+                    gate_skipped = True
 
         digest = _compute_digest_fallback(modified_anchors, kill_rate=1.0)
 
@@ -956,7 +1004,7 @@ def run_stop_hook_prosecutor(repo_dir: str = ".", max_retries: int = 3) -> int:
             "digest": digest,
             "gate2_kill_rate": 1.0,
             "modified_anchors": modified_anchors,
-            "status": "PASSED",
+            "status": "SKIPPED" if gate_skipped else "PASSED",
         }
         attestation_file.write_text(json.dumps(attestation_data, indent=2) + "\n", encoding="utf-8")
         return 0

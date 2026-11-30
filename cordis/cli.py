@@ -707,10 +707,15 @@ def run_verify_git(
     print(f"  • Target functions      ({len(target_function_names)}): {target_function_names}")
 
     if not source_files and not test_files:
-        print("✅ No Python, TypeScript/JavaScript, Go, or Rust source or test files modified in this git diff. Verdict: PASS")
+        print("⚪ No Python, TypeScript/JavaScript, Go, or Rust source or test files modified in this git diff. Verdict: SKIPPED (nothing to verify)")
         return 0
 
     overall_passed = True
+    errored_gates: list[str] = []
+
+    for se in diff_report.syntax_errors:
+        print(f"  ⚠️ SKIPPED: syntax error in modified file ({se}) — cannot parse for Gate 2/3A")
+        errored_gates.append(f"SyntaxError in {se}")
 
     # Gate 0: Forge Self-Approval & Token Guard
     if config.is_gate_enabled("gate0"):
@@ -918,6 +923,10 @@ def run_verify_git(
                         module_name=mod_name,
                     )
                 else:
+                    print(
+                        f"  [Gate 2 Mutation] {src_file}::{fn or '<module>'}: "
+                        f"⚪ SKIPPED (no test code discovered to verify against)"
+                    )
                     continue
                 g2_reports.append((src_file, fn or "<module>", g2))
                 if not g2.passed:
@@ -969,6 +978,7 @@ def run_verify_git(
                         overall_passed = False
             except Exception as exc:
                 print(f"  [Gate 3A Differential Fuzzing] {func.file_path}::{func.name}: ⚠️ SKIPPED ({type(exc).__name__}: {exc})")
+                errored_gates.append(f"Gate 3A {func.file_path}::{func.name}: {type(exc).__name__}")
     else:
         print("  [Gate 3A Differential Fuzzing] ⚪ SKIPPED (disabled in cordis.toml)")
 
@@ -1089,12 +1099,17 @@ def run_verify_git(
             save_markdown_report(output_md, md_text)
             print(f"\n📝 [Cordis Markdown Report]: Written to {output_md}")
 
-    if overall_passed:
-        print("\n✅ [Cordis Verdict]: ALL GATES PASSED — PR Approved to Land.")
-        return 0
-    else:
+    if not overall_passed:
         print("\n🛑 [Cordis Verdict]: BLOCKED — Counterfeit Red or Tampering Detected.")
         return 1
+    if errored_gates:
+        print(
+            "\n⚠️ [Cordis Verdict]: SKIPPED — verification incomplete; do not treat as a green pass.\n"
+            f"  Gates that could not produce a verdict: {errored_gates}"
+        )
+        return 1
+    print("\n✅ [Cordis Verdict]: ALL GATES PASSED — PR Approved to Land.")
+    return 0
 
 
 def run_check_policy_cli(repo_dir: str, output_json: str | None = None) -> int:
