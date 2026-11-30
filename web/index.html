@@ -6,6 +6,110 @@
   <meta name="description" content="Cordis (cordis-verify) deterministically verifies every AI-authored pull request inside your own CI runner—catching weakened assertions, internal mocks, and single-input overfits with zero LLM tokens and zero code egress.">
   <meta name="theme-color" content="#05080f">
   <title>Cordis — Deterministic AI-PR Verification &amp; Agent Hook Firewall</title>
+  <link rel="canonical" href="https://janmejai2002.github.io/cordis/">
+  <link rel="alternate" hreflang="en" href="https://janmejai2002.github.io/cordis/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cordis">
+  <meta property="og:title" content="Cordis — Deterministic AI-PR Verification &amp; Agent Hook Firewall">
+  <meta property="og:description" content="Cordis (cordis-verify) deterministically verifies every AI-authored pull request inside your own CI runner—catching weakened assertions, internal mocks, and single-input overfits with zero LLM tokens and zero code egress.">
+  <meta property="og:url" content="https://janmejai2002.github.io/cordis/">
+  <meta property="og:image" content="https://janmejai2002.github.io/cordis/assets/3d/hero-vault.png">
+  <meta property="og:image:alt" content="3D render of Cordis 4-Gate Verification Chamber splitting incoming AI PR beam through four crystalline gates and quarantining tampered packets">
+  <meta property="og:image:type" content="image/png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Cordis — Deterministic AI-PR Verification &amp; Agent Hook Firewall">
+  <meta name="twitter:description" content="Cordis (cordis-verify) deterministically verifies every AI-authored pull request inside your own CI runner—catching weakened assertions, internal mocks, and single-input overfits with zero LLM tokens and zero code egress.">
+  <meta name="twitter:image" content="https://janmejai2002.github.io/cordis/assets/3d/hero-vault.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://janmejai2002.github.io/cordis/#organization",
+        "name": "Cordis",
+        "url": "https://janmejai2002.github.io/cordis/",
+        "sameAs": "https://github.com/janmejai2002/cordis"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://janmejai2002.github.io/cordis/#software",
+        "name": "Cordis",
+        "alternateName": "cordis-verify",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, macOS, Windows",
+        "softwareVersion": "0.3.0",
+        "url": "https://janmejai2002.github.io/cordis/",
+        "description": "Cordis (cordis-verify) deterministically verifies every AI-authored pull request inside your own CI runner—catching weakened assertions, internal mocks, and single-input overfits with zero LLM tokens and zero code egress.",
+        "isAccessibleForFree": true,
+        "publisher": {
+          "@id": "https://janmejai2002.github.io/cordis/#organization"
+        },
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Open Source Core",
+            "price": 0,
+            "priceCurrency": "USD",
+            "description": "MIT License · Forever — Full deterministic verification running locally or inside your own GitHub Actions runners."
+          },
+          {
+            "@type": "Offer",
+            "name": "Team · Hosted GitHub App",
+            "price": 24,
+            "priceCurrency": "USD",
+            "description": "/ active committer / mo (billed annually) — Managed PR Check Runs in isolated ephemeral sandboxes."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does Cordis send our proprietary source code to an LLM or external API?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Cordis has zero external runtime dependencies and makes zero LLM or network calls during verification. Every gate runs locally using Python’s standard library (ast, hashlib, subprocess, tomllib) inside your laptop or CI runner with zero data retention."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Isn’t mutation testing too slow for pull requests?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Whole-repo mutation testing is slow. Cordis avoids that by running diff-scoped AST mutation: it only mutates functions touched in the PR diff, runs stem-matched tests first with fail-fast (pytest -x) under a bounded execution budget, and uses a full-suite verification fallback before flagging a surviving mutant."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why not just enforce 90% line coverage or use an AI code reviewer?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Line coverage only proves code executed, not that assertions verified behavior—for example, in instructor#2878, target_executed was True while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which languages are production-ready right now?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Python (3.10–3.13) has full production support across Gate 0, Gate 1 (AST anti-tamper & MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens when a gate cannot safely run in CI (like live-DB fuzzing or latency)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Cordis never fabricates a PASS. Functions requiring live databases or network I/O in Gate 3A are explicitly logged as SKIPPED with the reason, and Gate 3B (Mann-Whitney U latency) is intentionally marked SKIPPED in verify-git CI mode so shared-runner noise never triggers false alerts or false passes."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b101b'/%3E%3Cpath d='M16 5L25 8.8V15.5C25 21.1 21.1 25.9 16 27.5C10.9 25.9 7 21.1 7 15.5V8.8L16 5Z' fill='none' stroke='%2322d3ee' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 16.2L14.8 19L20.5 13' fill='none' stroke='%2310b981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>

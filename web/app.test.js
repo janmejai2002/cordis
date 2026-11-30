@@ -150,8 +150,12 @@ test("waitlist helpers validate email and build sanitized pilot briefs & mailto 
 });
 
 test("static website has zero external CDN dependencies, required sections, and responsive rules", () => {
-  // No external CSS, JS, or font CDN imports
-  assert.doesNotMatch(INDEX_HTML, /<link[^>]+href=["']https?:\/\//i);
+  // No external CSS, JS, or font CDN imports (allow only canonical/alternate SEO links to our Pages URL)
+  const externalLinkTags = [...INDEX_HTML.matchAll(/<link\b[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>/gi)];
+  for (const match of externalLinkTags) {
+    assert.match(match[0], /\brel=["'](?:canonical|alternate)["']/i, `Unexpected external <link>: ${match[0]}`);
+    assert.equal(match[1], "https://janmejai2002.github.io/cordis/", `Unexpected external <link> href: ${match[1]}`);
+  }
   assert.doesNotMatch(INDEX_HTML, /<script[^>]+src=["']https?:\/\//i);
   assert.doesNotMatch(STYLES_CSS, /@import\s+url\(/i);
   assert.doesNotMatch(STYLES_CSS, /https?:\/\//i);
@@ -206,4 +210,114 @@ test("static website has zero external CDN dependencies, required sections, and 
       `Unknown workbench snippet "${key}" referenced in index.html`
     );
   }
+});
+
+test("SEO metadata, JSON-LD, robots.txt, and sitemap.xml are configured for GitHub Pages", () => {
+  const BASE_URL = "https://janmejai2002.github.io/cordis/";
+  const HERO_IMG_URL = `${BASE_URL}assets/3d/hero-vault.png`;
+  const SITEMAP_URL = `${BASE_URL}sitemap.xml`;
+
+  const headMatch = INDEX_HTML.match(/<head>([\s\S]*?)<\/head>/i);
+  assert.ok(headMatch, "Missing <head> block in index.html");
+  const headHtml = headMatch[1];
+
+  // Canonical and alternate hreflang
+  assert.match(
+    headHtml,
+    /<link\s+rel="canonical"\s+href="https:\/\/janmejai2002\.github\.io\/cordis\/">/i
+  );
+
+  // Open Graph & Twitter cards
+  assert.match(headHtml, /<meta\s+property="og:type"\s+content="website">/i);
+  assert.match(headHtml, /<meta\s+property="og:site_name"\s+content="Cordis">/i);
+  assert.match(headHtml, /<meta\s+property="og:title"\s+content="[^"]+">/i);
+  assert.match(headHtml, /<meta\s+property="og:description"\s+content="[^"]+">/i);
+  assert.match(
+    headHtml,
+    /<meta\s+property="og:url"\s+content="https:\/\/janmejai2002\.github\.io\/cordis\/">/i
+  );
+  assert.match(
+    headHtml,
+    /<meta\s+property="og:image"\s+content="https:\/\/janmejai2002\.github\.io\/cordis\/assets\/3d\/hero-vault\.png">/i
+  );
+  assert.match(headHtml, /<meta\s+property="og:image:alt"\s+content="[^"]+">/i);
+  assert.match(headHtml, /<meta\s+property="og:image:type"\s+content="image\/png">/i);
+  assert.match(headHtml, /<meta\s+name="twitter:card"\s+content="summary_large_image">/i);
+  assert.match(headHtml, /<meta\s+name="twitter:title"\s+content="[^"]+">/i);
+  assert.match(headHtml, /<meta\s+name="twitter:description"\s+content="[^"]+">/i);
+  assert.match(
+    headHtml,
+    /<meta\s+name="twitter:image"\s+content="https:\/\/janmejai2002\.github\.io\/cordis\/assets\/3d\/hero-vault\.png">/i
+  );
+
+  // Every absolute https URL in <head> metadata tags (<link> and <meta>) starts with the Pages base URL
+  const headMetaAndLinkTags = [...headHtml.matchAll(/<(?:link|meta)\b[^>]*>/gi)].map((m) => m[0]);
+  for (const tag of headMetaAndLinkTags) {
+    const urls = [...tag.matchAll(/https:\/\/[^\s"'<>]+/gi)].map((m) => m[0]);
+    for (const url of urls) {
+      assert.ok(
+        url.startsWith(BASE_URL),
+        `Expected head metadata URL "${url}" to start with "${BASE_URL}"`
+      );
+    }
+  }
+
+  // Single JSON-LD block in <head> with valid JSON, SoftwareApplication, Organization, and FAQPage
+  const ldJsonBlocks = [
+    ...headHtml.matchAll(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi)
+  ];
+  assert.equal(ldJsonBlocks.length, 1, "Expected exactly one application/ld+json block in <head>");
+  const jsonLd = JSON.parse(ldJsonBlocks[0][1]);
+  assert.equal(jsonLd["@context"], "https://schema.org");
+  assert.ok(Array.isArray(jsonLd["@graph"]), "JSON-LD should use @graph array");
+
+  const software = jsonLd["@graph"].find((node) => node["@type"] === "SoftwareApplication");
+  assert.ok(software, "JSON-LD must include SoftwareApplication");
+  assert.equal(software.name, "Cordis");
+  assert.equal(software.alternateName, "cordis-verify");
+  assert.equal(software.applicationCategory, "DeveloperApplication");
+  assert.equal(software.isAccessibleForFree, true);
+  assert.ok(Array.isArray(software.offers) && software.offers.length >= 1);
+  assert.equal(software.offers[0].price, 0);
+
+  const org = jsonLd["@graph"].find((node) => node["@type"] === "Organization");
+  assert.ok(org, "JSON-LD must include Organization");
+  assert.equal(org.name, "Cordis");
+  assert.equal(org.url, BASE_URL);
+  assert.equal(org.sameAs, "https://github.com/janmejai2002/cordis");
+
+  const faqPage = jsonLd["@graph"].find((node) => node["@type"] === "FAQPage");
+  assert.ok(faqPage, "JSON-LD must include FAQPage");
+  const decodeBasicEntities = (s) =>
+    s
+      .replace(/&rsquo;/g, "’")
+      .replace(/&ldquo;/g, "“")
+      .replace(/&rdquo;/g, "”")
+      .replace(/&mdash;/g, "—")
+      .replace(/&ndash;/g, "–")
+      .replace(/&amp;/g, "&");
+  const onPageFaqQuestions = [
+    ...INDEX_HTML.matchAll(/<button class="faq-trigger"[^>]*>\s*<span>([\s\S]*?)<\/span>/g)
+  ].map((m) => decodeBasicEntities(m[1].trim()));
+  assert.equal(onPageFaqQuestions.length, 5);
+  assert.equal(faqPage.mainEntity.length, onPageFaqQuestions.length);
+  for (let i = 0; i < onPageFaqQuestions.length; i += 1) {
+    assert.equal(faqPage.mainEntity[i]["@type"], "Question");
+    assert.equal(faqPage.mainEntity[i].name, onPageFaqQuestions[i]);
+    assert.ok(faqPage.mainEntity[i].acceptedAnswer.text.length > 20);
+  }
+
+  // robots.txt and sitemap.xml
+  const robotsTxt = fs.readFileSync(path.join(WEB_DIR, "robots.txt"), "utf8");
+  assert.match(robotsTxt, /User-agent:\s*\*/i);
+  assert.match(robotsTxt, /Allow:\s*\//i);
+  assert.ok(robotsTxt.includes(`Sitemap: ${SITEMAP_URL}`));
+
+  const sitemapXml = fs.readFileSync(path.join(WEB_DIR, "sitemap.xml"), "utf8");
+  assert.ok(sitemapXml.includes(`<loc>${BASE_URL}</loc>`));
+  assert.match(sitemapXml, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+
+  // Zero external script hosts
+  assert.doesNotMatch(INDEX_HTML, /<script[^>]+src=["']https?:\/\//i);
+  assert.ok(HERO_IMG_URL.startsWith(BASE_URL));
 });
