@@ -1243,7 +1243,9 @@ class TestChallengerForgeGuardStress(unittest.TestCase):
         self.assertIsInstance(actor_err, GitActorInfo)
         self.assertEqual(actor_err.author_name, "unknown")
         self.assertEqual(actor_err.author_email, "unknown@unknown.com")
-        self.assertFalse(actor_err.is_bot)
+        self.assertIsNone(actor_err.is_bot)
+        self.assertTrue(actor_err.is_unknown)
+        self.assertIsNotNone(actor_err.error)
 
     def test_audit_forge_guard_and_current_environment(self):
         bot_actor = GitActorInfo(
@@ -1965,7 +1967,7 @@ class TestChallengerPolicyScraperDeepStress(unittest.TestCase):
 
     def test_audit_repository_policy_all_branches(self):
         rep_none = audit_repository_policy("non_existent_dir_12345")
-        self.assertEqual(rep_none.status, "PERMITTED")
+        self.assertEqual(rep_none.status, "BLOCKED_POLICY")
         self.assertFalse(rep_none.ai_banned)
         self.assertFalse(rep_none.issue_required)
         self.assertIn("does not exist", rep_none.advice)

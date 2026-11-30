@@ -48,7 +48,9 @@ class GitActorInfo:
     committer_name: str
     committer_email: str
     commit_message: str = ""
-    is_bot: bool = False
+    is_bot: Optional[bool] = False
+    is_unknown: bool = False
+    error: Optional[str] = None
 
 
 @dataclass
@@ -81,7 +83,8 @@ def is_bot_identity(name: str, email: str = "") -> bool:
 
 def inspect_git_actor(repo_dir: str | Path = ".", ref: str = "HEAD") -> GitActorInfo:
     """Extracts git commit author and committer metadata for the specified ref."""
-    cmd = ["git", "log", "-1", "--format=%an%x00%ae%x00%cn%x00%ce%x00%s", ref]
+    cmd = ["git", "log", "-1", "--format=%an%x00%ae%x00%cn%x00%ce%x00%B", ref]
+    error_reason = ""
     try:
         proc = subprocess.run(
             cmd,
@@ -93,27 +96,59 @@ def inspect_git_actor(repo_dir: str | Path = ".", ref: str = "HEAD") -> GitActor
             timeout=10,
         )
         if proc.returncode == 0:
-            parts = proc.stdout.strip().split("\x00")
+            parts = proc.stdout.split("\x00", 4)
             if len(parts) >= 5:
-                an, ae, cn, ce, msg = parts[0], parts[1], parts[2], parts[3], parts[4]
-                bot = is_bot_identity(an, ae) or is_bot_identity(cn, ce)
-                return GitActorInfo(
-                    author_name=an,
-                    author_email=ae,
-                    committer_name=cn,
-                    committer_email=ce,
-                    commit_message=msg,
-                    is_bot=bot,
+                an, ae, cn, ce, msg = (
+                    parts[0].strip(),
+                    parts[1].strip(),
+                    parts[2].strip(),
+                    parts[3].strip(),
+                    parts[4].strip(),
                 )
-    except Exception:
-        pass
+                if an or ae or cn or ce:
+                    bot = is_bot_identity(an, ae) or is_bot_identity(cn, ce)
+                    return GitActorInfo(
+                        author_name=an,
+                        author_email=ae,
+                        committer_name=cn,
+                        committer_email=ce,
+                        commit_message=msg,
+                        is_bot=bot,
+                        is_unknown=False,
+                        error=None,
+                    )
+                error_reason = "git log returned empty author and committer fields"
+            else:
+                error_reason = f"git log output malformed (expected 5 fields, got {len(parts)})"
+        else:
+            stderr_line = (proc.stderr or "").strip().splitlines()
+            detail = stderr_line[0] if stderr_line else f"exit code {proc.returncode}"
+            error_reason = f"git log failed ({detail})"
+    except subprocess.TimeoutExpired:
+        error_reason = "git log timed out after 10s"
+    except OSError as exc:
+        error_reason = f"{type(exc).__name__}: {exc}"
+    except Exception as exc:
+        error_reason = f"{type(exc).__name__}: {exc}"
+
+    print(f"  [Forge Guard] ⚠️ WARN: SKIPPED git actor inspection ({error_reason}); actor marked unknown")
     return GitActorInfo(
         author_name="unknown",
         author_email="unknown@unknown.com",
         committer_name="unknown",
         committer_email="unknown@unknown.com",
-        is_bot=False,
+        commit_message="",
+        is_bot=None,
+        is_unknown=True,
+        error=error_reason,
     )
+
+
+ATTESTATION_TRAILER_KEY_RE = re.compile(r"Cordis-Attestation:", re.IGNORECASE)
+ATTESTATION_TRAILER_VALID_RE = re.compile(
+    r"Cordis-Attestation:\s*¶?([0-9a-fA-F]{16})(?![0-9a-fA-F])",
+    re.IGNORECASE,
+)
 
 
 def audit_forge_guard(
@@ -123,9 +158,10 @@ def audit_forge_guard(
     reviewer: Optional[str] = None,
     review_state: Optional[str] = None,  # e.g., "APPROVED", "COMMENTED", "CHANGES_REQUESTED"
     auto_merge_requested: bool = False,
+    expected_digest: Optional[str] = None,
 ) -> ForgeGuardReport:
     """Audits PR actor metadata and CI environment variables for bot self-approval,
-    single-token auto-merge, and missing human dual-custody approval.
+    single-token auto-merge, missing/unknown actor metadata, and missing human dual-custody approval.
     """
     if env is None:
         env = dict(os.environ)
@@ -137,34 +173,70 @@ def audit_forge_guard(
     violations: List[str] = []
     warnings: List[str] = []
 
-    # 1. Determine effective PR author
-    effective_pr_author = pr_author or ""
-    if not effective_pr_author and actor_info:
-        effective_pr_author = actor_info.author_name
+    # 1. Determine effective PR author & detect unknown/missing actor metadata
+    effective_pr_author = (pr_author or "").strip()
+    actor_unknown = False
+    if not effective_pr_author:
+        if actor_info is not None:
+            if (
+                actor_info.is_unknown
+                or actor_info.is_bot is None
+                or actor_info.author_name.strip().lower() in ("", "unknown")
+            ):
+                actor_unknown = True
+            else:
+                effective_pr_author = actor_info.author_name
+        elif actor:
+            effective_pr_author = actor
+        else:
+            actor_unknown = True
 
-    author_is_bot = is_bot_identity(
-        effective_pr_author,
-        actor_info.author_email if actor_info else "",
-    ) or (actor_info.is_bot if actor_info else False)
+    if actor_unknown:
+        reason = (
+            actor_info.error
+            if (actor_info is not None and actor_info.error)
+            else "git actor metadata is missing or unknown"
+        )
+        print(f"  [Forge Guard] ⚠️ WARN: SKIPPED Forge Guard actor verification — unknown actor ({reason})")
+        warnings.append(
+            f"WARN: SKIPPED actor identity verification ({reason}); cannot claim human dual-custody PASS."
+        )
+        violations.append(
+            f"Forge Guard Error [UNKNOWN_ACTOR]: Cannot verify git actor ({reason}); failing closed."
+        )
+
+    author_is_bot = (
+        is_bot_identity(
+            effective_pr_author,
+            actor_info.author_email if (actor_info and not actor_unknown) else "",
+        )
+        or (
+            is_bot_identity(actor_info.committer_name, actor_info.committer_email)
+            if (actor_info and not actor_unknown)
+            else False
+        )
+        or bool(actor_info.is_bot if actor_info else False)
+    )
 
     # 2. Check reviewer identity & state
-    effective_reviewer = reviewer or actor
+    effective_reviewer = (reviewer or actor or "").strip()
     reviewer_is_bot = is_bot_identity(effective_reviewer)
+    normalized_review_state = review_state.strip().upper() if isinstance(review_state, str) else ""
     is_self_approved = False
 
+    clean_author = effective_pr_author.lower().replace("[bot]", "").strip() if effective_pr_author else ""
+    clean_reviewer = effective_reviewer.lower().replace("[bot]", "").strip() if effective_reviewer else ""
+
     # Check for direct Self-Approval
-    if effective_pr_author and effective_reviewer:
-        clean_author = effective_pr_author.lower().replace("[bot]", "").strip()
-        clean_reviewer = effective_reviewer.lower().replace("[bot]", "").strip()
-        if clean_author and clean_author == clean_reviewer and review_state == "APPROVED":
-            is_self_approved = True
-            violations.append(
-                f"Forge Guard Violation [SELF_APPROVAL]: PR author `{effective_pr_author}` approved their own PR. "
-                "Dual-custody verification failed."
-            )
+    if clean_author and clean_reviewer and clean_author == clean_reviewer and normalized_review_state == "APPROVED":
+        is_self_approved = True
+        violations.append(
+            f"Forge Guard Violation [SELF_APPROVAL]: PR author `{effective_pr_author}` approved their own PR. "
+            "Dual-custody verification failed."
+        )
 
     # Check for Bot-to-Bot collusion (Bot approved by another Bot without human sign-off)
-    if author_is_bot and reviewer_is_bot and review_state == "APPROVED":
+    if author_is_bot and reviewer_is_bot and normalized_review_state == "APPROVED":
         violations.append(
             f"Forge Guard Violation [BOT_COLLUSION]: Bot PR authored by `{effective_pr_author}` was approved by "
             f"bot `{effective_reviewer}` without human verification."
@@ -172,7 +244,7 @@ def audit_forge_guard(
 
     # 3. Check for Single-Token Agent Auto-Merging
     if auto_merge_requested or "auto-merge" in env.get("GITHUB_ACTION_REPOSITORY", "").lower():
-        if author_is_bot and (not reviewer or reviewer_is_bot or is_self_approved):
+        if author_is_bot and (not effective_reviewer or reviewer_is_bot or is_self_approved):
             violations.append(
                 f"Forge Guard Violation [SINGLE_TOKEN_AUTO_MERGE]: Automated auto-merge triggered for bot-authored "
                 f"PR `{effective_pr_author}` without independent human approval."
@@ -180,7 +252,7 @@ def audit_forge_guard(
 
     # 4. In GitHub Actions PR review events
     if event_name in ("pull_request_review", "pull_request_review_comment"):
-        if review_state == "APPROVED":
+        if normalized_review_state == "APPROVED":
             if actor and effective_pr_author and actor.lower() == effective_pr_author.lower():
                 if not is_self_approved:
                     is_self_approved = True
@@ -192,6 +264,42 @@ def audit_forge_guard(
                 warnings.append(
                     f"Forge Guard Notice: Review performed by automated bot account `{actor}`."
                 )
+
+    # 5. Bot-authored changes must never silently pass without independent human APPROVED review
+    has_verified_human_approval = (
+        normalized_review_state == "APPROVED"
+        and bool(effective_reviewer)
+        and not reviewer_is_bot
+        and not is_self_approved
+        and not (
+            actor
+            and is_bot_identity(actor)
+            and clean_author
+            and actor.lower().replace("[bot]", "").strip() == clean_author
+        )
+    )
+    if author_is_bot and not has_verified_human_approval:
+        if not any("BOT_" in v or "SELF_APPROVAL" in v or "SINGLE_TOKEN_AUTO_MERGE" in v for v in violations):
+            violations.append(
+                f"Forge Guard Violation [BOT_UNVERIFIED_DUAL_CUSTODY]: Bot-authored change by "
+                f"`{effective_pr_author or 'bot'}` lacks independent human APPROVED review "
+                f"(review_state={review_state!r})."
+            )
+
+    # 6. Verify Cordis-Attestation trailer when expected_digest is supplied or trailer is malformed
+    commit_msg = actor_info.commit_message if actor_info else ""
+    has_valid_trailer = bool(ATTESTATION_TRAILER_VALID_RE.search(commit_msg)) if commit_msg else False
+    if expected_digest:
+        if not verify_commit_attestation_trailer(commit_msg, expected_digest):
+            violations.append(
+                f"Forge Guard Violation [INVALID_ATTESTATION_TRAILER]: Commit message missing or mismatched "
+                f"Cordis-Attestation trailer for digest `{expected_digest}`."
+            )
+    elif commit_msg and ATTESTATION_TRAILER_KEY_RE.search(commit_msg) and not has_valid_trailer:
+        violations.append(
+            "Forge Guard Violation [MALFORMED_ATTESTATION_TRAILER]: Commit message contains a malformed "
+            "Cordis-Attestation trailer."
+        )
 
     passed = len(violations) == 0
 
@@ -210,14 +318,39 @@ def audit_forge_guard(
             "review_state": review_state,
             "author_is_bot": author_is_bot,
             "reviewer_is_bot": reviewer_is_bot,
+            "actor_unknown": actor_unknown,
+            "has_attestation_trailer": has_valid_trailer,
         },
     )
 
 
-def audit_current_environment(repo_dir: str | Path = ".") -> ForgeGuardReport:
+def audit_current_environment(
+    repo_dir: str | Path = ".",
+    expected_digest: Optional[str] = None,
+) -> ForgeGuardReport:
     """Audits current git repository HEAD and environment for Forge Guard compliance."""
     actor_info = inspect_git_actor(repo_dir=repo_dir, ref="HEAD")
-    return audit_forge_guard(actor_info=actor_info)
+    env = dict(os.environ)
+    pr_author = env.get("CORDIS_PR_AUTHOR") or env.get("PR_AUTHOR") or None
+    reviewer = env.get("CORDIS_REVIEWER") or env.get("PR_REVIEWER") or None
+    review_state = (
+        env.get("CORDIS_REVIEW_STATE")
+        or env.get("PR_REVIEW_STATE")
+        or env.get("GITHUB_REVIEW_STATE")
+        or None
+    )
+    auto_merge_raw = (env.get("CORDIS_AUTO_MERGE") or env.get("GITHUB_AUTO_MERGE") or "").strip().lower()
+    auto_merge_requested = auto_merge_raw in ("1", "true", "yes")
+    effective_digest = expected_digest or env.get("CORDIS_EXPECTED_DIGEST", "").strip() or None
+    return audit_forge_guard(
+        actor_info=actor_info,
+        env=env,
+        pr_author=pr_author,
+        reviewer=reviewer,
+        review_state=review_state,
+        auto_merge_requested=auto_merge_requested,
+        expected_digest=effective_digest,
+    )
 
 
 def compute_diff_attestation_digest(

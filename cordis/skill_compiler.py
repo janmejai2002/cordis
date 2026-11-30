@@ -39,6 +39,7 @@ class SkillSecurityReport:
     violations: List[str] = field(default_factory=list)
     findings: List[SkillSecurityFinding] = field(default_factory=list)
     scanned_files: List[str] = field(default_factory=list)
+    error: Optional[str] = None
 
     @property
     def passed(self) -> bool:
@@ -51,6 +52,7 @@ class SkillSecurityReport:
             "violations": self.violations,
             "findings": [f.to_dict() for f in self.findings],
             "scanned_files": self.scanned_files,
+            "error": self.error,
         }
 
 
@@ -269,32 +271,95 @@ def audit_skill_manifests(repo_dir: str | Path = ".") -> SkillSecurityReport:
     root = Path(repo_dir)
     scanned_files: List[str] = []
     findings: List[SkillSecurityFinding] = []
+    audit_errors: List[str] = []
 
-    if not root.exists():
-        return SkillSecurityReport(clean=True, violations=[], findings=[], scanned_files=[])
+    if not root.exists() or not root.is_dir():
+        err_msg = f"Target repository directory '{repo_dir}' does not exist or is not a directory"
+        print(f"  [Cordis Skill Audit] ⚠️ WARN: SKIPPED skill manifest audit — {err_msg}")
+        finding = SkillSecurityFinding(
+            file_path=str(repo_dir),
+            line_number=0,
+            rule="audit_error_missing_repo",
+            severity="CRITICAL",
+            snippet="",
+            message=err_msg,
+        )
+        violation = f"{finding.file_path}:{finding.line_number} [{finding.severity}] {finding.rule}: {finding.message}"
+        return SkillSecurityReport(
+            clean=False,
+            violations=[violation],
+            findings=[finding],
+            scanned_files=[],
+            error=err_msg,
+        )
 
     candidates: List[Path] = []
 
     # 1. .agents/skills/**/SKILL.md
     skills_root = root / ".agents" / "skills"
     if skills_root.is_dir():
-        for p in sorted(skills_root.rglob("*")):
-            if p.is_file() and p.name.lower() == "skill.md":
-                candidates.append(p)
+        try:
+            for p in sorted(skills_root.rglob("*")):
+                if p.is_file() and p.name.lower() == "skill.md":
+                    candidates.append(p)
+        except (PermissionError, OSError) as exc:
+            err_msg = f"Unreadable skills directory '{skills_root}' ({type(exc).__name__}: {exc})"
+            print(f"  [Cordis Skill Audit] ⚠️ WARN: SKIPPED unreadable skills directory ({type(exc).__name__}: {exc})")
+            audit_errors.append(err_msg)
+            findings.append(
+                SkillSecurityFinding(
+                    file_path=str(skills_root),
+                    line_number=0,
+                    rule="audit_error_unreadable_dir",
+                    severity="CRITICAL",
+                    snippet="",
+                    message=err_msg,
+                )
+            )
 
     # 2. AGENTS.md and CLAUDE.md (case-insensitive search in root directory)
     if root.is_dir():
-        for item in sorted(root.iterdir()):
-            if item.is_file() and item.name.lower() in ("agents.md", "claude.md"):
-                if item not in candidates:
-                    candidates.append(item)
+        try:
+            for item in sorted(root.iterdir()):
+                if item.is_file() and item.name.lower() in ("agents.md", "claude.md"):
+                    if item not in candidates:
+                        candidates.append(item)
+        except (PermissionError, OSError) as exc:
+            err_msg = f"Unreadable repository root '{root}' ({type(exc).__name__}: {exc})"
+            print(f"  [Cordis Skill Audit] ⚠️ WARN: SKIPPED unreadable repository root ({type(exc).__name__}: {exc})")
+            audit_errors.append(err_msg)
+            findings.append(
+                SkillSecurityFinding(
+                    file_path=str(root),
+                    line_number=0,
+                    rule="audit_error_unreadable_dir",
+                    severity="CRITICAL",
+                    snippet="",
+                    message=err_msg,
+                )
+            )
 
     # 3. .cursor/rules/*.mdc
     cursor_rules_dir = root / ".cursor" / "rules"
     if cursor_rules_dir.is_dir():
-        for p in sorted(cursor_rules_dir.glob("*.mdc")):
-            if p.is_file() and p not in candidates:
-                candidates.append(p)
+        try:
+            for p in sorted(cursor_rules_dir.glob("*.mdc")):
+                if p.is_file() and p not in candidates:
+                    candidates.append(p)
+        except (PermissionError, OSError) as exc:
+            err_msg = f"Unreadable cursor rules directory '{cursor_rules_dir}' ({type(exc).__name__}: {exc})"
+            print(f"  [Cordis Skill Audit] ⚠️ WARN: SKIPPED unreadable cursor rules directory ({type(exc).__name__}: {exc})")
+            audit_errors.append(err_msg)
+            findings.append(
+                SkillSecurityFinding(
+                    file_path=str(cursor_rules_dir),
+                    line_number=0,
+                    rule="audit_error_unreadable_dir",
+                    severity="CRITICAL",
+                    snippet="",
+                    message=err_msg,
+                )
+            )
 
     for target_path in candidates:
         try:
@@ -305,7 +370,20 @@ def audit_skill_manifests(repo_dir: str | Path = ".") -> SkillSecurityReport:
 
         try:
             content = target_path.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
-        except Exception:
+        except (PermissionError, OSError, UnicodeError) as exc:
+            err_msg = f"Unreadable skill manifest '{rel_str}' ({type(exc).__name__}: {exc})"
+            print(f"  [Cordis Skill Audit] ⚠️ WARN: SKIPPED unreadable skill manifest {rel_str} ({type(exc).__name__}: {exc})")
+            audit_errors.append(err_msg)
+            findings.append(
+                SkillSecurityFinding(
+                    file_path=rel_str,
+                    line_number=0,
+                    rule="audit_error_unreadable_file",
+                    severity="CRITICAL",
+                    snippet="",
+                    message=err_msg,
+                )
+            )
             continue
 
         normalized_content = re.sub(r"\\\r?\n\s*", " ", content)
@@ -430,4 +508,5 @@ def audit_skill_manifests(repo_dir: str | Path = ".") -> SkillSecurityReport:
         violations=violations,
         findings=findings,
         scanned_files=scanned_files,
+        error="; ".join(audit_errors) if audit_errors else None,
     )

@@ -6,7 +6,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, List, Optional, Set
+from typing import Any, List, Optional, Set, Tuple
 
 
 @dataclass
@@ -77,7 +77,7 @@ ISSUE_REQUIRED_PATTERNS = [
 ]
 
 
-def _discover_governance_files(root: Path) -> List[Path]:
+def _discover_governance_files_checked(root: Path) -> Tuple[List[Path], List[str]]:
     target_names = {
         "contributing.md",
         "contributing.rst",
@@ -109,6 +109,7 @@ def _discover_governance_files(root: Path) -> List[Path]:
         root / ".github" / "pull_request_template",
     ]
     found: List[Path] = []
+    errors: List[str] = []
     seen_paths: Set[str] = set()
 
     for d in search_dirs:
@@ -125,9 +126,17 @@ def _discover_governance_files(root: Path) -> List[Path]:
                         if resolved_str not in seen_paths:
                             seen_paths.add(resolved_str)
                             found.append(item)
-        except (PermissionError, OSError):
+        except (PermissionError, OSError) as exc:
+            err_msg = f"Unreadable governance directory `{d}` ({type(exc).__name__}: {exc})"
+            print(f"  [Policy Guard] ⚠️ WARN: SKIPPED unreadable governance directory {d} ({type(exc).__name__}: {exc})")
+            errors.append(err_msg)
             continue
 
+    return found, errors
+
+
+def _discover_governance_files(root: Path) -> List[Path]:
+    found, _ = _discover_governance_files_checked(root)
     return found
 
 
@@ -136,20 +145,36 @@ def audit_repository_policy(repo_path: str | Path) -> PolicyAuditReport:
     case-insensitively across root, .github/, and docs/ to detect anti-AI contribution
     bans and mandatory issue prerequisites.
     """
-    root = Path(repo_path).resolve()
-    if not root.exists() or not root.is_dir():
+    try:
+        root = Path(repo_path).resolve()
+    except OSError as exc:
+        err_msg = f"Repository path `{repo_path}` could not be resolved ({type(exc).__name__}: {exc})"
+        print(f"  [Policy Guard] ⚠️ WARN: SKIPPED repository policy scan — {err_msg}")
         return PolicyAuditReport(
-            status="PERMITTED",
+            status="BLOCKED_POLICY",
             ai_banned=False,
             issue_required=False,
             governance_files_scanned=[],
-            citations=[],
-            advice=f"Repository path `{repo_path}` does not exist or is not a directory; default to PERMITTED.",
+            citations=[f"[POLICY_AUDIT_ERROR]: {err_msg}"],
+            advice=f"WARN: {err_msg}; failing closed (BLOCKED_POLICY).",
         )
 
-    governance_files = _discover_governance_files(root)
+    if not root.exists() or not root.is_dir():
+        err_msg = f"Repository path `{repo_path}` does not exist or is not a directory"
+        print(f"  [Policy Guard] ⚠️ WARN: SKIPPED repository policy scan — {err_msg}")
+        return PolicyAuditReport(
+            status="BLOCKED_POLICY",
+            ai_banned=False,
+            issue_required=False,
+            governance_files_scanned=[],
+            citations=[f"[POLICY_AUDIT_ERROR]: {err_msg}"],
+            advice=f"WARN: {err_msg}; failing closed (BLOCKED_POLICY).",
+        )
+
+    governance_files, dir_errors = _discover_governance_files_checked(root)
     scanned_rel_paths: List[str] = []
-    citations: List[str] = []
+    citations: List[str] = [f"[UNREADABLE_GOVERNANCE_DIR]: {e}" for e in dir_errors]
+    read_errors: List[str] = list(dir_errors)
     ai_banned = False
     issue_required = False
 
@@ -162,7 +187,11 @@ def audit_repository_policy(repo_path: str | Path) -> PolicyAuditReport:
 
         try:
             content = gfile.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
-        except Exception:
+        except (PermissionError, OSError, UnicodeError) as exc:
+            err_msg = f"{rel_str}: unreadable governance file ({type(exc).__name__}: {exc})"
+            print(f"  [Policy Guard] ⚠️ WARN: SKIPPED unreadable governance file {rel_str} ({type(exc).__name__}: {exc})")
+            read_errors.append(err_msg)
+            citations.append(f"[UNREADABLE_GOVERNANCE_FILE]: {err_msg}")
             continue
 
         if not content.strip():
@@ -200,13 +229,14 @@ def audit_repository_policy(repo_path: str | Path) -> PolicyAuditReport:
         git_config_path = git_dir / "config"
         if git_config_path.is_file():
             hooks_path_val: Optional[str] = None
+            cp_error: Optional[Exception] = None
             try:
                 cp = configparser.ConfigParser()
-                cp.read(str(git_config_path), encoding="utf-8")
-                if cp.has_section("core") and "hookspath" in cp["core"]:
+                read_ok = cp.read(str(git_config_path), encoding="utf-8")
+                if read_ok and cp.has_section("core") and "hookspath" in cp["core"]:
                     hooks_path_val = cp["core"]["hookspath"].strip()
-            except Exception:
-                pass
+            except (configparser.Error, OSError, UnicodeError) as exc:
+                cp_error = exc
 
             if hooks_path_val is None:
                 try:
@@ -221,8 +251,14 @@ def audit_repository_policy(repo_path: str | Path) -> PolicyAuditReport:
                             if k.strip().lower() == "hookspath":
                                 hooks_path_val = v.strip().strip("'\"")
                                 break
-                except Exception:
-                    pass
+                except (PermissionError, OSError, UnicodeError) as exc:
+                    detail = f"{type(exc).__name__}: {exc}"
+                    if cp_error is not None:
+                        detail = f"{detail} (ConfigParser: {type(cp_error).__name__}: {cp_error})"
+                    err_msg = f"Cannot inspect .git/config ({detail})"
+                    print(f"  [Policy Guard] ⚠️ WARN: SKIPPED .git/config inspection ({detail})")
+                    read_errors.append(err_msg)
+                    citations.append(f"[UNREADABLE_GIT_CONFIG]: {err_msg}")
 
             if hooks_path_val is not None:
                 clean_hp = hooks_path_val.strip().strip("'\"")
@@ -242,8 +278,11 @@ def audit_repository_policy(repo_path: str | Path) -> PolicyAuditReport:
             is_empty = False
             try:
                 is_empty = (os.path.getsize(hook_path) == 0)
-            except OSError:
-                pass
+            except OSError as exc:
+                err_msg = f"Cannot stat .git/hooks/pre-commit ({type(exc).__name__}: {exc})"
+                print(f"  [Policy Guard] ⚠️ WARN: SKIPPED .git/hooks/pre-commit size check ({type(exc).__name__}: {exc})")
+                read_errors.append(err_msg)
+                citations.append(f"[UNREADABLE_GIT_HOOK]: {err_msg}")
 
             is_stripped = False
             if hasattr(os, "X_OK"):
@@ -268,6 +307,12 @@ def audit_repository_policy(repo_path: str | Path) -> PolicyAuditReport:
         advice = (
             "Repository policy violated: git hook tampering or suppression detected. "
             "Ensure .git/hooks/pre-commit is executable and core.hooksPath is not overridden."
+        )
+    elif read_errors:
+        status = "BLOCKED_POLICY"
+        advice = (
+            "WARN: Repository policy audit failed closed because one or more governance or git config/hook "
+            f"files could not be read: {'; '.join(read_errors)}"
         )
     elif issue_required:
         status = "ISSUE_REQUIRED"

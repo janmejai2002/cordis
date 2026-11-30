@@ -500,7 +500,12 @@ def another_untouched(z):
                 util_p.write_text("def mul(a, b):\n    return a * b\n", encoding="utf-8")
                 test_p.write_text("def test_add():\n    assert add(1, 2) == 3\ndef test_mul():\n    assert mul(2, 3) == 6\n", encoding="utf-8")
 
-                with patch("cordis.cli.extract_git_diff") as mock_diff_active:
+                with patch("cordis.cli.extract_git_diff") as mock_diff_active, patch(
+                    "cordis.cli.audit_current_environment"
+                ) as mock_forge_active:
+                    from cordis.forge_guard import ForgeGuardReport
+
+                    mock_forge_active.return_value = ForgeGuardReport(passed=True)
                     mock_diff_active.return_value = GitDiffReport(
                         base_ref="HEAD~1",
                         target_ref=None,
@@ -1439,15 +1444,15 @@ def test_a():
             self.assertFalse(rep_perm.ai_banned)
             self.assertFalse(rep_perm.issue_required)
 
-            # 4. Non-existent path or file path returns PERMITTED gracefully with explanatory advice
+            # 4. Non-existent path or file path fails closed (BLOCKED_POLICY)
             rep_nonexistent = audit_repository_policy(tmppath / "does_not_exist_12345")
-            self.assertEqual(rep_nonexistent.status, "PERMITTED")
+            self.assertEqual(rep_nonexistent.status, "BLOCKED_POLICY")
             self.assertIn("does not exist or is not a directory", rep_nonexistent.advice)
 
             file_target = tmppath / "not_a_dir.txt"
             file_target.write_text("plain file", encoding="utf-8")
             rep_file = audit_repository_policy(file_target)
-            self.assertEqual(rep_file.status, "PERMITTED")
+            self.assertEqual(rep_file.status, "BLOCKED_POLICY")
             self.assertIn("does not exist or is not a directory", rep_file.advice)
 
     def test_cli_check_policy_subcommand(self) -> None:
@@ -2921,8 +2926,10 @@ class TestSkillCompiler(unittest.TestCase):
 
     def test_audit_edge_cases_and_serialization(self) -> None:
         rep = audit_skill_manifests("nonexistent_directory_for_audit_test")
-        self.assertTrue(rep.clean)
-        self.assertEqual(rep.violations, [])
+        self.assertFalse(rep.clean)
+        self.assertFalse(rep.passed)
+        self.assertGreater(len(rep.violations), 0)
+        self.assertIsNotNone(rep.error)
 
         finding = SkillSecurityFinding("rule.md", 5, "rule_test", "CRITICAL", "snip", "msg")
         fd = finding.to_dict()
