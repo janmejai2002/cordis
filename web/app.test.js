@@ -13,7 +13,7 @@ const STYLES_CSS = fs.readFileSync(path.join(WEB_DIR, "styles.css"), "utf8");
 const APP_JS = fs.readFileSync(path.join(WEB_DIR, "app.js"), "utf8");
 
 // Single source of truth for measured core test count (`python -m unittest discover -s tests -q`)
-const MEASURED_TEST_COUNT = 373;
+const MEASURED_TEST_COUNT = 432;
 
 test("escapeHtml neutralizes HTML special characters and handles nullish values", () => {
   assert.equal(
@@ -948,4 +948,69 @@ test("Scroll drives active station 0->3, emits cordis:gate-active, earns verdict
     global.window = prevWindow;
     global.CustomEvent = prevCustomEvent;
   }
+});
+
+test("AEO/GEO deliverables: JSON-LD WebSite + v0.4.0, llms.txt, sitemap.xml, robots.txt, and canonical one-liner", () => {
+  const BASE_URL = "https://cordis.janmejai.in/";
+
+  // (i) Parse JSON-LD block as JSON and assert softwareVersion === "0.4.0" + WebSite node exists
+  const ldJsonMatch = INDEX_HTML.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+  assert.ok(ldJsonMatch, "Missing application/ld+json script in web/index.html");
+  const jsonLd = JSON.parse(ldJsonMatch[1]);
+  assert.ok(Array.isArray(jsonLd["@graph"]), "JSON-LD must contain @graph");
+
+  const software = jsonLd["@graph"].find((node) => node["@type"] === "SoftwareApplication");
+  assert.ok(software, "JSON-LD must include SoftwareApplication");
+  assert.equal(software.softwareVersion, "0.4.0");
+
+  const website = jsonLd["@graph"].find((node) => node["@type"] === "WebSite");
+  assert.ok(website, "JSON-LD must include WebSite node");
+  assert.equal(website.name, "Cordis");
+  assert.equal(website.url, BASE_URL);
+  assert.equal(website.inLanguage, "en");
+  assert.deepEqual(website.publisher, { "@id": `${BASE_URL}#organization` });
+
+  // (ii) Assert llms.txt exists, starts with "# Cordis", contains "432 tests", and shares canonical one-liner
+  const llmsPath = path.join(WEB_DIR, "llms.txt");
+  assert.equal(fs.existsSync(llmsPath), true, "web/llms.txt must exist");
+  const llmsTxt = fs.readFileSync(llmsPath, "utf8").replace(/\r\n/g, "\n");
+  assert.ok(llmsTxt.startsWith("# Cordis"), "web/llms.txt must start with '# Cordis'");
+  assert.ok(llmsTxt.includes("432 tests"), "web/llms.txt must contain '432 tests'");
+
+  const metaDescMatch = INDEX_HTML.match(/<meta\s+name="description"\s+content="([^"]+)"/i);
+  assert.ok(metaDescMatch, "Missing <meta name=\"description\"> in web/index.html");
+  const canonicalOneLiner = metaDescMatch[1];
+  assert.equal(software.description, canonicalOneLiner, "JSON-LD description must match meta description");
+  assert.ok(llmsTxt.includes(`> ${canonicalOneLiner}`), "web/llms.txt blockquote must match canonical one-liner");
+
+  const readmePath = path.resolve(WEB_DIR, "..", "README.md");
+  const readmeMd = fs.readFileSync(readmePath, "utf8").replace(/\r\n/g, "\n");
+  const readmeParagraph = readmeMd.split("\n\n")[1].trim();
+  assert.equal(readmeParagraph, canonicalOneLiner, "README.md opening paragraph must match canonical one-liner");
+
+  // (iii) Parse sitemap.xml and assert it contains https://cordis.janmejai.in/
+  const sitemapXml = fs.readFileSync(path.join(WEB_DIR, "sitemap.xml"), "utf8").trim();
+  assert.match(sitemapXml, /^<\?xml\s+version="1\.0"\s+encoding="UTF-8"\?>/);
+  const urlsetMatch = sitemapXml.match(/<urlset\b[^>]*>([\s\S]*)<\/urlset>$/);
+  assert.ok(urlsetMatch, "sitemap.xml must have a valid <urlset> root element");
+  const urlEntries = [...urlsetMatch[1].matchAll(/<url>([\s\S]*?)<\/url>/g)];
+  assert.equal(urlEntries.length, 1, "sitemap.xml should contain exactly one <url> entry");
+  const locs = urlEntries.map((m) => {
+    const locMatch = m[1].match(/<loc>([^<]+)<\/loc>/);
+    assert.ok(locMatch, "Each <url> in sitemap.xml must contain <loc>");
+    return locMatch[1].trim();
+  });
+  assert.ok(locs.includes(BASE_URL), `sitemap.xml must contain ${BASE_URL}`);
+
+  // (iv) Assert robots.txt contains Sitemap and GPTBot (and disallows nothing)
+  const robotsTxt = fs.readFileSync(path.join(WEB_DIR, "robots.txt"), "utf8");
+  assert.ok(robotsTxt.includes("Sitemap:"), "robots.txt must contain Sitemap");
+  for (const bot of ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot", "Bingbot"]) {
+    assert.ok(robotsTxt.includes(bot), `robots.txt must include ${bot}`);
+  }
+  assert.doesNotMatch(robotsTxt, /^Disallow:/im, "robots.txt must disallow nothing");
+
+  // (v) Assert no "373 tests" remains in web/index.html or README.md
+  assert.equal(INDEX_HTML.includes("373 tests"), false, 'web/index.html must not contain "373 tests"');
+  assert.equal(readmeMd.includes("373 tests"), false, 'README.md must not contain "373 tests"');
 });

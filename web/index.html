@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
+  <meta name="description" content="Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.">
   <meta name="theme-color" content="#f4f1ea">
   <title>Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard</title>
   <link rel="canonical" href="https://cordis.janmejai.in/">
@@ -11,14 +11,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cordis">
   <meta property="og:title" content="Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard">
-  <meta property="og:description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
+  <meta property="og:description" content="Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.">
   <meta property="og:url" content="https://cordis.janmejai.in/">
   <meta property="og:image" content="https://cordis.janmejai.in/assets/3d/bench/poster.jpg">
   <meta property="og:image:alt" content="3D diagram of Cordis routing an incoming AI pull request through four checks and blocking fake passes">
   <meta property="og:image:type" content="image/jpeg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard">
-  <meta name="twitter:description" content="Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.">
+  <meta name="twitter:description" content="Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.">
   <meta name="twitter:image" content="https://cordis.janmejai.in/assets/3d/bench/poster.jpg">
   <script type="application/ld+json">
   {
@@ -32,6 +32,15 @@
         "sameAs": "https://github.com/janmejai2002/cordis"
       },
       {
+        "@type": "WebSite",
+        "@id": "https://cordis.janmejai.in/#website",
+        "name": "Cordis",
+        "url": "https://cordis.janmejai.in/",
+        "inLanguage": "en",
+        "description": "Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.",
+        "publisher": { "@id": "https://cordis.janmejai.in/#organization" }
+      },
+      {
         "@type": "SoftwareApplication",
         "@id": "https://cordis.janmejai.in/#software",
         "name": "Cordis",
@@ -41,7 +50,7 @@
         "softwareVersion": "0.4.0",
         "url": "https://cordis.janmejai.in/",
         "sameAs": "https://github.com/janmejai2002/cordis",
-        "description": "Cordis (cordis-verify) catches AI pull requests that pass CI by faking testsâ€”proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.",
+        "description": "Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.",
         "isAccessibleForFree": true,
         "publisher": { "@id": "https://cordis.janmejai.in/#organization" },
         "offers": [
@@ -456,7 +465,7 @@ RULES
           <div class="proof-item"><dd class="tabular">5/5 vs 1/5</dd><dt>Catch rate vs. SWE-bench F2P (0/5 pytest)</dt></div>
           <div class="proof-item"><dd class="tabular">0 Tokens</dd><dt>0 LLM calls &middot; 0 bytes code egress</dt></div>
           <div class="proof-item"><dd class="tabular">0 Deps</dd><dt>Pure Python stdlib (MIT Core)</dt></div>
-          <div class="proof-item"><dd class="tabular">373 tests</dd><dt>Measured suite (Ran 373 tests ... OK)</dt></div>
+          <div class="proof-item"><dd class="tabular">432 tests</dd><dt>Measured suite (Ran 432 tests ... OK)</dt></div>
         </dl>
       </div>
     </section>
@@ -605,7 +614,7 @@ def test_parse_discount_tier_invariants():
             </article>
           </div>
 
-          <p class="evidence-core-note">Separate from the upstream SDK audits above, Cordis&rsquo;s own core engine is verified by <strong>373 tests</strong> (measured: <code>Ran 373 tests ... OK</code>) with <code>dependencies = []</code> in <code>pyproject.toml</code>.</p>
+          <p class="evidence-core-note">Separate from the upstream SDK audits above, Cordis&rsquo;s own core engine is verified by <strong>432 tests</strong> (measured: <code>Ran 432 tests ... OK</code>) with <code>dependencies = []</code> in <code>pyproject.toml</code>.</p>
         </div>
       </div>
     </section>

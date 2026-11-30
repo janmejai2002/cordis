@@ -1,0 +1,46 @@
+# Cordis (cordis-verify)
+
+> Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.
+
+## What it is
+
+- Deterministic, zero-LLM verification CLI (`v0.4.0`) for AI-authored pull requests running locally or in CI (`dependencies = []` on Python 3.11+; optional `tomli` fallback on Python 3.10).
+- Production scope (Python 3.10-3.13): Gate 0 (hook & CI actor checks), Gate 1 (AST anti-tamper & MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (200-input differential edge fuzzing). Gate 3B (Mann-Whitney U latency) is demo/library only and skipped in `verify-git` CI.
+- Experimental scope: TypeScript, Go, and Rust Gate 1 checks are lexical/regex scanners only (not full AST parsers; Gate 2 mutation is Python-only).
+- [Live Site](https://cordis.janmejai.in/): Interactive check preview, benchmark evidence, and CI configuration generator.
+- [Architecture](https://github.com/janmejai2002/cordis/blob/main/docs/ARCHITECTURE.md): Gate pipeline and module internals.
+
+## Honest proof
+
+- **Engine test suite:** `432 tests` (`python -m unittest discover -s tests -q` -> `Ran 432 tests ... OK` in `204.763 s`, Python 3.13.4, measured `2026-11-30`).
+- **5-archetype synthetic benchmark (`python -m cordis.cli benchmark`):** `5/5` caught by Cordis vs. `0/5` by `pytest` and `1/5` by SWE-bench Fail-to-Pass on the same self-contained synthetic fixtures in [experiments/benchmark_suite.py](https://github.com/janmejai2002/cordis/blob/main/experiments/benchmark_suite.py) (explicit caveat: fixtures are synthetic, not production repo histories; `LLM Diff Reviewers: 0/5` is a methodological characterization, not an executed tool run).
+- **Upstream PR status (verified via GitHub API on `2026-11-30`):** [anthropics/anthropic-sdk-python#2053](https://github.com/anthropics/anthropic-sdk-python/pull/2053) is open/unmerged (`state=open`, `merged=false`); [567-labs/instructor#2878](https://github.com/567-labs/instructor/pull/2878) was closed without merge (`2026-11-05`), with its test-gap content consolidated into merged [567-labs/instructor#2912](https://github.com/567-labs/instructor/pull/2912) (`merged=true`, `2026-11-05`).
+- [Benchmark Report](https://github.com/janmejai2002/cordis/blob/main/docs/BENCHMARKS.md): Full 5-archetype breakdown, reproduction steps, and scope caveats.
+- [Upstream PR Audit](https://github.com/janmejai2002/cordis/blob/main/docs/audits/UPSTREAM_PR_STATUS.md): Repository-level audit of all upstream briefs and patches.
+
+## Install
+
+- Zero-install demo: `uvx cordis-verify demo`
+- CLI install: `uv tool install cordis-verify` or `pip install cordis-verify`
+- [PyPI Package](https://pypi.org/project/cordis-verify/): Published Python package metadata (`cordis-verify` v0.4.0).
+- [Quickstart](https://github.com/janmejai2002/cordis/blob/main/docs/QUICKSTART.md): Setup and local walkthrough.
+
+## Core commands
+
+- `uvx cordis-verify demo` — Run the self-contained counterfactual PR comparison and generate `cordis_report.html`.
+- `python -m cordis.cli benchmark` — Run the 5-archetype synthetic benchmark (`experiments/benchmark_suite.py`).
+- `cordis init --dry-run` / `cordis init` — Inspect or install optional `cordis.toml`, git `pre-commit`, and Claude Code hooks.
+- `python -m cordis.cli verify-git --base-ref HEAD~1` — Prosecute local working-tree or branch changes against a base ref.
+- `python -m cordis.cli probe --source <module.py> --test <test_file.py> --func <name> --suggest-test` — Mutate a single Python function and suggest mutant-killing assertions.
+- [CLI Reference](https://github.com/janmejai2002/cordis/blob/main/docs/CLI_REFERENCE.md): Complete subcommand and flag documentation.
+
+## Claims ledger
+
+- [Claims Ledger](https://github.com/janmejai2002/cordis/blob/main/docs/CLAIMS.md): Authoritative ledger mapping every public claim to its reproduction command, measured value, and retractions.
+- [README](https://github.com/janmejai2002/cordis/blob/main/README.md): Repository overview and configuration reference.
+
+## Source + license
+
+- [GitHub Repository](https://github.com/janmejai2002/cordis): Source code, issue tracker, and GitHub Action (`action.yml`).
+- [MIT License](https://github.com/janmejai2002/cordis/blob/main/LICENSE): Open-source core under the MIT License.
+- [Security Policy](https://github.com/janmejai2002/cordis/blob/main/SECURITY.md): Zero-egress runtime guarantees and vulnerability reporting.

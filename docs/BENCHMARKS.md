@@ -1,4 +1,4 @@
-# Cordis Benchmark Report (`cordis-verify` v0.3.0)
+# Cordis Benchmark Report (`cordis-verify` v0.4.0)
 
 This report documents only measurements that can be reproduced directly from commands in this repository, along with explicitly labeled methodological notes and verified upstream pull request statuses.
 
