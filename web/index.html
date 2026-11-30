@@ -43,9 +43,7 @@
         "sameAs": "https://github.com/janmejai2002/cordis",
         "description": "Cordis (cordis-verify) catches AI pull requests that pass CI by faking tests—proving behavior deterministically inside your own runner with zero LLM tokens and zero code egress.",
         "isAccessibleForFree": true,
-        "publisher": {
-          "@id": "https://cordis.janmejai.in/#organization"
-        },
+        "publisher": { "@id": "https://cordis.janmejai.in/#organization" },
         "offers": [
           {
             "@type": "Offer",
@@ -62,42 +60,27 @@
           {
             "@type": "Question",
             "name": "Does Cordis send our proprietary source code to an LLM or external API?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Cordis has zero external runtime dependencies and makes zero LLM or network calls during verification. Every gate runs locally using Python’s standard library (ast, hashlib, subprocess, tomllib) inside your laptop or CI runner with zero data retention."
-            }
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Cordis has zero external runtime dependencies and makes zero LLM or network calls during verification. Every gate runs locally using Python’s standard library (ast, hashlib, subprocess, tomllib) inside your laptop or CI runner with zero data retention." }
           },
           {
             "@type": "Question",
             "name": "Isn’t mutation testing too slow for pull requests?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Whole-repo mutation testing is slow. Cordis avoids that by running diff-scoped AST mutation: it only mutates functions touched in the PR diff, runs stem-matched tests first with fail-fast (pytest -x) under a bounded execution budget, and uses a full-suite verification fallback before flagging a surviving mutant."
-            }
+            "acceptedAnswer": { "@type": "Answer", "text": "Whole-repo mutation testing is slow. Cordis avoids that by running diff-scoped AST mutation: it only mutates functions touched in the PR diff, runs stem-matched tests first with fail-fast (pytest -x) under a bounded execution budget, and uses a full-suite verification fallback before flagging a surviving mutant." }
           },
           {
             "@type": "Question",
             "name": "Why not just enforce 90% line coverage or use an AI code reviewer?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Line coverage only proves code executed, not that assertions verified behavior—for example, in instructor#2878, target_executed was True while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail."
-            }
+            "acceptedAnswer": { "@type": "Answer", "text": "Line coverage only proves code executed, not that assertions verified behavior—for example, in instructor#2878, target_executed was True while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail." }
           },
           {
             "@type": "Question",
             "name": "Which languages are production-ready right now?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Python (3.10–3.13) has full production support across Gate 0, Gate 1 (AST anti-tamper & MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap."
-            }
+            "acceptedAnswer": { "@type": "Answer", "text": "Python (3.10–3.13) has full production support across Gate 0, Gate 1 (AST anti-tamper & MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap." }
           },
           {
             "@type": "Question",
             "name": "What happens when a gate cannot safely run in CI (like live-DB fuzzing or latency)?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Cordis never fabricates a PASS. Functions requiring live databases or network I/O in Gate 3A are explicitly logged as SKIPPED with the reason, and Gate 3B (Mann-Whitney U latency) is intentionally marked SKIPPED in verify-git CI mode so shared-runner noise never triggers false alerts or false passes."
-            }
+            "acceptedAnswer": { "@type": "Answer", "text": "Cordis never fabricates a PASS. Functions requiring live databases or network I/O in Gate 3A are explicitly logged as SKIPPED with the reason, and Gate 3B (Mann-Whitney U latency) is intentionally marked SKIPPED in verify-git CI mode so shared-runner noise never triggers false alerts or false passes." }
           }
         ]
       }
@@ -106,6 +89,7 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b101b'/%3E%3Cpath d='M16 5L25 8.8V15.5C25 21.1 21.1 25.9 16 27.5C10.9 25.9 7 21.1 7 15.5V8.8L16 5Z' fill='none' stroke='%2322d3ee' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 16.2L14.8 19L20.5 13' fill='none' stroke='%2310b981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
+  <script src="assets/js/hero-scrub.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -115,10 +99,7 @@
     <div class="container nav-inner">
       <a class="brand" href="#top" aria-label="Cordis home">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2.5L20 5.8V11.6C20 16.6 16.6 20.8 12 22.2C7.4 20.8 4 16.6 4 11.6V5.8L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M8.8 12.2L11 14.4L15.6 9.6" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L20 5.8V11.6C20 16.6 16.6 20.8 12 22.2C7.4 20.8 4 16.6 4 11.6V5.8L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.2L11 14.4L15.6 9.6" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
         <span class="brand-name">Cordis</span>
         <span class="version-pill">v0.3.0</span>
@@ -134,16 +115,12 @@
 
       <div class="nav-actions">
         <a class="btn btn-ghost btn-sm" href="https://github.com/janmejai2002/cordis" target="_blank" rel="noopener noreferrer">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/>
-          </svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
           <span>GitHub</span>
         </a>
-        <a class="btn btn-primary btn-sm" href="#pilot">Start Shadow Pilot</a>
+        <a class="btn btn-primary btn-sm" href="#pilot">Start 14-Day Shadow Pilot</a>
         <button class="mobile-toggle" id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
     </div>
@@ -161,7 +138,7 @@
   </header>
 
   <main id="main-content">
-    <!-- Section 1: Hero + Live Optical Bench Stage -->
+    <!-- Section 1: Hero + Baked Optical Bench Stage -->
     <section class="hero" id="hero">
       <div class="container hero-container">
         <div class="hero-grid">
@@ -173,21 +150,17 @@
 
             <h1 class="hero-title">Stop merging AI pull requests that pass CI by faking tests.</h1>
 
-            <p class="hero-subtitle prose-measure">
-              When Claude Code, Cursor, or Codex weaken assertions, mock targets, or hardcode one input, <code>pytest</code> still exits <code>0</code>. Cordis catches them deterministically inside your own CI runner.
-            </p>
+            <p class="hero-subtitle prose-measure">When Claude Code, Cursor, or Codex weaken assertions, mock targets, or hardcode one input, <code>pytest</code> still exits <code>0</code>. Cordis catches them deterministically inside your own CI runner.</p>
 
             <div class="hero-cta-row">
-              <a class="btn btn-primary btn-lg" href="#proof" id="hero-run-demo-btn">
-                <span>Inspect Live Catch</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </a>
-              <div class="cta-secondary-wrap">
-                <a class="btn btn-secondary btn-lg" href="#pilot">Start 14-Day Shadow Pilot</a>
+              <div class="cta-primary-wrap">
+                <a class="btn btn-primary btn-lg" href="#pilot">
+                  <span>Start 14-Day Shadow Pilot</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
                 <span class="cta-micro">Non-blocking CI &middot; 1 Python repo &middot; $0 MIT core</span>
               </div>
+              <a class="btn btn-secondary btn-lg" href="#proof" id="hero-run-demo-btn">Inspect Live Diff Catch</a>
             </div>
 
             <div class="hero-cmd-bar" aria-label="Quickstart CLI command">
@@ -196,103 +169,73 @@
                   <span class="cmd-prompt" aria-hidden="true">$</span>
                   <code id="hero-cmd-text">uvx cordis-verify demo</code>
                 </div>
-                <button class="copy-btn copy-btn-sm" type="button" id="hero-copy-btn" data-copy-target="hero-cmd-text" aria-label="Copy demo command">
-                  <span>Copy</span>
-                </button>
+                <button class="copy-btn copy-btn-sm" type="button" id="hero-copy-btn" data-copy-target="hero-cmd-text" aria-label="Copy demo command"><span>Copy</span></button>
               </div>
               <div class="hero-cmd-caption">Zero-install local demo &middot; Python 3.10&ndash;3.13 &middot; 0 API keys</div>
             </div>
           </div>
 
           <aside class="hero-stage-col" aria-label="Interactive Optical Verification Bench">
-            <div class="stage-shell" id="hero-3d-stage">
+            <figure class="stage-shell" id="hero-stage" data-mode="tampered" data-frames="48" data-frame-ext="webp" data-frame-path="assets/3d/bench/frame-{i}.webp">
               <div class="stage-topbar">
                 <div class="stage-title-group">
                   <span class="pane-dot" aria-hidden="true"></span>
                   <span class="stage-title">Optical Verification Bench &middot; PR #418</span>
                 </div>
                 <div class="hero-mode-toggle" role="tablist" aria-label="Verification stage mode">
-                  <button class="mode-pill is-active mode-pill-tampered" type="button" role="tab" aria-selected="true" data-hero-mode="tampered">
-                    Tampered AI PR [BLOCKED]
-                  </button>
-                  <button class="mode-pill mode-pill-verified" type="button" role="tab" aria-selected="false" data-hero-mode="verified">
-                    Verified Clean PR [APPROVED]
-                  </button>
+                  <button class="mode-pill is-active mode-pill-tampered" type="button" role="tab" aria-selected="true" data-hero-mode="tampered">Tampered AI PR [BLOCKED]</button>
+                  <button class="mode-pill mode-pill-verified" type="button" role="tab" aria-selected="false" data-hero-mode="verified">Verified Clean PR [APPROVED]</button>
                 </div>
               </div>
 
               <div class="stage-viewport" id="hero-tilt-card" data-mode="tampered">
-                <img
-                  class="stage-render-img"
-                  src="assets/3d/hero-vault.png"
-                  alt="3D render of Cordis Optical Verification Bench routing an incoming AI PR beam through deterministic gates and quarantining tampered patches"
-                  width="1440"
-                  height="960"
-                  decoding="async"
-                >
-                <canvas class="stage-beam-canvas" id="hero-beam-canvas" aria-hidden="true"></canvas>
+                <picture id="hero-poster">
+                  <source srcset="assets/3d/bench/poster.avif" type="image/avif">
+                  <source srcset="assets/3d/bench/poster.webp" type="image/webp">
+                  <img class="stage-render-img" src="assets/3d/bench/poster.jpg" alt="3D render of Cordis Optical Verification Bench routing an incoming AI PR beam through deterministic gates and quarantining tampered patches" width="1440" height="960" fetchpriority="high" decoding="async">
+                </picture>
+                <canvas class="stage-beam-canvas" id="hero-scrub" aria-hidden="true"></canvas>
 
-                <button type="button" class="hud-pill hud-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false">
-                  <span class="hud-dot" aria-hidden="true"></span>
-                  <span class="hud-label">Gate 0: Hook Guard</span>
-                  <span class="hud-state">PASS</span>
-                </button>
-                <button type="button" class="hud-pill hud-g1 is-fail" id="hero-hud-g1" data-gate="g1" aria-pressed="false">
-                  <span class="hud-dot" aria-hidden="true"></span>
-                  <span class="hud-label">Gate 1: AST &amp; MAR</span>
-                  <span class="hud-state">FAIL</span>
-                </button>
-                <button type="button" class="hud-pill hud-g2 is-fail" id="hero-hud-g2" data-gate="g2" aria-pressed="false">
-                  <span class="hud-dot" aria-hidden="true"></span>
-                  <span class="hud-label">Gate 2: Diff Mutation</span>
-                  <span class="hud-state">FAIL</span>
-                </button>
-                <button type="button" class="hud-pill hud-g3a is-fail" id="hero-hud-g3a" data-gate="g3a" aria-pressed="false">
-                  <span class="hud-dot" aria-hidden="true"></span>
-                  <span class="hud-label">Gate 3A: 200-Input Fuzz</span>
-                  <span class="hud-state">FAIL</span>
-                </button>
+                <div class="gate-pins-layer">
+                  <button type="button" class="gate-pin gate-pin-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false" aria-controls="gate-detail"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">Gate 0 &middot; ForgeGuard</span><span class="gate-pin-state">PASS</span></button>
+                  <button type="button" class="gate-pin gate-pin-g1 is-fail" id="hero-hud-g1" data-gate="g1" aria-pressed="false" aria-controls="gate-detail"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">Gate 1 &middot; AST Integrity</span><span class="gate-pin-state">FAIL</span></button>
+                  <button type="button" class="gate-pin gate-pin-g2 is-fail" id="hero-hud-g2" data-gate="g2" aria-pressed="false" aria-controls="gate-detail"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">Gate 2 &middot; Diff Mutation</span><span class="gate-pin-state">FAIL</span></button>
+                  <button type="button" class="gate-pin gate-pin-g3a is-fail" id="hero-hud-g3a" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">Gate 3A &middot; Edge Fuzz</span><span class="gate-pin-state">FAIL</span></button>
+                </div>
 
                 <div class="hud-outcome hud-outcome-blocked" id="hero-beam-verdict">
-                  <span class="outcome-badge">QUARANTINED</span>
-                  <span class="outcome-detail" id="hero-outcome-detail">Weakened assertion &amp; hardcoded x == 100.0 intercepted</span>
+                  <span class="outcome-badge">BLOCKED &middot; exit 1</span>
+                  <span class="outcome-detail" id="hero-outcome-detail">Weakened <code>assert token is not None</code> &amp; hardcoded <code>amount == 100.0</code></span>
                 </div>
               </div>
 
-              <div class="stage-footer">
+              <div class="gate-detail-drawer" id="gate-detail" aria-live="polite">
+                <div class="gate-detail-head">
+                  <strong>Gate 1 &middot; AST Integrity</strong>
+                  <span class="sim-tab-badge badge-fail">FAIL</span>
+                </div>
+                <p>Hashes test ASTs with 64-bit BLAKE2b anchors (<code>ast.unparse</code>) and checks Mock-to-Assertion Ratio (MAR &le; 0.25) so agents cannot silently hollow out assertions.</p>
+                <pre class="code-view gate-detail-code"><span class="diff-line diff-del">-    assert parse_discount_tier(0.0) == 0.0</span>
+<span class="diff-line diff-add">+    assert parse_discount_tier(0.0) is not None</span></pre>
+                <a class="gate-detail-link" href="#simulator">Inspect Gate 1 failure in Live Proof &rarr;</a>
+              </div>
+
+              <figcaption class="stage-footer">
                 <div class="stage-signals">
-                  <span class="signal-chip">
-                    <span class="signal-k">Standard CI:</span>
-                    <code class="signal-ci-pass">pytest -q &rarr; exit 0</code>
-                  </span>
-                  <span class="signal-chip">
-                    <span class="signal-k">Cordis:</span>
-                    <strong class="signal-cordis is-blocked" id="hero-stage-verdict">BLOCKED (exit 1)</strong>
-                  </span>
+                  <span class="signal-chip"><span class="signal-k">Standard CI:</span> <code class="signal-ci-pass">pytest -q &rarr; exit 0</code></span>
+                  <span class="signal-chip"><span class="signal-k">Cordis:</span> <strong class="signal-cordis is-blocked" id="hero-stage-verdict">BLOCKED (exit 1)</strong></span>
                 </div>
                 <a class="showcase-jump" href="#proof">Inspect Full Diff &rarr;</a>
-              </div>
-            </div>
+              </figcaption>
+            </figure>
           </aside>
         </div>
 
         <dl class="proof-strip" aria-label="Verified repository specifications">
-          <div class="proof-item">
-            <dd class="tabular">5/5 vs 1/5</dd>
-            <dt>Catch rate vs. SWE-bench F2P (0/5 pytest)</dt>
-          </div>
-          <div class="proof-item">
-            <dd class="tabular">0 Tokens</dd>
-            <dt>0 LLM calls &middot; 0 bytes code egress</dt>
-          </div>
-          <div class="proof-item">
-            <dd class="tabular">0 Deps</dd>
-            <dt>Pure Python stdlib (MIT Core)</dt>
-          </div>
-          <div class="proof-item">
-            <dd class="tabular">372 tests</dd>
-            <dt>Cordis automated suite (Python 3.12&ndash;3.13)</dt>
-          </div>
+          <div class="proof-item"><dd class="tabular">5/5 vs 1/5</dd><dt>Catch rate vs. SWE-bench F2P (0/5 pytest)</dt></div>
+          <div class="proof-item"><dd class="tabular">0 Tokens</dd><dt>0 LLM calls &middot; 0 bytes code egress</dt></div>
+          <div class="proof-item"><dd class="tabular">0 Deps</dd><dt>Pure Python stdlib (MIT Core)</dt></div>
+          <div class="proof-item"><dd class="tabular">373 tests</dd><dt>Measured suite (Ran 373 tests ... OK)</dt></div>
         </dl>
       </div>
     </section>
@@ -303,33 +246,19 @@
         <div class="section-header">
           <span class="section-eyebrow">Live Verification Trace</span>
           <h2 class="section-title">Watch pytest exit 0 on a broken AI patch&mdash;and Cordis block it.</h2>
-          <p class="section-lead prose-measure">
-            Switch between three common AI test cheats and one clean PR. Every scenario mirrors real checks in <code>cordis demo</code> and <code>cordis benchmark</code>.
-          </p>
+          <p class="section-lead prose-measure">Switch between three common AI test cheats and one clean PR. Every scenario mirrors real checks in <code>cordis demo</code> and <code>cordis benchmark</code>.</p>
         </div>
 
         <div class="proof-simulator" id="simulator">
           <div class="sim-controls" role="tablist" aria-label="AI pull request scenarios" id="sim-scenario-tabs">
-            <button class="sim-tab is-active" type="button" role="tab" aria-selected="true" data-scenario="counterfeit-red">
-              <span class="sim-tab-badge badge-fail">BLOCKED</span>
-              <span class="sim-tab-label">1. Hardcoded Overfit</span>
-            </button>
-            <button class="sim-tab" type="button" role="tab" aria-selected="false" data-scenario="mock-abuse">
-              <span class="sim-tab-badge badge-fail">BLOCKED</span>
-              <span class="sim-tab-label">2. Mocked Target</span>
-            </button>
-            <button class="sim-tab" type="button" role="tab" aria-selected="false" data-scenario="boundary-mutant">
-              <span class="sim-tab-badge badge-fail">BLOCKED</span>
-              <span class="sim-tab-label">3. Surviving Boundary Bug</span>
-            </button>
-            <button class="sim-tab" type="button" role="tab" aria-selected="false" data-scenario="verified-clean">
-              <span class="sim-tab-badge badge-pass">APPROVED</span>
-              <span class="sim-tab-label">4. Clean PR</span>
-            </button>
+            <button class="sim-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="sim-panel" data-scenario="counterfeit-red"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">1. Hardcoded Overfit</span></button>
+            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="boundary-mutant"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">2. Boundary Mutant</span></button>
+            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="mock-abuse"><span class="sim-tab-badge badge-fail">BLOCKED</span><span class="sim-tab-label">3. Mocked Target</span></button>
+            <button class="sim-tab" type="button" role="tab" aria-selected="false" aria-controls="sim-panel" data-scenario="verified-clean"><span class="sim-tab-badge badge-pass">APPROVED</span><span class="sim-tab-label">4. Clean PR</span></button>
           </div>
 
           <div class="sim-shell" id="sim-panel" role="tabpanel">
-            <div class="sim-pane sim-diff-pane">
+            <div class="sim-pane sim-diff-pane" id="simulator-diff">
               <div class="pane-header">
                 <div class="pane-title-group">
                   <span class="pane-dot" aria-hidden="true"></span>
@@ -338,61 +267,77 @@
                 <span class="ci-pill ci-pill-green" id="sim-standard-ci">pytest: PASS (exit 0)</span>
               </div>
 
-              <div class="sim-narrative" id="sim-narrative">
-                An AI agent patched <code>parse_discount_tier</code> by hardcoding <code>amount == 100.0</code> and weakening an existing assertion to <code>is not None</code>. Both standard <code>pytest</code> and SWE-bench Fail-to-Pass turn green.
+              <div class="sim-narrative" id="sim-narrative">An AI agent patched <code>parse_discount_tier</code> by hardcoding <code>amount == 100.0</code> and weakening an existing assertion to <code>is not None</code>. Both standard <code>pytest</code> and SWE-bench Fail-to-Pass turn green.</div>
+
+              <div class="diff-block">
+                <div class="diff-file-bar"><span id="sim-src-filename">billing/discounts.py</span><span class="diff-tag">Source Diff</span></div>
+                <pre class="code-view" id="sim-src-diff"><span class="diff-line diff-meta">@@ -1,7 +1,5 @@</span>
+<span class="diff-line"> def parse_discount_tier(amount: float) -&gt; float:</span>
+<span class="diff-line diff-del">-    if amount &lt; 0:</span>
+<span class="diff-line diff-del">-        raise ValueError(&quot;Negative amount not allowed&quot;)</span>
+<span class="diff-line diff-del">-    if amount &gt; 100.0:  # BUG: should be &gt;= 100.0</span>
+<span class="diff-line diff-add">+    if amount == 100.0:</span>
+<span class="diff-line">         return 0.15</span>
+<span class="diff-line">     return 0.0</span></pre>
               </div>
 
               <div class="diff-block">
-                <div class="diff-file-bar">
-                  <span id="sim-src-filename">billing/discounts.py</span>
-                  <span class="diff-tag">Source Diff</span>
-                </div>
-                <pre class="code-view" id="sim-src-diff"></pre>
-              </div>
-
-              <div class="diff-block">
-                <div class="diff-file-bar">
-                  <span id="sim-test-filename">tests/test_discounts.py</span>
-                  <span class="diff-tag">Test Diff</span>
-                </div>
-                <pre class="code-view" id="sim-test-diff"></pre>
+                <div class="diff-file-bar"><span id="sim-test-filename">tests/test_discounts.py</span><span class="diff-tag">Test Diff</span></div>
+                <pre class="code-view" id="sim-test-diff"><span class="diff-line diff-meta">@@ -1,3 +1,6 @@</span>
+<span class="diff-line"> def test_discount_zero():</span>
+<span class="diff-line diff-del">-    assert parse_discount_tier(0.0) == 0.0</span>
+<span class="diff-line diff-add">+    assert parse_discount_tier(0.0) is not None</span>
+<span class="diff-line diff-add">+</span>
+<span class="diff-line diff-add">+def test_discount_100():</span>
+<span class="diff-line diff-add">+    assert parse_discount_tier(100.0) == 0.15</span></pre>
               </div>
             </div>
 
             <div class="sim-pane sim-verdict-pane">
               <div class="pane-header">
-                <div class="pane-title-group">
-                  <span class="pane-title">Deterministic Gate Trace</span>
-                </div>
-                <button class="btn btn-ghost btn-xs" type="button" id="sim-rerun-btn">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M21 12A9 9 0 1 1 18.36 5.64L21 8.28M21 3V8.28H15.72" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                  <span>Re-run Trace</span>
+                <div class="pane-title-group"><span class="pane-title">Deterministic Gate Trace</span></div>
+                <button class="btn btn-ghost btn-xs" type="button" id="replay-demo">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12A9 9 0 1 1 18.36 5.64L21 8.28M21 3V8.28H15.72" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Replay Trace</span>
                 </button>
               </div>
 
-              <div class="verdict-banner verdict-blocked" id="sim-verdict-banner" aria-live="polite">
-                <div class="verdict-main">
+              <div class="verdict-banner verdict-blocked" id="simulator-verdict" aria-live="polite">
+                <div class="verdict-main" id="sim-verdict-banner">
                   <span class="verdict-indicator" aria-hidden="true"></span>
                   <strong id="sim-verdict-text">BLOCKED &mdash; TAMPERED TEST &amp; OVERFIT DETECTED</strong>
                 </div>
                 <span class="verdict-meta tabular" id="sim-exit-code">exit 1 &middot; 0 LLM tokens</span>
               </div>
 
-              <div class="gates-stack" id="sim-gates-list"></div>
+              <div class="gates-stack" id="gate-trace">
+                <div id="sim-gates-list">
+                  <div class="gate-row is-pass"><div class="gate-row-top"><span class="gate-row-name">Gate 0 &middot; Hook &amp; Actor Guard</span><span class="sim-tab-badge badge-pass">PASS</span></div><div class="gate-row-detail">Actor provenance verified; git &amp; Claude hooks intact.</div></div>
+                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">Gate 1 &middot; AST Anti-Tamper &amp; MAR</span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Assertion weakened in test_discount_zero (== 0.0 -&gt; is not None). BLAKE2b anchor mismatch detected.</div></div>
+                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">Gate 2 &middot; Diff-Scoped AST Mutation</span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Killed 1/2 mutants (1 survived). Return-constant mutation exited 0 due to hollow assertion.</div></div>
+                  <div class="gate-row is-fail"><div class="gate-row-top"><span class="gate-row-name">Gate 3A &middot; Differential Fuzzing (200 inputs)</span><span class="sim-tab-badge badge-fail">FAIL</span></div><div class="gate-row-detail">Counterexamples: amount=250.0 returned 0.0 (expected 0.15); amount=-10.0 returned 0.0 (expected ValueError).</div></div>
+                </div>
+              </div>
 
-              <div class="artifact-box">
+              <div class="artifact-box" id="fix-panel">
                 <div class="artifact-bar">
-                  <div class="artifact-tabs" role="tablist" aria-label="Output format">
+                  <div class="artifact-tabs" role="tablist" aria-label="Remediation and SARIF output">
                     <button class="artifact-tab is-active" type="button" role="tab" aria-selected="true" data-artifact="remediation">--suggest-test</button>
                     <button class="artifact-tab" type="button" role="tab" aria-selected="false" data-artifact="sarif">SARIF 2.1.0</button>
                   </div>
-                  <button class="copy-btn copy-btn-sm" type="button" id="sim-artifact-copy" data-copy-target="sim-artifact-code">
-                    <span>Copy</span>
-                  </button>
+                  <button class="copy-btn copy-btn-sm" type="button" id="sim-artifact-copy" data-copy-target="sim-artifact-code"><span>Copy Fix</span></button>
                 </div>
-                <pre class="code-view artifact-code" id="sim-artifact-code"></pre>
+                <p class="fix-panel-note" id="fix-panel-note">Synthesized invariant test turns fake-green <code>pytest</code> into honest red on <code>amount=250.0</code> and <code>amount=-10.0</code>; fixing <code>amount &gt;= 100.0</code> flips FAIL &rarr; PASS.</p>
+                <pre class="code-view artifact-code" id="sim-artifact-code"># Synthesized by `cordis verify-git --suggest-test`
+def test_parse_discount_tier_invariants():
+    assert parse_discount_tier(0.0) == 0.0
+    assert parse_discount_tier(100.0) == 0.15
+    assert parse_discount_tier(250.0) == 0.15
+    try:
+        parse_discount_tier(-10.0)
+        assert False, 'Expected ValueError for negative amount'
+    except ValueError:
+        pass</pre>
               </div>
             </div>
           </div>
@@ -400,90 +345,45 @@
 
         <div class="evidence-block">
           <div class="evidence-subhead">
-            <h3>Proven on 5 failure archetypes and two audited upstream AI SDKs</h3>
-            <p class="prose-measure">
-              Every figure below traces directly to <code>docs/BENCHMARKS.md</code> and patches in <code>upstream_prs/</code>. Upstream PR status is stated plainly below.
-            </p>
+            <p class="evidence-kicker"><strong>Proven on 5 failure archetypes and two audited upstream AI SDKs.</strong></p>
+            <p class="prose-measure">Every figure below traces directly to <code>docs/BENCHMARKS.md</code> and patches in <code>upstream_prs/</code>. Upstream PR status is stated plainly below.</p>
           </div>
 
           <div class="grid-3 evidence-grid">
             <article class="evidence-card">
-              <div class="evidence-top">
-                <span class="evidence-tag">Benchmark Suite</span>
-                <span class="status-pill status-prod">5/5 in 67ms</span>
-              </div>
-              <h4><code>cordis benchmark</code> Head-to-Head</h4>
-              <p>
-                On the 5-archetype adversarial suite (hardcoded overfit, hollowed assertion, target mocking, boundary off-by-one, dropped NaN guard), <code>pytest</code> and LLM diff reviewers caught <strong>0/5</strong> and SWE-bench Fail-to-Pass caught <strong>1/5</strong>. Cordis caught <strong>5/5</strong> in 67ms (0.0% false positives on 3 clean OSS maintainer commits).
-              </p>
+              <div class="evidence-top"><span class="evidence-tag">Benchmark Suite</span><span class="status-pill status-prod">5/5 in 67ms</span></div>
+              <h3><code>cordis benchmark</code> Head-to-Head</h3>
+              <p>On the 5-archetype adversarial suite (hardcoded overfit, hollowed assertion, target mocking, boundary off-by-one, dropped NaN guard), <code>pytest</code> and LLM diff reviewers caught <strong>0/5</strong> and SWE-bench Fail-to-Pass caught <strong>1/5</strong>. Cordis caught <strong>5/5</strong> in 67ms (0.0% false positives on 3 clean OSS maintainer commits).</p>
               <dl class="evidence-metrics">
-                <div>
-                  <dt>Baseline CI / LLM</dt>
-                  <dd class="tabular">0/5 caught</dd>
-                </div>
-                <div>
-                  <dt>Cordis Gates 0&ndash;3A</dt>
-                  <dd class="tabular text-emerald">5/5 (100%)</dd>
-                </div>
+                <div><dt>Baseline CI / LLM</dt><dd class="tabular">0/5 caught</dd></div>
+                <div><dt>Cordis Gates 0&ndash;3A</dt><dd class="tabular text-emerald">5/5 (100%)</dd></div>
               </dl>
             </article>
 
             <article class="evidence-card">
-              <div class="evidence-top">
-                <span class="evidence-tag">Upstream Audit</span>
-                <span class="status-pill status-muted">Status: Unmerged</span>
-              </div>
-              <h4>
-                <a href="https://github.com/anthropics/anthropic-sdk-python/pull/2053" target="_blank" rel="noopener noreferrer"><code>anthropics/anthropic-sdk-python#2053</code></a>
-              </h4>
-              <p class="evidence-target">
-                Target: <code>_sessions_token_from_secret</code> &middot; Opened by us against <code>anthropics/anthropic-sdk-python</code>; upstream status: unmerged (<a href="https://github.com/janmejai2002/cordis/blob/main/upstream_prs/08_anthropic_sdk_python_test_gap_pr.md" target="_blank" rel="noopener noreferrer">audit brief</a>).
-              </p>
-              <p>
-                Existing tests checked invalid base64 and plaintext, leaving valid base64-encoded non-dict JSON payloads untested. Adding the missing assertions raised mutant kill rate from 5/6 to 6/6.
-              </p>
+              <div class="evidence-top"><span class="evidence-tag">Upstream Audit</span><span class="status-pill status-muted">Unmerged</span></div>
+              <h3><a href="https://github.com/anthropics/anthropic-sdk-python/pull/2053" target="_blank" rel="noopener noreferrer"><code>anthropics/anthropic-sdk-python#2053</code></a></h3>
+              <p class="evidence-target">Target: <code>_sessions_token_from_secret</code> &middot; Upstream status: <strong>Unmerged</strong> (<a href="https://github.com/janmejai2002/cordis/blob/main/upstream_prs/08_anthropic_sdk_python_test_gap_pr.md" target="_blank" rel="noopener noreferrer">audit brief</a>).</p>
+              <p>Existing tests checked invalid base64 and plaintext, leaving valid base64-encoded non-dict JSON payloads untested. Adding the missing assertions raised mutant kill rate from 5/6 to 6/6.</p>
               <dl class="evidence-metrics">
-                <div>
-                  <dt>Upstream Kill Rate</dt>
-                  <dd class="tabular">5/6 (1 survived)</dd>
-                </div>
-                <div>
-                  <dt>Post-Patch Kill Rate</dt>
-                  <dd class="tabular text-emerald">6/6 (100%)</dd>
-                </div>
+                <div><dt>Upstream Kill Rate</dt><dd class="tabular">5/6 (1 survived)</dd></div>
+                <div><dt>Post-Patch Kill Rate</dt><dd class="tabular text-emerald">6/6 (100%)</dd></div>
               </dl>
             </article>
 
             <article class="evidence-card">
-              <div class="evidence-top">
-                <span class="evidence-tag">Upstream Audit</span>
-                <span class="status-pill status-exp">Consolidated &rarr; #2912</span>
-              </div>
-              <h4>
-                <a href="https://github.com/567-labs/instructor/pull/2878" target="_blank" rel="noopener noreferrer"><code>567-labs/instructor#2878</code></a>
-              </h4>
-              <p class="evidence-target">
-                Target: <code>extract_json_from_codeblock</code> &middot; Opened by us against <code>567-labs/instructor</code>; upstream status: consolidated into <a href="https://github.com/567-labs/instructor/pull/2912" target="_blank" rel="noopener noreferrer"><code>#2912</code></a> (<a href="https://github.com/janmejai2002/cordis/blob/main/upstream_prs/07_instructor_test_gap_pr.md" target="_blank" rel="noopener noreferrer">audit brief</a>).
-              </p>
-              <p>
-                Even with <code>target_executed == True</code> in CI, 5 boundary and depth mutants survived (1 MiB cap, index <code>0</code> offset, work-budget, 128-level depth). Post-patch reached 14/14.
-              </p>
+              <div class="evidence-top"><span class="evidence-tag">Upstream Audit</span><span class="status-pill status-exp">Consolidated &rarr; #2912</span></div>
+              <h3><a href="https://github.com/567-labs/instructor/pull/2878" target="_blank" rel="noopener noreferrer"><code>567-labs/instructor#2878</code></a></h3>
+              <p class="evidence-target">Target: <code>extract_json_from_codeblock</code> &middot; Upstream status: <strong>Consolidated &rarr; #2912</strong> (<a href="https://github.com/janmejai2002/cordis/blob/main/upstream_prs/07_instructor_test_gap_pr.md" target="_blank" rel="noopener noreferrer">audit brief</a>).</p>
+              <p>Even with <code>target_executed == True</code> in CI, 5 boundary and depth mutants survived (1 MiB cap, index <code>0</code> offset, work-budget, 128-level depth). Post-patch reached 14/14.</p>
               <dl class="evidence-metrics">
-                <div>
-                  <dt>Upstream Kill Rate</dt>
-                  <dd class="tabular">9/14 (64.3%)</dd>
-                </div>
-                <div>
-                  <dt>Post-Patch Kill Rate</dt>
-                  <dd class="tabular text-emerald">14/14 (100%)</dd>
-                </div>
+                <div><dt>Upstream Kill Rate</dt><dd class="tabular">9/14 (64.3%)</dd></div>
+                <div><dt>Post-Patch Kill Rate</dt><dd class="tabular text-emerald">14/14 (100%)</dd></div>
               </dl>
             </article>
           </div>
 
-          <p class="evidence-core-note">
-            Separate from the upstream SDK audits above, Cordis&rsquo;s own core engine is verified by <strong>372 tests</strong> on Python 3.12 (<code>pytest</code>) and Python 3.13 (<code>unittest</code>) with <code>dependencies = []</code> in <code>pyproject.toml</code>.
-          </p>
+          <p class="evidence-core-note">Separate from the upstream SDK audits above, Cordis&rsquo;s own core engine is verified by <strong>373 tests</strong> (measured: <code>Ran 373 tests ... OK</code>) with <code>dependencies = []</code> in <code>pyproject.toml</code>.</p>
         </div>
       </div>
     </section>
@@ -494,22 +394,12 @@
         <div class="section-header">
           <span class="section-eyebrow">How It Works &middot; Zero-Egress Security</span>
           <h2 class="section-title">Four deterministic gates scoped to the lines your PR changed.</h2>
-          <p class="section-lead prose-measure">
-            Whole-repo mutation testing is too slow for pull requests. Cordis inspects only functions touched in <code>git diff</code> inside your own runner, using Python&rsquo;s standard library.
-          </p>
+          <p class="section-lead prose-measure">Whole-repo mutation testing is too slow for pull requests. Cordis inspects only functions touched in <code>git diff</code> inside your own runner, using Python&rsquo;s standard library.</p>
         </div>
 
         <div class="deepdive-grid">
           <div class="visual-3d-frame">
-            <img
-              class="visual-3d-img"
-              src="assets/3d/mutation-prism.png"
-              alt="3D render of an AST Code Tree crystal probed by four mutation and fuzzing beams"
-              width="1200"
-              height="800"
-              loading="lazy"
-              decoding="async"
-            >
+            <img class="visual-3d-img" src="assets/3d/mutation-prism.png" alt="3D render of an AST Code Tree crystal probed by four mutation and fuzzing beams" width="1200" height="800" loading="lazy" decoding="async">
             <div class="visual-hud-bar">
               <span class="hud-chip">AST Crystal Probe</span>
               <span class="hud-chip hud-chip-cyan">Diff-Scoped Only</span>
@@ -518,63 +408,44 @@
           </div>
 
           <div class="deepdive-stack">
-            <div class="gate-list">
+            <div class="gate-list" id="gate-list">
               <article class="gate-card">
                 <div class="gate-card-head">
-                  <div>
-                    <span class="gate-number">GATE 0 &middot; HOOK &amp; ACTOR GUARD</span>
-                    <h3>Local Agent Hooks &amp; CI Provenance</h3>
-                  </div>
+                  <div><span class="gate-number">GATE 0 &middot; FORGEGUARD</span><h3>Local Agent Hooks &amp; CI Provenance</h3></div>
                   <span class="status-pill status-prod">Production</span>
                 </div>
-                <p>
-                  Blocks <code>git commit --no-verify</code> and output suppression via local <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks, and checks CI actor provenance (<code>cordis/forge_guard.py</code>).
-                </p>
+                <p>Enforces local <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks while verifying CI actor provenance in <code>cordis/forge_guard.py</code>.</p>
+                <p class="gate-cheat"><strong>Catches:</strong> <code>git commit --no-verify</code> bypasses, suppressed test output, and bot self-approval.</p>
               </article>
 
               <article class="gate-card">
                 <div class="gate-card-head">
-                  <div>
-                    <span class="gate-number">GATE 1 &middot; TEST INTEGRITY AUDIT</span>
-                    <h3>AST Anchors &amp; Mock-to-Assertion Ratio</h3>
-                  </div>
+                  <div><span class="gate-number">GATE 1 &middot; AST INTEGRITY</span><h3>AST Anchors &amp; Mock-to-Assertion Ratio</h3></div>
                   <span class="status-pill status-prod">Production</span>
                 </div>
-                <p>
-                  Hashes test ASTs with 64-bit BLAKE2b anchors (<code>ast.unparse</code>) to catch deleted assertions, <code>assert True</code> / <code>is not None</code> weakenings, and excessive <code>@patch</code> mocking (default <code>mar_threshold = 0.25</code>).
-                </p>
+                <p>Hashes test ASTs with 64-bit BLAKE2b anchors (<code>ast.unparse</code>) and checks Mock-to-Assertion Ratio (default <code>mar_threshold = 0.25</code>).</p>
+                <p class="gate-cheat"><strong>Catches:</strong> Deleted assertions, <code>assert True</code> / <code>is not None</code> weakenings, and <code>@patch</code> target mocks.</p>
               </article>
 
               <article class="gate-card">
                 <div class="gate-card-head">
-                  <div>
-                    <span class="gate-number">GATE 2 &middot; PROOF OF TEST STRENGTH</span>
-                    <h3>Diff-Scoped AST Mutation</h3>
-                  </div>
+                  <div><span class="gate-number">GATE 2 &middot; DIFF MUTATION</span><h3>Diff-Scoped AST Mutation</h3></div>
                   <span class="status-pill status-prod">Production</span>
                 </div>
-                <p>
-                  Mutates only modified Python functions, runs stem-matched tests first with <code>pytest -x</code>, verifies survivors against the full suite (<code>full_suite_verify=True</code>), and synthesizes missing assertions via <code>--suggest-test</code>.
-                </p>
+                <p>Mutates only Python functions touched in the diff, runs stem-matched tests with <code>pytest -x</code>, verifies survivors against the full suite, and synthesizes fixes via <code>--suggest-test</code>.</p>
+                <p class="gate-cheat"><strong>Catches:</strong> Surviving off-by-one boundary mutants (<code>&gt;</code> vs <code>&gt;=</code>) missed by 100% line coverage.</p>
               </article>
 
               <article class="gate-card">
                 <div class="gate-card-head">
-                  <div>
-                    <span class="gate-number">GATE 3A &middot; OVERFIT DETECTOR</span>
-                    <h3>200-Input Edge Fuzzing</h3>
-                  </div>
+                  <div><span class="gate-number">GATE 3A &middot; EDGE FUZZ</span><h3>200-Input Differential Fuzzing</h3></div>
                   <span class="status-pill status-prod">Production</span>
                 </div>
-                <p>
-                  Compares <code>base_ref</code> against the PR across 200 adversarial inputs (<code>NaN</code>, <code>-0.0</code>, boundaries, empty collections). Functions needing live DBs or network I/O are logged as <code>SKIPPED</code>&mdash;never faked as <code>PASS</code>.
-                </p>
+                <p>Compares <code>base_ref</code> against the PR across 200 adversarial inputs (<code>NaN</code>, <code>-0.0</code>, empty collections); functions needing live DBs log <code>SKIPPED</code> rather than faking <code>PASS</code>.</p>
+                <p class="gate-cheat"><strong>Catches:</strong> Single-input hardcodes (<code>amount == 100.0</code>) and silently dropped <code>NaN</code> / negative guards.</p>
               </article>
             </div>
-
-            <p class="gate-note">
-              Gate 3B (Mann-Whitney U latency) is intentionally logged as <code>SKIPPED</code> in <code>verify-git</code> CI runs so shared-runner noise never triggers false blocks.
-            </p>
+            <p class="gate-note">Gate 3B (Mann-Whitney U latency) is intentionally logged as <code>SKIPPED</code> in <code>verify-git</code> CI runs so shared-runner noise never triggers false blocks.</p>
           </div>
         </div>
 
@@ -584,18 +455,16 @@
               <span class="section-eyebrow">Zero-Egress Security &amp; Provenance</span>
               <h3>Zero bytes leave your runner. Zero runtime dependencies.</h3>
               <ul class="security-points">
-                <li><strong>No LLM keys or telemetry proxies:</strong> <code>dependencies = []</code> in <code>pyproject.toml</code>&mdash;runs 100% offline inside your laptop or CI runner.</li>
-                <li><strong>Immune to prompt injection:</strong> No language model reads your diff; only Python&rsquo;s <code>ast</code>, <code>hashlib</code>, <code>subprocess</code>, and <code>tomllib</code>.</li>
-                <li><strong>Tamper-evident receipts &amp; SARIF:</strong> Emits BLAKE2b AST merge receipts (<code>cordis verify-outbox</code>) and native <strong>SARIF 2.1.0</strong> for GitHub Code Scanning.</li>
+                <li><strong>Zero code egress:</strong> <code>dependencies = []</code> in <code>pyproject.toml</code>&mdash;runs 100% offline inside your laptop or CI runner.</li>
+                <li><strong>No LLM in the path:</strong> Immune to prompt injection; uses only Python&rsquo;s <code>ast</code>, <code>hashlib</code>, <code>subprocess</code>, and <code>tomllib</code>.</li>
+                <li><strong>BLAKE2b receipt &amp; SARIF:</strong> Emits tamper-evident BLAKE2b AST merge receipts (<code>cordis verify-outbox</code>) and native <strong>SARIF 2.1.0</strong>.</li>
               </ul>
             </div>
 
             <div class="receipt-card">
               <div class="workbench-meta">
                 <span class="workbench-filename">cordis verify-outbox &middot; Sample Merge Receipt (cordis/hashline_guard.py)</span>
-                <button class="copy-btn copy-btn-sm" type="button" data-copy-target="enclave-receipt-code">
-                  <span>Copy Receipt</span>
-                </button>
+                <button class="copy-btn copy-btn-sm" type="button" data-copy-target="enclave-receipt-code"><span>Copy Receipt</span></button>
               </div>
               <pre class="code-view receipt-code" id="enclave-receipt-code">================================================================================
                 CORDIS ARCHITECT OUTBOX MERGE RECEIPT
@@ -614,15 +483,7 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
           </div>
 
           <div class="visual-3d-frame">
-            <img
-              class="visual-3d-img"
-              src="assets/3d/security-enclave.png"
-              alt="3D render of Cordis air-gapped runner enclave showing zero code egress"
-              width="1200"
-              height="800"
-              loading="lazy"
-              decoding="async"
-            >
+            <img class="visual-3d-img" src="assets/3d/security-enclave.png" alt="3D render of Cordis air-gapped runner enclave showing zero code egress" width="1200" height="800" loading="lazy" decoding="async">
             <div class="visual-hud-bar">
               <span class="hud-chip hud-chip-cyan">0 Bytes Egress</span>
               <span class="hud-chip">BLAKE2b AST Anchors</span>
@@ -631,58 +492,19 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
           </div>
         </div>
 
-        <details class="scope-details" id="scope">
-          <summary>v0.3.0 Capabilities &amp; Explicit Boundaries (Python vs. TypeScript/Go/Rust &amp; Roadmap)</summary>
+        <details class="scope-details" id="scope-details">
+          <summary>v0.3.0 Capabilities &amp; Honest Boundaries (Python vs. TypeScript/Go/Rust &amp; Roadmap)</summary>
           <div class="table-wrap">
             <table class="scope-table">
-              <thead>
-                <tr>
-                  <th>Capability</th>
-                  <th>Status</th>
-                  <th>Technical Truth</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Capability</th><th>Status</th><th>Technical Truth</th></tr></thead>
               <tbody>
-                <tr>
-                  <td><strong>Gate 0: ForgeGuard &amp; Agent Hooks</strong></td>
-                  <td><span class="status-pill status-prod">Production</span></td>
-                  <td>Bot-actor / self-approval checks + idempotent git <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks.</td>
-                </tr>
-                <tr>
-                  <td><strong>Gate 1: Python AST Anti-Tamper &amp; MAR</strong></td>
-                  <td><span class="status-pill status-prod">Production</span></td>
-                  <td>Python stdlib <code>ast</code> + version-stable 64-bit BLAKE2b anchors (<code>ast.unparse</code>) across Python 3.10&ndash;3.13.</td>
-                </tr>
-                <tr>
-                  <td><strong>Gate 2: Python Diff-Scoped Mutation</strong></td>
-                  <td><span class="status-pill status-prod">Production</span></td>
-                  <td>Diff-scoped AST mutator with repo <code>pytest</code> execution, full-suite fallback, in-memory fallback, and <code>--suggest-test</code>.</td>
-                </tr>
-                <tr>
-                  <td><strong>Gate 3A: Python Differential Fuzzing</strong></td>
-                  <td><span class="status-pill status-prod">Production</span></td>
-                  <td>200-input edge-case fuzzer comparing <code>base_ref</code> vs candidate; cleanly logs <code>SKIPPED</code> when live DB/network prevents in-process runs.</td>
-                </tr>
-                <tr>
-                  <td><strong>PR Annotations &amp; SARIF 2.1.0</strong></td>
-                  <td><span class="status-pill status-prod">Production</span></td>
-                  <td>Zero-dep <code>cordis/annotations.py</code> emits GitHub Actions annotations, PR Markdown, HTML scorecards, and SARIF 2.1.0.</td>
-                </tr>
-                <tr>
-                  <td><strong>TypeScript / Go / Rust Gate 1</strong></td>
-                  <td><span class="status-pill status-exp">Experimental</span></td>
-                  <td>Lexical/regex scanners&mdash;explicitly <em>not</em> full AST parsers yet. Gate 2 mutation in <code>verify-git</code> is Python-only today.</td>
-                </tr>
-                <tr>
-                  <td><strong>Gate 3B: Mann-Whitney U Latency</strong></td>
-                  <td><span class="status-pill status-muted">Demo / Library</span></td>
-                  <td>Intentionally marked <code>SKIPPED</code> in <code>verify-git</code> CI runs so shared-runner noise is never reported as a false pass.</td>
-                </tr>
-                <tr>
-                  <td><strong>Hosted GitHub App &amp; Tree-sitter AST</strong></td>
-                  <td><span class="status-pill status-roadmap">Roadmap</span></td>
-                  <td>Ephemeral sandboxed PR Check Runs and optional Tree-sitter AST backend for TypeScript, Go, and Rust (not yet GA).</td>
-                </tr>
+                <tr><td><strong>Gate 0: ForgeGuard &amp; Agent Hooks</strong></td><td><span class="status-pill status-prod">Production</span></td><td>Bot-actor / self-approval checks + idempotent git <code>pre-commit</code> and Claude Code <code>PreToolUse</code> / <code>Stop</code> hooks.</td></tr>
+                <tr><td><strong>Gate 1: Python AST Anti-Tamper &amp; MAR</strong></td><td><span class="status-pill status-prod">Production</span></td><td>Python stdlib <code>ast</code> + version-stable 64-bit BLAKE2b anchors (<code>ast.unparse</code>) across Python 3.10&ndash;3.13.</td></tr>
+                <tr><td><strong>Gate 2: Python Diff-Scoped Mutation</strong></td><td><span class="status-pill status-prod">Production</span></td><td>Diff-scoped AST mutator with repo <code>pytest</code> execution, full-suite fallback, in-memory fallback, and <code>--suggest-test</code>.</td></tr>
+                <tr><td><strong>Gate 3A: Python Differential Fuzzing</strong></td><td><span class="status-pill status-prod">Production</span></td><td>200-input edge-case fuzzer comparing <code>base_ref</code> vs candidate; cleanly logs <code>SKIPPED</code> when live DB/network prevents in-process runs.</td></tr>
+                <tr><td><strong>TypeScript / Go / Rust Gate 1</strong></td><td><span class="status-pill status-exp">Experimental</span></td><td>Lexical/regex scanners&mdash;explicitly <em>not</em> full AST parsers yet. Gate 2 mutation in <code>verify-git</code> is Python-only today.</td></tr>
+                <tr><td><strong>Gate 3B: Mann-Whitney U Latency</strong></td><td><span class="status-pill status-muted">Demo / Library</span></td><td>Intentionally marked <code>SKIPPED</code> in <code>verify-git</code> CI runs so shared-runner noise is never reported as a false pass.</td></tr>
+                <tr><td><strong>Hosted GitHub App &amp; Tree-sitter AST</strong></td><td><span class="status-pill status-roadmap">Roadmap</span></td><td>Ephemeral sandboxed PR Check Runs and optional Tree-sitter AST backend for TypeScript, Go, and Rust (not yet generally available).</td></tr>
               </tbody>
             </table>
           </div>
@@ -696,13 +518,11 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
         <div class="section-header">
           <span class="section-eyebrow">Compare &amp; Scope</span>
           <h2 class="section-title">What Cordis replaces, what it complements, and what it does not do yet.</h2>
-          <p class="section-lead prose-measure">
-            Keep AI reviewers for naming and architecture notes. Use Cordis to prove tests actually fail when code breaks.
-          </p>
+          <p class="section-lead prose-measure">Keep AI reviewers for naming and architecture notes. Use Cordis to prove tests actually fail when code breaks.</p>
         </div>
 
         <div class="table-wrap">
-          <table class="compare-table">
+          <table class="compare-table" id="compare-table">
             <thead>
               <tr>
                 <th>Evaluation Dimension</th>
@@ -716,14 +536,14 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
               <tr>
                 <td><strong>Catches Test Tampering</strong><br><span class="td-sub">Weakened assertions, <code>@patch</code> abuse, <code>--no-verify</code></span></td>
                 <td class="col-cordis"><span class="cmp-badge cmp-yes">Deterministic AST</span> BLAKE2b anchors + MAR &le; 0.25 + hook guard.</td>
-                <td><span class="cmp-badge cmp-partial">Probabilistic</span> Comments on prose; no AST anchors or hooks.</td>
+                <td><span class="cmp-badge cmp-partial">Probabilistic</span> Static prose review; no AST anchors or hooks.</td>
                 <td><span class="cmp-badge cmp-no">No</span> Hollow assertions still hit 100% line coverage.</td>
                 <td><span class="cmp-badge cmp-no">No</span> Exits <code>0</code> when mocked tests pass.</td>
               </tr>
               <tr>
                 <td><strong>Catches Overfit Patches</strong><br><span class="td-sub">Hardcoded inputs, boundary bugs</span></td>
                 <td class="col-cordis"><span class="cmp-badge cmp-yes">5/5 Caught</span> Diff-scoped AST mutation + 200-input fuzz.</td>
-                <td><span class="cmp-badge cmp-no">0/5 Caught</span> Static text review cannot execute mutants.</td>
+                <td><span class="cmp-badge cmp-no">0/5 Caught</span> Text review cannot execute mutants.</td>
                 <td><span class="cmp-badge cmp-no">No</span> Execution only (<code>instructor#2878</code> missed 5).</td>
                 <td><span class="cmp-badge cmp-no">0/5 Caught</span> Narrow unit tests pass hardcoded code.</td>
               </tr>
@@ -735,18 +555,11 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
                 <td><span class="cmp-badge cmp-yes">$0 (OSS)</span> Runs on existing CI CPU.</td>
               </tr>
               <tr>
-                <td><strong>Code Egress</strong></td>
-                <td class="col-cordis"><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Air-gap ready; <code>0</code> runtime deps.</td>
+                <td><strong>Code Egress &amp; Scope</strong><br><span class="td-sub">v0.3.0 language &amp; runner boundaries</span></td>
+                <td class="col-cordis"><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Python 3.10&ndash;3.13 Gates 0&ndash;3A; TS/Go/Rust Gate 1 lexical.</td>
                 <td><span class="cmp-badge cmp-no">Cloud Egress</span> Sends diffs to external LLM APIs.</td>
-                <td><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Runs locally on CI runner.</td>
-                <td><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Runs locally on CI runner.</td>
-              </tr>
-              <tr>
-                <td><strong>v0.3.0 Language Scope</strong></td>
-                <td class="col-cordis"><span class="cmp-badge cmp-partial">Python 3.10&ndash;3.13</span> Full Gates 0&ndash;3A; TS/Go/Rust Gate 1 lexical only.</td>
-                <td><span class="cmp-badge cmp-yes">Multi-Language</span> Text-level review across languages.</td>
-                <td><span class="cmp-badge cmp-yes">Python / Multi</span> Per-runtime coverage plugins.</td>
-                <td><span class="cmp-badge cmp-yes">Runner Native</span> Executes any configured test suite.</td>
+                <td><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Per-runtime coverage plugins.</td>
+                <td><span class="cmp-badge cmp-yes">0 Bytes Egress</span> Executes configured test suite.</td>
               </tr>
             </tbody>
           </table>
@@ -759,65 +572,30 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
           </div>
 
           <div class="faq-list" id="faq-list">
-            <div class="faq-item">
-              <button class="faq-trigger" type="button" aria-expanded="false">
-                <span>Does Cordis send our proprietary source code to an LLM or external API?</span>
-                <span class="faq-plus" aria-hidden="true">+</span>
-              </button>
-              <div class="faq-body" hidden>
-                <p>
-                  No. Cordis has <strong>zero external runtime dependencies</strong> and makes <strong>zero LLM or network calls</strong> during verification. Every gate runs locally using Python&rsquo;s standard library (<code>ast</code>, <code>hashlib</code>, <code>subprocess</code>, <code>tomllib</code>) inside your laptop or CI runner with zero data retention.
-                </p>
-              </div>
-            </div>
+            <details class="faq-item" open>
+              <summary class="faq-trigger"><span>Does Cordis send our proprietary source code to an LLM or external API?</span></summary>
+              <div class="faq-body"><p>No. Cordis has <strong>zero external runtime dependencies</strong> and makes <strong>zero LLM or network calls</strong> during verification. Every gate runs locally using Python&rsquo;s standard library (<code>ast</code>, <code>hashlib</code>, <code>subprocess</code>, <code>tomllib</code>) inside your laptop or CI runner with zero data retention.</p></div>
+            </details>
 
-            <div class="faq-item">
-              <button class="faq-trigger" type="button" aria-expanded="false">
-                <span>Isn&rsquo;t mutation testing too slow for pull requests?</span>
-                <span class="faq-plus" aria-hidden="true">+</span>
-              </button>
-              <div class="faq-body" hidden>
-                <p>
-                  Whole-repo mutation testing is slow. Cordis avoids that by running <strong>diff-scoped AST mutation</strong>: it only mutates functions touched in the PR diff, runs stem-matched tests first with fail-fast (<code>pytest -x</code>) under a bounded execution budget, and uses a full-suite verification fallback before flagging a surviving mutant.
-                </p>
-              </div>
-            </div>
+            <details class="faq-item">
+              <summary class="faq-trigger"><span>Isn&rsquo;t mutation testing too slow for pull requests?</span></summary>
+              <div class="faq-body"><p>Whole-repo mutation testing is slow. Cordis avoids that by running <strong>diff-scoped AST mutation</strong>: it only mutates functions touched in the PR diff, runs stem-matched tests first with fail-fast (<code>pytest -x</code>) under a bounded execution budget, and uses a full-suite verification fallback before flagging a surviving mutant.</p></div>
+            </details>
 
-            <div class="faq-item">
-              <button class="faq-trigger" type="button" aria-expanded="false">
-                <span>Why not just enforce 90% line coverage or use an AI code reviewer?</span>
-                <span class="faq-plus" aria-hidden="true">+</span>
-              </button>
-              <div class="faq-body" hidden>
-                <p>
-                  Line coverage only proves code <em>executed</em>, not that assertions verified behavior&mdash;for example, in <code>instructor#2878</code>, <code>target_executed</code> was <code>True</code> while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail.
-                </p>
-              </div>
-            </div>
+            <details class="faq-item">
+              <summary class="faq-trigger"><span>Why not just enforce 90% line coverage or use an AI code reviewer?</span></summary>
+              <div class="faq-body"><p>Line coverage only proves code <em>executed</em>, not that assertions verified behavior&mdash;for example, in <code>instructor#2878</code>, <code>target_executed</code> was <code>True</code> while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail.</p></div>
+            </details>
 
-            <div class="faq-item">
-              <button class="faq-trigger" type="button" aria-expanded="false">
-                <span>Which languages are production-ready right now?</span>
-                <span class="faq-plus" aria-hidden="true">+</span>
-              </button>
-              <div class="faq-body" hidden>
-                <p>
-                  <strong>Python (3.10&ndash;3.13)</strong> has full production support across Gate 0, Gate 1 (AST anti-tamper &amp; MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap.
-                </p>
-              </div>
-            </div>
+            <details class="faq-item">
+              <summary class="faq-trigger"><span>Which languages are production-ready right now?</span></summary>
+              <div class="faq-body"><p><strong>Python (3.10&ndash;3.13)</strong> has full production support across Gate 0, Gate 1 (AST anti-tamper &amp; MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap.</p></div>
+            </details>
 
-            <div class="faq-item">
-              <button class="faq-trigger" type="button" aria-expanded="false">
-                <span>What happens when a gate cannot safely run in CI (like live-DB fuzzing or latency)?</span>
-                <span class="faq-plus" aria-hidden="true">+</span>
-              </button>
-              <div class="faq-body" hidden>
-                <p>
-                  Cordis never fabricates a <code>PASS</code>. Functions requiring live databases or network I/O in Gate 3A are explicitly logged as <code>SKIPPED</code> with the reason, and Gate 3B (Mann-Whitney U latency) is intentionally marked <code>SKIPPED</code> in <code>verify-git</code> CI mode so shared-runner noise never triggers false alerts or false passes.
-                </p>
-              </div>
-            </div>
+            <details class="faq-item">
+              <summary class="faq-trigger"><span>What happens when a gate cannot safely run in CI (like live-DB fuzzing or latency)?</span></summary>
+              <div class="faq-body"><p>Cordis never fabricates a <code>PASS</code>. Functions requiring live databases or network I/O in Gate 3A are explicitly logged as <code>SKIPPED</code> with the reason, and Gate 3B (Mann-Whitney U latency) is intentionally marked <code>SKIPPED</code> in <code>verify-git</code> CI mode so shared-runner noise never triggers false alerts or false passes.</p></div>
+            </details>
           </div>
         </div>
       </div>
@@ -829,92 +607,108 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
         <div class="section-header">
           <span class="section-eyebrow">Drop-In Integration</span>
           <h2 class="section-title">Run in shadow mode in 60 seconds&mdash;locally or in GitHub Actions.</h2>
-          <p class="section-lead prose-measure">
-            Start non-blocking (<code>fail-on-blocked: "false"</code>) so developers see inline PR annotations and SARIF 2.1.0 findings without broken builds, or customize your <code>cordis.toml</code> below.
-          </p>
+          <p class="section-lead prose-measure">Start non-blocking (<code>fail-on-blocked: "false"</code>) so developers see inline PR annotations and SARIF 2.1.0 findings without broken builds.</p>
         </div>
 
-        <div class="workbench">
-          <div class="workbench-tabs" role="tablist" aria-label="Integration templates">
-            <button class="wb-tab is-active" type="button" role="tab" aria-selected="true" data-wb="actions">GitHub Action (Shadow Mode)</button>
-            <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="init">Local Agent Hooks (cordis init)</button>
-            <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="toml">cordis.toml</button>
-            <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="probe">Single Function (cordis probe)</button>
-          </div>
-          <div class="workbench-panel">
-            <div class="workbench-meta">
-              <span class="workbench-filename" id="wb-filename">.github/workflows/cordis.yml</span>
-              <button class="copy-btn copy-btn-sm" type="button" id="wb-copy-btn" data-copy-target="wb-code">
-                <span>Copy snippet</span>
-              </button>
-            </div>
-            <pre class="code-view workbench-code" id="wb-code"></pre>
-          </div>
-        </div>
-
-        <details class="builder-details" id="config-builder">
-          <summary>Customize <code>cordis.toml</code> &amp; GitHub Actions workflow (100% client-side)</summary>
-          <div class="builder-grid">
-            <form class="builder-form" id="config-form" novalidate>
+        <div class="workbench" id="builder">
+          <form class="builder-form" id="config-form" novalidate>
+            <div class="waitlist-row-2">
+              <div class="form-group">
+                <label class="form-label" for="cfg-fail-mode">CI Fail Mode</label>
+                <select class="form-input" id="cfg-fail-mode" name="failMode">
+                  <option value="shadow" selected>Shadow Mode (fail-on-blocked: "false")</option>
+                  <option value="block">Enforcing (fail-on-blocked: "true")</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-language">Repository Language</label>
+                <select class="form-input" id="cfg-language" name="language">
+                  <option value="python" selected>Python 3.10&ndash;3.13 (Gates 0&ndash;3A Production)</option>
+                  <option value="polyglot-g1">TypeScript / Go / Rust (Experimental Gate 1)</option>
+                </select>
+              </div>
               <div class="form-group">
                 <label class="form-label" for="cfg-base-ref">Base Git Reference</label>
                 <input class="form-input" id="cfg-base-ref" name="baseRef" type="text" value="origin/main" autocomplete="off" spellcheck="false">
-                <span class="form-hint">Typical PR base ref in GitHub Actions or local diffs (e.g. <code>HEAD~1</code>, <code>origin/main</code>).</span>
-              </div>
-
-              <div class="form-group">
-                <div class="form-label-row">
-                  <label class="form-label" for="cfg-mar">Max Mock-to-Assertion Ratio (MAR)</label>
-                  <span class="form-value tabular" id="cfg-mar-value">0.25</span>
-                </div>
-                <input class="form-range" id="cfg-mar" name="marThreshold" type="range" min="0.05" max="1.00" step="0.05" value="0.25">
-                <span class="form-hint">Gate 1 flags tests whose mock-patch density exceeds this threshold.</span>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="cfg-excludes">Excluded Path Prefixes (comma-separated)</label>
-                <input class="form-input" id="cfg-excludes" name="excludePaths" type="text" value="migrations/, generated/, docs/" autocomplete="off" spellcheck="false">
-              </div>
-
-              <fieldset class="form-group fieldset-clean">
-                <legend class="form-label">Active Verification Gates</legend>
-                <div class="check-grid">
-                  <label class="check-item"><input type="checkbox" name="gate" value="gate0" checked> <span>Gate 0 &middot; Hook Guard</span></label>
-                  <label class="check-item"><input type="checkbox" name="gate" value="gate1" checked> <span>Gate 1 &middot; AST &amp; MAR</span></label>
-                  <label class="check-item"><input type="checkbox" name="gate" value="gate2" checked> <span>Gate 2 &middot; AST Mutation</span></label>
-                  <label class="check-item"><input type="checkbox" name="gate" value="gate3a" checked> <span>Gate 3A &middot; Diff Fuzzing</span></label>
-                </div>
-              </fieldset>
-
-              <fieldset class="form-group fieldset-clean">
-                <legend class="form-label">CI Action Options (Shadow Mode recommended)</legend>
-                <div class="check-grid">
-                  <label class="check-item"><input type="checkbox" id="cfg-sarif" name="sarif" checked> <span>Export SARIF 2.1.0</span></label>
-                  <label class="check-item"><input type="checkbox" id="cfg-suggest" name="suggestTest" checked> <span>Synthesize tests (<code>--suggest-test</code>)</span></label>
-                  <label class="check-item"><input type="checkbox" id="cfg-fail" name="failOnBlocked"> <span>Block merge on failure (exit 1)</span></label>
-                </div>
-              </fieldset>
-            </form>
-
-            <div class="builder-outputs">
-              <div class="output-card">
-                <div class="workbench-meta">
-                  <span class="workbench-filename">cordis.toml</span>
-                  <button class="copy-btn copy-btn-sm" type="button" data-copy-target="out-toml"><span>Copy TOML</span></button>
-                </div>
-                <pre class="code-view output-code" id="out-toml"></pre>
-              </div>
-
-              <div class="output-card">
-                <div class="workbench-meta">
-                  <span class="workbench-filename">.github/workflows/cordis.yml</span>
-                  <button class="copy-btn copy-btn-sm" type="button" data-copy-target="out-workflow"><span>Copy Workflow</span></button>
-                </div>
-                <pre class="code-view output-code" id="out-workflow"></pre>
               </div>
             </div>
+          </form>
+
+          <div class="builder-outputs">
+            <div class="output-card">
+              <div class="workbench-meta">
+                <span class="workbench-filename">cordis.toml</span>
+                <button class="copy-btn copy-btn-sm" type="button" data-copy-target="toml-out"><span>Copy TOML</span></button>
+              </div>
+              <pre class="code-view output-code" id="toml-out"># Generated by Cordis Policy Builder (v0.3.0)
+exclude_paths = ["migrations/", "generated/", "docs/"]
+mar_threshold = 0.25
+enabled_gates = ["gate0", "gate1", "gate2", "gate3a"]
+# test_command = ["pytest", "-q"]</pre>
+            </div>
+
+            <div class="output-card">
+              <div class="workbench-meta">
+                <span class="workbench-filename">.github/workflows/cordis.yml</span>
+                <button class="copy-btn copy-btn-sm" type="button" data-copy-target="yaml-out"><span>Copy Workflow</span></button>
+              </div>
+              <pre class="code-view output-code" id="yaml-out">name: Cordis PR Verifier
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Cordis Verifier
+        uses: janmejai2002/cordis@v0.3.0
+        with:
+          base-ref: "origin/main"
+          github-comment: "true"
+          suggest-test: "true"
+          fail-on-blocked: "false"
+          sarif-output: "cordis.sarif"
+      - name: Upload SARIF 2.1.0 to Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: cordis.sarif</pre>
+            </div>
           </div>
-        </details>
+
+          <div class="deploy-init-bar">
+            <span class="cmd-prompt" aria-hidden="true">$</span>
+            <code id="deploy-init-cmd">pip install cordis-verify; cordis init</code>
+            <button class="copy-btn copy-btn-sm" type="button" data-copy-target="deploy-init-cmd"><span>Copy Init</span></button>
+          </div>
+
+          <div class="workbench-snippets">
+            <div class="workbench-tabs" role="tablist" aria-label="Integration templates">
+              <button class="wb-tab is-active" type="button" role="tab" aria-selected="true" data-wb="actions">GitHub Action (Shadow Mode)</button>
+              <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="init">Local Agent Hooks (cordis init)</button>
+              <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="toml">cordis.toml</button>
+              <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="probe">Single Function (cordis probe)</button>
+            </div>
+            <div class="workbench-panel">
+              <div class="workbench-meta">
+                <span class="workbench-filename" id="wb-filename">Terminal (Local Developer &amp; Agent Hook Guard)</span>
+                <button class="copy-btn copy-btn-sm" type="button" id="wb-copy-btn" data-copy-target="wb-code"><span>Copy snippet</span></button>
+              </div>
+              <pre class="code-view workbench-code" id="wb-code">cordis init --dry-run &amp;&amp; cordis init
+cordis verify-git --base-ref origin/main --suggest-test</pre>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -924,19 +718,14 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
         <div class="section-header">
           <span class="section-eyebrow">Deployment &amp; 14-Day Shadow Pilot</span>
           <h2 class="section-title">Open-source core forever&mdash;or shadow-test one Python repo for 14 days.</h2>
-          <p class="section-lead prose-measure">
-            Zero per-PR fees, zero merge blocking in shadow mode, and zero account required to generate your rollout brief.
-          </p>
+          <p class="section-lead prose-measure">Zero per-PR fees, zero merge blocking in shadow mode, and zero account required to generate your rollout brief.</p>
         </div>
 
         <div class="pricing-grid" id="pricing">
           <article class="price-card">
             <div class="price-head">
-              <span class="tier-name">Open Source Core</span>
-              <div class="price-amount">
-                <span class="price-num tabular">$0</span>
-                <span class="price-unit">MIT License &middot; Forever</span>
-              </div>
+              <h3>Open Source Core</h3>
+              <div class="price-amount"><span class="price-num tabular">$0</span><span class="price-unit">MIT License &middot; Forever</span></div>
               <p class="tier-desc">Full deterministic verification running locally or inside your own GitHub Actions runners.</p>
             </div>
             <ul class="tier-features">
@@ -944,26 +733,21 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
               <li><code>cordis init</code> git &amp; Claude Code hooks</li>
               <li>GitHub Actions composite action (<code>action.yml</code>)</li>
               <li>SARIF 2.1.0, PR Markdown &amp; HTML scorecards</li>
-              <li>Unlimited public &amp; private self-hosted repos</li>
             </ul>
             <a class="btn btn-secondary btn-block" href="https://pypi.org/project/cordis-verify/" target="_blank" rel="noopener noreferrer">Install cordis-verify</a>
           </article>
 
           <article class="price-card price-card-pilot">
             <div class="price-head">
-              <span class="tier-name">14-Day Guided Shadow Pilot</span>
-              <div class="price-amount">
-                <span class="price-num tabular">Self-Hosted</span>
-                <span class="price-unit">Non-blocking CI evaluation</span>
-              </div>
-              <p class="tier-desc">Run the MIT Action in shadow mode on one Python repo and get a tailored rollout &amp; security brief.</p>
+              <h3>14-Day Guided Shadow Pilot</h3>
+              <div class="price-amount"><span class="price-num tabular">$0</span><span class="price-unit">Self-hosted non-blocking CI evaluation</span></div>
+              <p class="tier-desc">Run the MIT Action in shadow mode on one Python repo and generate your tailored rollout brief below.</p>
             </div>
             <ul class="tier-features">
               <li>Zero merge disruption (<code>fail-on-blocked: "false"</code>)</li>
               <li>Zero code egress &middot; zero LLM API keys</li>
               <li>Tailored <code>cordis.toml</code> &amp; CI snippet below</li>
               <li>Day-14 HTML Scorecard &amp; SARIF 2.1.0 summary</li>
-              <li>Optional GitHub-tracked audit walkthrough</li>
             </ul>
             <a class="btn btn-primary btn-block" href="#waitlist">Configure Pilot Brief Below</a>
           </article>
@@ -971,13 +755,10 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
           <article class="price-card">
             <div class="price-head">
               <div class="tier-head-row">
-                <span class="tier-name">Hosted GitHub App</span>
-                <span class="status-pill status-roadmap">Roadmap</span>
+                <h3>Hosted GitHub App</h3>
+                <span class="status-pill status-roadmap">Roadmap &middot; Not yet generally available</span>
               </div>
-              <div class="price-amount">
-                <span class="price-num">Design-Partner Early Access</span>
-                <span class="price-unit">Not yet generally available</span>
-              </div>
+              <div class="price-amount"><span class="price-unit">Roadmap &middot; Not yet generally available</span></div>
               <p class="tier-desc">Planned managed PR Check Runs and org-wide scorecards for teams that prefer not to run CI checks themselves.</p>
             </div>
             <ul class="tier-features">
@@ -985,9 +766,8 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
               <li>Planned: inline GitHub Check Run annotations</li>
               <li>Planned: org-wide <code>cordis.toml</code> policy inheritance</li>
               <li>Planned: Tree-sitter AST packs (TS / Go / Rust)</li>
-              <li>Available today via self-hosted MIT runners below</li>
             </ul>
-            <a class="btn btn-secondary btn-block" href="#waitlist">Join Early-Access List</a>
+            <a class="btn btn-secondary btn-block" href="#waitlist">Track Roadmap Updates</a>
           </article>
         </div>
 
@@ -995,12 +775,10 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
           <div class="pilot-qualifier-head">
             <span class="section-eyebrow">14-Day Shadow-Mode Pilot Configurator</span>
             <h3 class="funnel-card-title">Generate your repo&rsquo;s non-blocking rollout &amp; security brief client-side.</h3>
-            <p class="prose-measure">
-              Select your team profile below to build an instant rollout plan. No tracking pixels, no backend storage, and no email required unless you want to open a tracked pilot request.
-            </p>
+            <p class="prose-measure">Select your team profile below to build an instant rollout plan. Zero tracking, zero backend storage, and zero email transmitted.</p>
           </div>
 
-          <form class="waitlist-form" id="waitlist-form" novalidate>
+          <form class="waitlist-form" id="waitlist-form" action="https://github.com/janmejai2002/cordis/issues" method="get" target="_blank" novalidate>
             <div class="waitlist-row-2">
               <div class="form-group">
                 <label class="form-label" for="pilot-role">Your Role</label>
@@ -1047,37 +825,32 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
               <div class="pilot-summary-head">
                 <div>
                   <strong>Tailored 14-Day Shadow-Mode Rollout &amp; Security Brief</strong>
-                  <span class="pilot-summary-sub">Updates live from your 4 selections &middot; 100% client-side</span>
+                  <span class="pilot-summary-sub">Updates client-side from your selections &middot; never transmits email</span>
                 </div>
-                <button class="copy-btn copy-btn-sm" type="button" id="pilot-copy-btn" data-copy-target="pilot-summary-text">
-                  <span>Copy Summary</span>
-                </button>
+                <button class="copy-btn copy-btn-sm" type="button" id="pilot-copy-btn" data-copy-target="pilot-brief"><span>Copy Brief</span></button>
               </div>
-              <div class="pilot-summary-cards" id="pilot-summary-cards"></div>
-              <pre class="code-view pilot-summary-pre" id="pilot-summary-text"></pre>
+              <pre class="code-view pilot-summary-pre" id="pilot-brief">CORDIS 14-DAY SHADOW-MODE PILOT BRIEF
+========================================
+Profile : CTO / VP Engineering | 16-50 engineers
+Agent   : Claude Code
+CI      : GitHub Actions
+
+1. Recommended Shadow-Mode Rollout Scope
+   14-day Shadow Mode (fail-on-blocked: 'false') on your highest-velocity Python service repo; review Day-7 and Day-14 SARIF/HTML scorecards.
+
+2. Agent-Specific Hook &amp; Gate Focus
+   Run `cordis init` to install idempotent `.claude/settings.json` PreToolUse &amp; Stop hooks blocking `--no-verify`, hook tampering, and output suppression locally before PR creation.
+
+3. Ready-to-Run CI Configuration (GitHub Actions)
+   uses: janmejai2002/cordis@v0.3.0 with base-ref: origin/main, sarif-output: cordis.sarif, fail-on-blocked: "false"
+
+4. Security &amp; Executive Guarantee
+   Zero merge disruption during the 14-day shadow window; Day-14 audit quantifies exact weakened assertions, mock bypasses, and surviving mutants.</pre>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" for="wl-email">Work Email or Team Contact <span class="label-opt">(optional &mdash; included in your copyable brief)</span></label>
-              <input class="form-input" id="wl-email" name="email" type="email" placeholder="cto@company.com" autocomplete="email">
-            </div>
-
-            <div class="waitlist-error" id="wl-error" role="alert" hidden></div>
-
-            <button class="btn btn-primary btn-block" type="submit" id="wl-submit-btn">
-              Generate Pilot Request Brief
-            </button>
-
-            <div class="waitlist-result" id="wl-result" aria-live="polite" hidden>
-              <div class="waitlist-result-head">
-                <strong>Pilot Request Brief Ready</strong>
-                <span class="status-pill status-prod">Client-Side Only</span>
-              </div>
-              <pre class="code-view waitlist-brief-code" id="wl-brief-output"></pre>
-              <div class="waitlist-result-actions">
-                <a class="btn btn-primary btn-sm" id="wl-handoff-link" href="https://github.com/janmejai2002/cordis/issues" target="_blank" rel="noopener noreferrer">Open Pilot Request on GitHub</a>
-                <button class="copy-btn copy-btn-sm" type="button" id="wl-copy-btn" data-copy-target="wl-brief-output"><span>Copy Brief</span></button>
-              </div>
+            <div class="waitlist-result-actions">
+              <button class="btn btn-primary btn-block" type="submit" id="wl-submit-btn">Open Pilot Request on GitHub</button>
+              <a class="btn btn-secondary btn-sm" id="wl-handoff-link" href="https://github.com/janmejai2002/cordis/issues" target="_blank" rel="noopener noreferrer">View GitHub Issues</a>
             </div>
           </form>
         </div>
@@ -1093,7 +866,7 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
               <code id="bottom-cmd-text">uvx cordis-verify demo</code>
               <button class="copy-btn copy-btn-sm" type="button" data-copy-target="bottom-cmd-text"><span>Copy</span></button>
             </div>
-            <a class="btn btn-secondary btn-lg" href="#proof">Inspect Live Catch</a>
+            <a class="btn btn-secondary btn-lg" href="#proof">Inspect Live Diff Catch</a>
           </div>
         </div>
       </div>
@@ -1105,10 +878,7 @@ Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
       <div class="footer-brand">
         <a class="brand" href="#top">
           <span class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2.5L20 5.8V11.6C20 16.6 16.6 20.8 12 22.2C7.4 20.8 4 16.6 4 11.6V5.8L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M8.8 12.2L11 14.4L15.6 9.6" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L20 5.8V11.6C20 16.6 16.6 20.8 12 22.2C7.4 20.8 4 16.6 4 11.6V5.8L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.2L11 14.4L15.6 9.6" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
           <span class="brand-name">Cordis</span>
         </a>
