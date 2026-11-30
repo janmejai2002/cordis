@@ -89,6 +89,169 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b101b'/%3E%3Cpath d='M16 5L25 8.8V15.5C25 21.1 21.1 25.9 16 27.5C10.9 25.9 7 21.1 7 15.5V8.8L16 5Z' fill='none' stroke='%2322d3ee' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 16.2L14.8 19L20.5 13' fill='none' stroke='%2310b981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .hero-handoff-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-12);
+      align-items: start;
+    }
+
+    .agent-handoff {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      padding: var(--space-8) var(--space-12);
+      background: var(--sheet);
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius);
+    }
+
+    .agent-handoff-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-8);
+      width: 100%;
+      min-height: 36px;
+      padding: 6px var(--space-12);
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      background: var(--ink);
+      color: var(--sheet);
+      font-family: var(--font-sans);
+      font-size: var(--text-small);
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .agent-handoff-btn:hover {
+      background: #2b2722;
+      border-color: #2b2722;
+    }
+
+    .agent-handoff-btn.is-copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--sheet);
+    }
+
+    .agent-handoff-hint {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-eyebrow);
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .agent-brief-source {
+      border-top: 1px solid var(--hairline);
+      padding-top: 6px;
+    }
+
+    .agent-brief-source summary {
+      font-family: var(--font-mono);
+      font-size: var(--text-eyebrow);
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .agent-brief-source pre {
+      margin: var(--space-8) 0 0;
+      padding: var(--space-12);
+      max-height: 240px;
+      overflow: auto;
+      background: var(--plate-dark);
+      color: var(--plate-ink);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .stage-beam-canvas,
+    .stage-render-img {
+      transform-origin: center center;
+      transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .stage-focus-frame {
+      position: absolute;
+      z-index: 2;
+      width: 28%;
+      height: 40%;
+      border: 1px solid var(--ink);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: left 420ms cubic-bezier(0.2, 0.8, 0.2, 1), top 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .stage-focus-frame[hidden] {
+      display: none;
+    }
+
+    .gate-pin.is-active .gate-pin-label,
+    .gate-pin.is-hovered .gate-pin-label {
+      text-decoration: underline;
+      text-decoration-color: currentColor;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+
+    .gate-pin.is-active::before,
+    .gate-pin.is-hovered::before {
+      border-bottom: 2px solid var(--ink);
+      box-shadow: none;
+    }
+
+    .check-legend-item.is-active {
+      border-left-color: var(--ink);
+    }
+
+    .check-legend-item.is-active .legend-q {
+      text-decoration: underline;
+      text-decoration-color: var(--ink);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+
+    .hud-outcome:not(.is-earned) {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .hud-outcome:not(.is-earned) .outcome-badge {
+      animation: none;
+    }
+
+    .hud-outcome.is-earned {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 720px) {
+      .hero-handoff-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage-beam-canvas,
+      .stage-render-img,
+      .stage-focus-frame {
+        transition: none !important;
+      }
+    }
+  </style>
   <script src="assets/js/hero-scrub.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -164,15 +327,57 @@
               <a class="btn btn-secondary btn-lg" href="#proof" id="hero-run-demo-btn">Inspect Live Diff Catch</a>
             </div>
 
-            <div class="hero-cmd-bar" aria-label="Quickstart CLI command">
-              <div class="hero-cmd-row">
-                <div class="cmd-line">
-                  <span class="cmd-prompt" aria-hidden="true">$</span>
-                  <code id="hero-cmd-text">uvx cordis-verify demo</code>
+            <div class="hero-handoff-row">
+              <div class="hero-cmd-bar" aria-label="Quickstart CLI command">
+                <div class="hero-cmd-row">
+                  <div class="cmd-line">
+                    <span class="cmd-prompt" aria-hidden="true">$</span>
+                    <code id="hero-cmd-text">uvx cordis-verify demo</code>
+                  </div>
+                  <button class="copy-btn copy-btn-sm" type="button" id="hero-copy-btn" data-copy-target="hero-cmd-text" aria-label="Copy demo command"><span>Copy</span></button>
                 </div>
-                <button class="copy-btn copy-btn-sm" type="button" id="hero-copy-btn" data-copy-target="hero-cmd-text" aria-label="Copy demo command"><span>Copy</span></button>
+                <div class="hero-cmd-caption">Zero-install local demo &middot; Python 3.10&ndash;3.13 &middot; 0 API keys</div>
               </div>
-              <div class="hero-cmd-caption">Zero-install local demo &middot; Python 3.10&ndash;3.13 &middot; 0 API keys</div>
+
+              <div class="agent-handoff">
+                <button class="agent-handoff-btn" type="button" data-copy-target="agent-brief" aria-describedby="agent-brief-hint">
+                  Have your agent check this repo <span aria-hidden="true">⧉</span>
+                </button>
+                <p class="agent-handoff-hint" id="agent-brief-hint">Copies a brief your agent can run against this repo. Nothing leaves your machine.</p>
+                <details class="agent-brief-source"><summary>Read the brief first</summary><pre id="agent-brief">You are evaluating a code-verification tool called Cordis against THIS repository.
+
+WHAT IT IS
+Cordis checks code an AI agent wrote, for the cases where the test suite goes green without the code
+being right: assertions weakened (assert x is not None replacing a real expected value), the function
+under test mocked out, a fix hardcoded for a single input, a boundary flipped (&gt;= vs &gt;) with no test at
+the boundary, or a NaN/negative/empty-input guard silently dropped. It hashes test ASTs (BLAKE2b),
+mutates only the functions changed in the diff, and replays 200 edge inputs against the old and new
+behaviour. Python standard library only: zero runtime dependencies, zero LLM calls, no network, local
+execution.
+
+YOUR TASK
+1. Inspect this repository: primary language, test framework, how tests run, whether pull requests are
+   authored or co-authored by AI agents (look for CLAUDE.md, AGENTS.md, .cursor, .github/copilot,
+   commit trailers), and how many tests exist.
+2. Judge whether Cordis would catch a real failure mode HERE. Be skeptical: if this is not a Python
+   codebase, or has no meaningful test suite, say so plainly.
+3. If it applies, evaluate without installing anything globally and without modifying files:
+     uvx cordis-verify demo
+   then, on one small module that has tests:
+     uvx cordis-verify probe --repo . --target &lt;module.py&gt; --test &lt;test_file.py&gt; --function &lt;name&gt;
+4. Report in exactly this shape:
+   VERDICT: adopt | trial-in-shadow-mode | skip
+   WHY: &lt;2-4 sentences grounded in what you actually found in this repo&gt;
+   FIRST COMMAND: &lt;the single command you would run next&gt;
+   RISK: &lt;what would be noisy or wrong here&gt;
+   CAVEATS: Gate 2 mutation is Python-only; TypeScript/Go/Rust checks are lexical and experimental.
+   No repository code leaves the machine.
+
+RULES
+- Never fabricate a result. If you cannot run something, say what you could not verify.
+- Judge it on whether it catches something the current CI would miss, not on feature count.
+- If there are no AI-authored changes or no tests, recommend skip and say why.</pre></details>
+              </div>
             </div>
           </div>
 
@@ -200,6 +405,7 @@
                   <img class="stage-render-img" src="assets/3d/bench/poster.jpg" alt="3D diagram of Cordis routing an incoming AI pull request through four checks and blocking fake passes" width="1440" height="960" fetchpriority="high" decoding="async">
                 </picture>
                 <canvas class="stage-beam-canvas" id="hero-scrub" aria-hidden="true"></canvas>
+                <div class="stage-focus-frame" id="hero-focus-frame" aria-hidden="true" hidden></div>
 
                 <div class="gate-pins-layer">
                   <button type="button" class="gate-pin gate-pin-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false" aria-controls="gate-detail" aria-label="Did the agent skip your hooks? Result: passed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">1</span><span class="gate-pin-state" aria-hidden="true">&#10003;</span></button>

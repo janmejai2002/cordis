@@ -650,3 +650,302 @@ test("Anti-slop regression guard: index.html has no banned jargon and uses plain
     );
   }
 });
+
+test("Agent handoff card embeds exact brief inside <pre id=\"agent-brief\"> targeted by copy button", () => {
+  const btnMatch = INDEX_HTML.match(
+    /<button\b[^>]*class="[^"]*\bagent-handoff-btn\b[^"]*"[^>]*data-copy-target="agent-brief"[^>]*aria-describedby="agent-brief-hint"[^>]*>/i
+  );
+  assert.ok(btnMatch, "Missing .agent-handoff-btn targeting agent-brief");
+  assert.ok(
+    INDEX_HTML.includes("Have your agent check this repo"),
+    "Missing handoff button label"
+  );
+  assert.ok(
+    INDEX_HTML.includes('id="agent-brief-hint"'),
+    "Missing #agent-brief-hint paragraph"
+  );
+
+  const detailsMatch = INDEX_HTML.match(
+    /<details\b[^>]*class="[^"]*\bagent-brief-source\b[^"]*"[^>]*>\s*<summary>Read the brief first<\/summary>\s*<pre\b[^>]*id="agent-brief"[^>]*>([\s\S]*?)<\/pre>\s*<\/details>/i
+  );
+  assert.ok(detailsMatch, "Brief must live inside <details class=\"agent-brief-source\"><summary>Read the brief first</summary><pre id=\"agent-brief\">");
+
+  const decodeEntities = (s) =>
+    s
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'");
+  const briefText = decodeEntities(detailsMatch[1]).replace(/\r\n/g, "\n");
+
+  assert.ok(briefText.includes("uvx cordis-verify demo"));
+  for (const verdictValue of ["adopt", "trial-in-shadow-mode", "skip"]) {
+    assert.ok(briefText.includes(verdictValue), `Brief must include verdict option "${verdictValue}"`);
+  }
+  for (const field of ["VERDICT:", "WHY:", "FIRST COMMAND:", "RISK:", "CAVEATS:"]) {
+    assert.ok(briefText.includes(field), `Brief must include field "${field}"`);
+  }
+  assert.ok(
+    briefText.includes("Gate 2 mutation is Python-only; TypeScript/Go/Rust checks are lexical and experimental.")
+  );
+  assert.ok(briefText.includes("No repository code leaves the machine."));
+  assert.ok(briefText.includes("uvx cordis-verify probe --repo . --target <module.py> --test <test_file.py> --function <name>"));
+});
+
+test("focusStation computes gates.json punch-in transforms and updates pins aria-pressed", () => {
+  assert.equal(typeof web.focusStation, "function");
+  assert.equal(typeof web.computeStationFocus, "function");
+
+  const gatesJson = JSON.parse(
+    fs.readFileSync(path.join(WEB_DIR, "assets", "3d", "bench", "gates.json"), "utf8")
+  );
+  assert.deepEqual(web.GATE_COORDS, gatesJson);
+
+  const g1Focus = web.focusStation(1, { dryRun: true });
+  assert.equal(g1Focus.gate, "g1");
+  assert.equal(g1Focus.index, 1);
+  assert.equal(g1Focus.active, true);
+  assert.match(g1Focus.transform, /^scale\(1\.85\) translate\(/);
+
+  const resetFocus = web.focusStation(null, { dryRun: true });
+  assert.equal(resetFocus.active, false);
+  assert.equal(resetFocus.transform, "scale(1)");
+
+  function makeClassList() {
+    const set = new Set();
+    return {
+      add: (...cls) => cls.forEach((c) => set.add(c)),
+      remove: (...cls) => cls.forEach((c) => set.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) {
+          if (set.has(c)) { set.delete(c); return false; }
+          set.add(c); return true;
+        }
+        if (force) set.add(c); else set.delete(c);
+        return Boolean(force);
+      },
+      contains: (c) => set.has(c)
+    };
+  }
+  function makeEl(tag, attrs = {}) {
+    const listeners = {};
+    const attrMap = { ...attrs };
+    const el = {
+      tagName: tag.toUpperCase(),
+      style: {},
+      hidden: false,
+      textContent: "",
+      innerHTML: "",
+      classList: makeClassList(),
+      children: [],
+      setAttribute(k, v) { attrMap[k] = String(v); },
+      getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null; },
+      addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+      dispatchEvent(ev) {
+        (listeners[ev.type] || []).forEach((fn) => fn(ev));
+        return true;
+      },
+      querySelector() { return null; },
+      appendChild(child) { this.children.push(child); return child; },
+      getBoundingClientRect() { return { top: this._top ?? 120, height: 480 }; }
+    };
+    return el;
+  }
+
+  const stageEl = makeEl("figure", { id: "hero-stage", "data-mode": "tampered" });
+  const canvasEl = makeEl("canvas", { id: "hero-scrub" });
+  const frameEl = makeEl("div", { id: "hero-focus-frame" });
+  const verdictEl = makeEl("div", { id: "hero-beam-verdict" });
+  const pins = ["g0", "g1", "g2", "g3a"].map((g, i) =>
+    makeEl("button", { id: `hero-hud-${g}`, "data-gate": g, "aria-pressed": "false", "data-idx": String(i) })
+  );
+  const legend = ["g0", "g1", "g2", "g3a"].map((g) =>
+    makeEl("button", { "data-gate": g, "aria-pressed": "false" })
+  );
+  const byId = {
+    "hero-stage": stageEl,
+    "hero-scrub": canvasEl,
+    "hero-focus-frame": frameEl,
+    "hero-beam-verdict": verdictEl,
+    "hero-hud-g0": pins[0],
+    "hero-hud-g1": pins[1],
+    "hero-hud-g2": pins[2],
+    "hero-hud-g3a": pins[3]
+  };
+  const docListeners = {};
+  const mockDoc = {
+    documentElement: makeEl("html"),
+    body: makeEl("body"),
+    getElementById: (id) => byId[id] || null,
+    querySelectorAll: (sel) => (sel === ".check-legend-item[data-gate]" ? legend : []),
+    createElement: (tag) => makeEl(tag),
+    addEventListener: (t, fn) => { (docListeners[t] = docListeners[t] || []).push(fn); }
+  };
+
+  web.initApp(mockDoc);
+
+  // No stamp on load
+  assert.equal(verdictEl.classList.contains("is-earned"), false);
+  assert.equal(frameEl.hidden, true);
+  assert.equal(canvasEl.style.transform, "scale(1)");
+
+  // Focus station 1 via focusStation -> aria-pressed true only on g1, canvas punched in, ink frame shown
+  web.focusStation(1, { doc: mockDoc });
+  assert.deepEqual(
+    pins.map((p) => p.getAttribute("aria-pressed")),
+    ["false", "true", "false", "false"]
+  );
+  assert.match(canvasEl.style.transform, /^scale\(1\.85\) translate\(/);
+  assert.equal(frameEl.hidden, false);
+  assert.equal(verdictEl.classList.contains("is-earned"), true);
+
+  // Clicking same pin restores scale(1) and aria-pressed="false"
+  pins[1].dispatchEvent({ type: "click" });
+  assert.deepEqual(
+    pins.map((p) => p.getAttribute("aria-pressed")),
+    ["false", "false", "false", "false"]
+  );
+  assert.equal(canvasEl.style.transform, "scale(1)");
+  assert.equal(frameEl.hidden, true);
+
+  // Focusing then pressing Escape restores scale(1)
+  web.focusStation("g2", { doc: mockDoc });
+  assert.equal(pins[2].getAttribute("aria-pressed"), "true");
+  (docListeners.keydown || []).forEach((fn) => fn({ key: "Escape" }));
+  assert.equal(pins[2].getAttribute("aria-pressed"), "false");
+  assert.equal(canvasEl.style.transform, "scale(1)");
+
+  // Legend hover/focus mirrors .is-hovered onto matching pin
+  legend[0].dispatchEvent({ type: "mouseenter" });
+  assert.equal(pins[0].classList.contains("is-hovered"), true);
+  legend[0].dispatchEvent({ type: "mouseleave" });
+  assert.equal(pins[0].classList.contains("is-hovered"), false);
+  legend[3].dispatchEvent({ type: "focus" });
+  assert.equal(pins[3].classList.contains("is-hovered"), true);
+  legend[3].dispatchEvent({ type: "blur" });
+  assert.equal(pins[3].classList.contains("is-hovered"), false);
+});
+
+test("Earned verdict stamp triggers at Gate 1 in tampered mode and at end in verified mode, and scroll maps 0..3", () => {
+  const tampered = web.SCENARIOS["counterfeit-red"];
+  const verified = web.SCENARIOS["verified-clean"];
+
+  assert.equal(web.isVerdictEarned("tampered", -1, tampered), false);
+  assert.equal(web.isVerdictEarned("tampered", 0, tampered), false);
+  assert.equal(web.isVerdictEarned("tampered", 1, tampered), true);
+  assert.equal(web.isVerdictEarned("verified", 0, verified), false);
+  assert.equal(web.isVerdictEarned("verified", 1, verified), false);
+  assert.equal(web.isVerdictEarned("verified", 2, verified), false);
+  assert.equal(web.isVerdictEarned("verified", 3, verified), true);
+
+  assert.equal(web.computeStationIndexFromScroll(140, 500, 800, 140), 0);
+  assert.equal(web.computeStationIndexFromScroll(0, 500, 800, 140), 1);
+  assert.equal(web.computeStationIndexFromScroll(-140, 500, 800, 140), 2);
+  assert.equal(web.computeStationIndexFromScroll(-300, 500, 800, 140), 3);
+});
+
+test("Scroll drives active station 0->3, emits cordis:gate-active, earns verdict, and restores scale(1)", () => {
+  const prevWindow = global.window;
+  const prevCustomEvent = global.CustomEvent;
+  const winListeners = {};
+  const mockWindow = {
+    innerHeight: 800,
+    scrollY: 0,
+    matchMedia: () => ({ matches: false }),
+    addEventListener: (t, fn) => { (winListeners[t] = winListeners[t] || []).push(fn); }
+  };
+  global.window = mockWindow;
+  global.CustomEvent = class MockCustomEvent {
+    constructor(type, init = {}) {
+      this.type = type;
+      this.bubbles = Boolean(init.bubbles);
+      this.detail = init.detail;
+    }
+  };
+
+  try {
+    const makeClassList = () => {
+      const set = new Set();
+      return {
+        add: (...cls) => cls.forEach((c) => set.add(c)),
+        remove: (...cls) => cls.forEach((c) => set.delete(c)),
+        toggle: (c, force) => {
+          if (force) set.add(c); else set.delete(c);
+          return Boolean(force);
+        },
+        contains: (c) => set.has(c)
+      };
+    };
+    const makeEl = (tag, attrs = {}) => {
+      const listeners = {};
+      const attrMap = { ...attrs };
+      return {
+        tagName: tag.toUpperCase(),
+        style: {},
+        hidden: false,
+        classList: makeClassList(),
+        setAttribute: (k, v) => { attrMap[k] = String(v); },
+        getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null),
+        addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); },
+        dispatchEvent: (ev) => { (listeners[ev.type] || []).forEach((fn) => fn(ev)); return true; },
+        querySelector: () => null,
+        appendChild: (c) => c,
+        getBoundingClientRect: () => ({ top: 140 - mockWindow.scrollY, height: 500 })
+      };
+    };
+
+    const activeEvents = [];
+    const stageEl = makeEl("figure", { id: "hero-stage" });
+    stageEl.addEventListener("cordis:gate-active", (ev) => activeEvents.push(ev.detail));
+    const canvasEl = makeEl("canvas", { id: "hero-scrub" });
+    const verdictEl = makeEl("div", { id: "hero-beam-verdict" });
+    const pins = ["g0", "g1", "g2", "g3a"].map((g) => makeEl("button", { id: `hero-hud-${g}`, "data-gate": g }));
+    const legend = ["g0", "g1", "g2", "g3a"].map((g) => makeEl("button", { "data-gate": g }));
+    const byId = {
+      "hero-stage": stageEl,
+      "hero-scrub": canvasEl,
+      "hero-beam-verdict": verdictEl,
+      "hero-hud-g0": pins[0],
+      "hero-hud-g1": pins[1],
+      "hero-hud-g2": pins[2],
+      "hero-hud-g3a": pins[3]
+    };
+    const mockDoc = {
+      documentElement: makeEl("html"),
+      body: makeEl("body"),
+      getElementById: (id) => byId[id] || null,
+      querySelectorAll: (sel) => (sel === ".check-legend-item[data-gate]" ? legend : []),
+      createElement: (tag) => makeEl(tag),
+      addEventListener: () => {}
+    };
+
+    web.initApp(mockDoc);
+    assert.equal(verdictEl.classList.contains("is-earned"), false);
+
+    // Scroll through station 0 -> 1 -> 2 -> 3
+    for (const [y, expectedIdx, expectedGate, expectedEarned] of [
+      [10, 0, "g0", false],
+      [140, 1, "g1", true],
+      [280, 2, "g2", true],
+      [440, 3, "g3a", true]
+    ]) {
+      mockWindow.scrollY = y;
+      (winListeners.scroll || []).forEach((fn) => fn());
+      assert.equal(pins[expectedIdx].classList.contains("is-active"), true);
+      assert.equal(legend[expectedIdx].classList.contains("is-active"), true);
+      assert.equal(verdictEl.classList.contains("is-earned"), expectedEarned);
+      assert.deepEqual(activeEvents[activeEvents.length - 1], { gate: expectedGate, index: expectedIdx });
+    }
+
+    // Punch in on g2, then scroll -> restores scale(1)
+    web.focusStation("g2", { doc: mockDoc });
+    assert.match(canvasEl.style.transform, /^scale\(1\.85\)/);
+    mockWindow.scrollY = 460;
+    (winListeners.scroll || []).forEach((fn) => fn());
+    assert.equal(canvasEl.style.transform, "scale(1)");
+  } finally {
+    global.window = prevWindow;
+    global.CustomEvent = prevCustomEvent;
+  }
+});

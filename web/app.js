@@ -1003,6 +1003,107 @@
     g2: "gate 2",
     g3a: "gate 3a"
   });
+  const GATE_COORDS = Object.freeze({
+    g0: Object.freeze({ x: 0.1538, y: 0.4696 }),
+    g1: Object.freeze({ x: 0.3457, y: 0.4625 }),
+    g2: Object.freeze({ x: 0.6496, y: 0.4512 }),
+    g3a: Object.freeze({ x: 0.8031, y: 0.4455 })
+  });
+  const STAGE_ZOOM_SCALE = 1.85;
+
+  function resolveGateStation(stationOrGate) {
+    if (typeof stationOrGate === "number" && Number.isInteger(stationOrGate)) {
+      return GATE_IDS[stationOrGate] || null;
+    }
+    if (typeof stationOrGate === "string") {
+      if (GATE_IDS.indexOf(stationOrGate) !== -1) return stationOrGate;
+      if (/^[0-3]$/.test(stationOrGate)) return GATE_IDS[Number(stationOrGate)] || null;
+    }
+    return null;
+  }
+
+  /**
+   * Compute punch-in canvas transform and 1px ink frame position from gates.json coordinates.
+   * @param {number|string|null|undefined} stationOrGate
+   */
+  function computeStationFocus(stationOrGate) {
+    const gate = resolveGateStation(stationOrGate);
+    const index = gate ? GATE_IDS.indexOf(gate) : -1;
+    const coords = gate ? GATE_COORDS[gate] : null;
+    if (!gate || !coords) {
+      return {
+        index: -1,
+        gate: null,
+        active: false,
+        scale: 1,
+        tx: 0,
+        ty: 0,
+        transform: "scale(1)",
+        frame: null
+      };
+    }
+    const maxTranslate = 0.5 * (1 - 1 / STAGE_ZOOM_SCALE);
+    const tx = Math.max(-maxTranslate, Math.min(maxTranslate, 0.5 - coords.x));
+    const ty = Math.max(-maxTranslate, Math.min(maxTranslate, 0.5 - coords.y));
+    const txPct = Number((tx * 100).toFixed(2));
+    const tyPct = Number((ty * 100).toFixed(2));
+    const vx = 0.5 + STAGE_ZOOM_SCALE * (coords.x + tx - 0.5);
+    const vy = 0.5 + STAGE_ZOOM_SCALE * (coords.y + ty - 0.5);
+    return {
+      index: index,
+      gate: gate,
+      active: true,
+      scale: STAGE_ZOOM_SCALE,
+      tx: txPct,
+      ty: tyPct,
+      transform: "scale(" + STAGE_ZOOM_SCALE + ") translate(" + txPct + "%, " + tyPct + "%)",
+      frame: {
+        leftPct: Number((vx * 100).toFixed(2)),
+        topPct: Number((vy * 100).toFixed(2))
+      }
+    };
+  }
+
+  /**
+   * Map stage viewport geometry to an active station index 0..3 without scroll-jacking.
+   * @param {number} stageTop
+   * @param {number} stageHeight
+   * @param {number} viewportHeight
+   * @param {number} [initialTop]
+   * @returns {number}
+   */
+  function computeStationIndexFromScroll(stageTop, stageHeight, viewportHeight, initialTop) {
+    const vh = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 800;
+    const h = Number.isFinite(stageHeight) && stageHeight > 0 ? stageHeight : 480;
+    const baseline = Number.isFinite(initialTop) ? initialTop : vh * 0.55;
+    const startTop = Math.min(baseline, vh * 0.55);
+    const endTop = -h * 0.75;
+    const span = Math.max(120, startTop - endTop);
+    const t = Math.max(0, Math.min(1, (startTop - stageTop) / span));
+    return Math.min(GATE_IDS.length - 1, Math.floor(t * GATE_IDS.length));
+  }
+
+  /**
+   * Determine whether the verdict stamp (.hud-outcome) has been earned by station progress.
+   * @param {string} heroMode
+   * @param {number} maxReachedIndex
+   * @param {object} [scenario]
+   * @returns {boolean}
+   */
+  function isVerdictEarned(heroMode, maxReachedIndex, scenario) {
+    if (!Number.isFinite(maxReachedIndex) || maxReachedIndex < 0) {
+      return false;
+    }
+    if (heroMode === "verified") {
+      return maxReachedIndex >= GATE_IDS.length - 1;
+    }
+    const gates = scenario && Array.isArray(scenario.gates) ? scenario.gates : [];
+    const failIdx = gates.findIndex(function (g) {
+      return g && g.status === "FAIL";
+    });
+    const threshold = failIdx !== -1 ? failIdx : 1;
+    return maxReachedIndex >= threshold;
+  }
 
   const GATE_DETAILS = Object.freeze({
     g0: {
@@ -1222,6 +1323,16 @@
         });
         return snapshot();
       },
+      setFocusedGate: function (gateId) {
+        const valid = gateId && GATE_IDS.indexOf(gateId) !== -1 ? gateId : null;
+        if (state.focusedGate === valid) return snapshot();
+        state.focusedGate = valid;
+        notify("cordis:gate-focus", {
+          gate: valid,
+          active: Boolean(valid)
+        });
+        return snapshot();
+      },
       setMode: function (mode) {
         const nextMode = mode === "verified" ? "verified" : "tampered";
         const prevScenario = state.scenarioId;
@@ -1401,7 +1512,27 @@
   }
 
   const bootedDocs = typeof WeakSet === "function" ? new WeakSet() : null;
+  const stageControllers = typeof WeakMap === "function" ? new WeakMap() : null;
+  let latestStageController = null;
   const TRACE_STEP_MS = 120;
+
+  /**
+   * Focus or unfocus a stage station (0..3 or g0..g3a, or null/-1 to restore scale(1)).
+   * Updates the active DOM stage controller when booted, and returns the computed focus state.
+   * @param {number|string|null|undefined} stationOrGate
+   * @param {{ doc?: Document, toggle?: boolean, dryRun?: boolean }} [opts]
+   */
+  function focusStation(stationOrGate, opts) {
+    const options = opts || {};
+    const focus = computeStationFocus(stationOrGate);
+    const ctrl =
+      (options.doc && stageControllers && stageControllers.get(options.doc)) ||
+      latestStageController;
+    if (ctrl && !options.dryRun) {
+      return ctrl.applyFocus(focus.active ? focus.gate : null, options);
+    }
+    return focus;
+  }
 
   /**
    * Bind all DOM controllers once when running in a browser (progressive enhancement).
@@ -1482,7 +1613,9 @@
     const heroStage = doc.getElementById("hero-stage");
     const heroTiltCard = doc.getElementById("hero-tilt-card");
     const heroPoster = doc.getElementById("hero-poster");
+    const heroPosterImg = heroPoster && heroPoster.querySelector ? heroPoster.querySelector("img") : null;
     const heroScrubCanvas = doc.getElementById("hero-scrub");
+    const heroFocusFrame = doc.getElementById("hero-focus-frame");
     const heroRunDemoBtn = doc.getElementById("hero-run-demo-btn");
     const heroStageTitle = doc.getElementById("hero-stage-title");
     const heroStageReason = doc.getElementById("hero-stage-reason");
@@ -1498,6 +1631,12 @@
     const stageVerdict = doc.getElementById("hero-stage-verdict");
     const gateDetailEl = doc.getElementById("gate-detail");
 
+    let activeStationIndex = -1;
+    let maxReachedIndex = -1;
+    let focusScrollY = 0;
+    let initialStageTop = null;
+    let frameLoadFailed = false;
+
     let scrubCtrl = null;
     if (
       heroStage &&
@@ -1505,12 +1644,24 @@
       window.CordisHeroScrub &&
       typeof window.CordisHeroScrub.initScrollScrub === "function"
     ) {
-      scrubCtrl = window.CordisHeroScrub.initScrollScrub({
-        stage: heroStage,
-        canvas: heroScrubCanvas,
-        frames: Number(heroStage.getAttribute("data-frames")) || 48,
-        path: heroStage.getAttribute("data-frame-path") || "assets/3d/bench/frame-{i}.webp",
-        poster: heroPoster
+      try {
+        scrubCtrl = window.CordisHeroScrub.initScrollScrub({
+          stage: heroStage,
+          canvas: heroScrubCanvas,
+          frames: Number(heroStage.getAttribute("data-frames")) || 48,
+          path: heroStage.getAttribute("data-frame-path") || "assets/3d/bench/frame-{i}.webp",
+          poster: heroPoster
+        });
+      } catch (_err) {
+        frameLoadFailed = true;
+        heroStage.classList.add("is-poster-only");
+      }
+    }
+
+    if (heroPosterImg && typeof heroPosterImg.addEventListener === "function") {
+      heroPosterImg.addEventListener("error", function () {
+        frameLoadFailed = true;
+        if (heroStage) heroStage.classList.add("is-poster-only");
       });
     }
 
@@ -1643,7 +1794,8 @@
 
     function renderGateDetail(state) {
       if (!gateDetailEl) return;
-      const gateId = state.focusedGate || "g1";
+      const fallbackGate = activeStationIndex >= 0 ? GATE_IDS[activeStationIndex] : "g1";
+      const gateId = state.focusedGate || fallbackGate || "g1";
       const meta = GATE_DETAILS[gateId];
       const scenario = SCENARIOS[state.scenarioId];
       if (!meta || !scenario) return;
@@ -1836,6 +1988,38 @@
       });
 
       // Hero Gate Pins & Plain-Language Check Legend
+      const focusState = computeStationFocus(state.focusedGate);
+      if (heroScrubCanvas && heroScrubCanvas.style) {
+        if (prefersReducedMotion) {
+          heroScrubCanvas.style.transition = "none";
+        }
+        heroScrubCanvas.style.transform = focusState.transform;
+      }
+      if (heroPosterImg && heroPosterImg.style) {
+        if (prefersReducedMotion) {
+          heroPosterImg.style.transition = "none";
+        }
+        heroPosterImg.style.transform = focusState.transform;
+      }
+      if (heroFocusFrame) {
+        heroFocusFrame.hidden = !focusState.active;
+        if (heroFocusFrame.style) {
+          if (prefersReducedMotion) {
+            heroFocusFrame.style.transition = "none";
+          }
+          if (focusState.active && focusState.frame) {
+            heroFocusFrame.style.left = focusState.frame.leftPct + "%";
+            heroFocusFrame.style.top = focusState.frame.topPct + "%";
+          } else {
+            heroFocusFrame.style.left = "";
+            heroFocusFrame.style.top = "";
+          }
+        }
+      }
+      if (frameLoadFailed && heroStage && heroStage.classList) {
+        heroStage.classList.add("is-poster-only");
+      }
+
       heroPins.forEach(function (pin, idx) {
         if (!pin) return;
         const gateId = GATE_IDS[idx];
@@ -1845,6 +2029,7 @@
         pin.classList.toggle("is-fail", status === "FAIL");
         pin.classList.toggle("is-running", status === "running");
         pin.classList.toggle("is-queued", status === "queued");
+        pin.classList.toggle("is-active", idx === activeStationIndex);
         const isFocused = state.focusedGate === gateId;
         pin.setAttribute("aria-pressed", String(isFocused));
         pin.classList.toggle("is-focused", isFocused);
@@ -1865,6 +2050,7 @@
         item.classList.toggle("is-fail", status === "FAIL");
         item.classList.toggle("is-running", status === "running");
         item.classList.toggle("is-queued", status === "queued");
+        item.classList.toggle("is-active", idx === activeStationIndex);
         item.classList.toggle("is-focused", isFocused);
         item.setAttribute("aria-pressed", String(isFocused));
         const ansEl = item.querySelector(".legend-ans");
@@ -1877,8 +2063,11 @@
         if (srEl) srEl.textContent = statusLabel(status);
       });
 
-      // Hero Verdict Overlay
+      // Hero Verdict Overlay (earned only after active index reaches failing gate or end in verified mode)
+      const verdictEarned = isVerdictEarned(state.heroMode, maxReachedIndex, scenario);
       if (beamVerdict) {
+        beamVerdict.classList.toggle("is-earned", verdictEarned);
+        beamVerdict.setAttribute("data-earned", String(verdictEarned));
         beamVerdict.classList.toggle("hud-outcome-approved", isApproved);
         beamVerdict.classList.toggle("hud-outcome-blocked", !isApproved);
         const badge = beamVerdict.querySelector(".outcome-badge");
@@ -2023,16 +2212,54 @@
 
     fsm.subscribe(view);
 
+    function setActiveStation(index, shouldEmit) {
+      const clamped = Number.isInteger(index) ? Math.max(-1, Math.min(GATE_IDS.length - 1, index)) : -1;
+      const changed = clamped !== activeStationIndex;
+      activeStationIndex = clamped;
+      if (clamped >= 0) {
+        maxReachedIndex = Math.max(maxReachedIndex, clamped);
+      }
+      const state = fsm.getState();
+      const scenario = SCENARIOS[state.scenarioId] || SCENARIOS["counterfeit-red"];
+      heroPins.forEach(function (pin, idx) {
+        if (pin && pin.classList) {
+          pin.classList.toggle("is-active", idx === activeStationIndex);
+        }
+      });
+      legendItems.forEach(function (item) {
+        const idx = GATE_IDS.indexOf(item.getAttribute("data-gate"));
+        if (item.classList) {
+          item.classList.toggle("is-active", idx === activeStationIndex);
+        }
+      });
+      if (beamVerdict) {
+        const earned = isVerdictEarned(state.heroMode, maxReachedIndex, scenario);
+        beamVerdict.classList.toggle("is-earned", earned);
+        beamVerdict.setAttribute("data-earned", String(earned));
+      }
+      if (shouldEmit && changed && activeStationIndex >= 0) {
+        emitStageEvent(eventTarget, "cordis:gate-active", {
+          gate: GATE_IDS[activeStationIndex],
+          index: activeStationIndex
+        });
+      }
+    }
+
     function runTrace(scenarioId) {
       clearTimers();
+      maxReachedIndex = 0;
+      activeStationIndex = 0;
       fsm.startRun(scenarioId);
       if (prefersReducedMotion) {
+        maxReachedIndex = GATE_IDS.length - 1;
+        activeStationIndex = GATE_IDS.length - 1;
         fsm.completeRun();
         return;
       }
       for (let step = 0; step < GATE_IDS.length; step += 1) {
         activeTimers.push(
           setTimeout(function () {
+            setActiveStation(step, true);
             fsm.advanceGate(step);
           }, TRACE_STEP_MS * (step + 1))
         );
@@ -2052,6 +2279,8 @@
         return;
       }
       if (prefersReducedMotion) {
+        maxReachedIndex = GATE_IDS.length - 1;
+        activeStationIndex = GATE_IDS.length - 1;
         fsm.completeFix();
         return;
       }
@@ -2062,6 +2291,8 @@
       );
       activeTimers.push(
         setTimeout(function () {
+          maxReachedIndex = GATE_IDS.length - 1;
+          activeStationIndex = GATE_IDS.length - 1;
           fsm.completeFix();
         }, TRACE_STEP_MS * 2)
       );
@@ -2084,6 +2315,13 @@
 
     function handleGateSelect(gate) {
       if (!gate) return;
+      const idx = GATE_IDS.indexOf(gate);
+      if (idx !== -1) {
+        setActiveStation(idx, idx !== activeStationIndex);
+      }
+      if (typeof window !== "undefined") {
+        focusScrollY = window.scrollY || window.pageYOffset || 0;
+      }
       const nextState = fsm.focusGate(gate);
       const meta = GATE_DETAILS[gate];
       if (meta && nextState.focusedGate === gate) {
@@ -2091,7 +2329,31 @@
       }
     }
 
-    // Bind Hero Gate Pins & Plain-Language Check Legend
+    function applyStageFocus(gateOrNull, opts) {
+      const options = opts || {};
+      const validGate = gateOrNull && GATE_IDS.indexOf(gateOrNull) !== -1 ? gateOrNull : null;
+      const idx = validGate ? GATE_IDS.indexOf(validGate) : -1;
+      if (idx !== -1) {
+        setActiveStation(idx, idx !== activeStationIndex);
+      }
+      if (typeof window !== "undefined") {
+        focusScrollY = window.scrollY || window.pageYOffset || 0;
+      }
+      const nextState = options.toggle && validGate
+        ? fsm.focusGate(validGate)
+        : fsm.setFocusedGate(validGate);
+      return computeStationFocus(nextState.focusedGate);
+    }
+
+    if (heroStage) {
+      const ctrl = { applyFocus: applyStageFocus };
+      if (stageControllers) {
+        stageControllers.set(doc, ctrl);
+      }
+      latestStageController = ctrl;
+    }
+
+    // Bind Hero Gate Pins & Plain-Language Check Legend (including hover/focus mirroring)
     heroPins.forEach(function (pin) {
       if (!pin) return;
       pin.addEventListener("click", function () {
@@ -2099,12 +2361,91 @@
       });
     });
 
+    const legendHoverState = {};
     legendItems.forEach(function (item) {
       if (!item) return;
+      const gate = item.getAttribute("data-gate");
+      const idx = GATE_IDS.indexOf(gate);
+      const pin = idx !== -1 ? heroPins[idx] : null;
       item.addEventListener("click", function () {
-        handleGateSelect(item.getAttribute("data-gate"));
+        handleGateSelect(gate);
       });
+      if (pin && gate) {
+        legendHoverState[gate] = { hover: false, focus: false };
+        const syncHover = function () {
+          const st = legendHoverState[gate];
+          pin.classList.toggle("is-hovered", Boolean(st && (st.hover || st.focus)));
+        };
+        item.addEventListener("mouseenter", function () {
+          legendHoverState[gate].hover = true;
+          syncHover();
+        });
+        item.addEventListener("mouseleave", function () {
+          legendHoverState[gate].hover = false;
+          syncHover();
+        });
+        item.addEventListener("focus", function () {
+          legendHoverState[gate].focus = true;
+          syncHover();
+        });
+        item.addEventListener("blur", function () {
+          legendHoverState[gate].focus = false;
+          syncHover();
+        });
+      }
     });
+
+    // Escape restores scale(1) when a station is punched in
+    if (heroStage || heroPins.some(Boolean)) {
+      doc.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && fsm.getState().focusedGate) {
+          fsm.setFocusedGate(null);
+        }
+      });
+    }
+
+    // Scroll drives active station 0->3 (passive, no scroll-jacking) and restores scale(1)
+    if (heroStage && typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      let scrollRaf = 0;
+      const onStageScroll = function () {
+        scrollRaf = 0;
+        const rect =
+          typeof heroStage.getBoundingClientRect === "function"
+            ? heroStage.getBoundingClientRect()
+            : { top: 0, height: 480 };
+        const vh =
+          window.innerHeight ||
+          (doc.documentElement && doc.documentElement.clientHeight) ||
+          800;
+        const scrollY = window.scrollY || window.pageYOffset || 0;
+        if (initialStageTop === null) {
+          initialStageTop = rect.top + scrollY;
+        }
+        if (fsm.getState().focusedGate && Math.abs(scrollY - focusScrollY) > 4) {
+          fsm.setFocusedGate(null);
+        }
+        const nextIdx = computeStationIndexFromScroll(
+          rect.top,
+          rect.height,
+          vh,
+          initialStageTop
+        );
+        if (nextIdx !== activeStationIndex) {
+          setActiveStation(nextIdx, true);
+          renderGateDetail(fsm.getState());
+        }
+      };
+      const scheduleStageScroll = function () {
+        if (typeof window.requestAnimationFrame === "function") {
+          if (!scrollRaf) {
+            scrollRaf = window.requestAnimationFrame(onStageScroll);
+          }
+        } else {
+          onStageScroll();
+        }
+      };
+      window.addEventListener("scroll", scheduleStageScroll, { passive: true });
+    }
 
     // Bind Hero Run Demo CTA
     if (heroRunDemoBtn) {
@@ -2155,8 +2496,14 @@
         if (!targetEl) {
           return;
         }
-        const labelSpan = btn.querySelector("span");
-        const originalLabel = labelSpan ? labelSpan.textContent : "Copy";
+        const labelSpan = btn.querySelector("[data-copy-label], span:not([aria-hidden='true'])");
+        const firstTextNode =
+          !labelSpan && btn.firstChild && btn.firstChild.nodeType === 3 ? btn.firstChild : null;
+        const originalLabel = labelSpan
+          ? labelSpan.textContent
+          : firstTextNode
+            ? firstTextNode.nodeValue
+            : "Copy";
         copyTextToClipboard(targetEl.textContent || "").then(function (copied) {
           if (!copied) {
             return;
@@ -2164,12 +2511,16 @@
           btn.classList.add("is-copied");
           if (labelSpan) {
             labelSpan.textContent = "Copied";
+          } else if (firstTextNode) {
+            firstTextNode.nodeValue = "Copied brief to clipboard ";
           }
           announce("Copied " + targetId + " to clipboard.");
           setTimeout(function () {
             btn.classList.remove("is-copied");
             if (labelSpan) {
               labelSpan.textContent = originalLabel;
+            } else if (firstTextNode) {
+              firstTextNode.nodeValue = originalLabel;
             }
           }, 1600);
         });
@@ -2310,7 +2661,12 @@
     SCENARIOS: SCENARIOS,
     WORKBENCH_SNIPPETS: WORKBENCH_SNIPPETS,
     GATE_DETAILS: GATE_DETAILS,
+    GATE_COORDS: GATE_COORDS,
     CordisDemoFSM: CordisDemoFSM,
+    computeStationFocus: computeStationFocus,
+    computeStationIndexFromScroll: computeStationIndexFromScroll,
+    isVerdictEarned: isVerdictEarned,
+    focusStation: focusStation,
     escapeHtml: escapeHtml,
     renderDiffHtml: renderDiffHtml,
     evaluateScenarioVerdict: evaluateScenarioVerdict,
