@@ -75,8 +75,12 @@ def fail(msg: str = "") -> None:
 
 def fixture(*args: Any, **kwargs: Any) -> Callable:
     def decorator(fn: Callable) -> Callable:
+        fn._cordis_fixture = True
+        fn._cordis_fixture_kwargs = dict(kwargs)
         return fn
     if args and callable(args[0]):
+        args[0]._cordis_fixture = True
+        args[0]._cordis_fixture_kwargs = {}
         return args[0]
     return decorator
 

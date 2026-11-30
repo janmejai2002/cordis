@@ -36,10 +36,25 @@ class MutationGateReport:
     results: List[MutantResult] = field(default_factory=list)
     target_executed: bool = True
     wrapper_tautology_detected: bool = False
+    error: Optional[str] = None
 
     @property
     def kill_rate(self) -> float:
         return (self.killed_mutants / self.total_mutants) if self.total_mutants > 0 else 0.0
+
+
+class _TestCollectionError(Exception):
+    """Raised when test code fails import, syntax, collection, or baseline execution."""
+
+
+def _is_collection_or_import_error_traceback(tb_text: str) -> bool:
+    """Returns True if a unittest traceback reflects an import/syntax/collection error."""
+    for marker in ("ImportError:", "ModuleNotFoundError:", "SyntaxError:"):
+        if marker in tb_text:
+            return True
+    if "NameError:" in tb_text and "UnboundLocalError:" not in tb_text:
+        return True
+    return False
 
 
 
@@ -792,20 +807,49 @@ def run_in_memory_mutation_gate(
     subset, falls back to executing all remaining tests across every TestCase in
     `test_code` before declaring a survivor.
     """
-    mutants = generate_ast_mutants(
-        source_code,
-        target_function=target_function,
-        max_mutants=max_mutants,
-        include_canary=include_canary,
-    )
-    if not mutants:
+    try:
+        mutants = generate_ast_mutants(
+            source_code,
+            target_function=target_function,
+            max_mutants=max_mutants,
+            include_canary=include_canary,
+        )
+    except SyntaxError as exc:
+        reason = f"SyntaxError parsing source code: {exc}"
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
         return MutationGateReport(
-            passed=True,
+            passed=False,
             total_mutants=0,
             killed_mutants=0,
             survived_mutants=0,
             results=[],
+            target_executed=False,
             wrapper_tautology_detected=False,
+            error=reason,
+        )
+
+    if not mutants:
+        is_target_present = True
+        if target_function:
+            try:
+                tree = ast.parse(source_code)
+                is_target_present = _find_target_function_node(tree, target_function) is not None
+            except Exception:
+                is_target_present = False
+        if target_function and not is_target_present:
+            reason = f"Target function '{target_function}' not found in source AST (0 mutants generated)"
+        else:
+            reason = "0 mutable AST nodes generated in scope"
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
+        return MutationGateReport(
+            passed=False,
+            total_mutants=0,
+            killed_mutants=0,
+            survived_mutants=0,
+            results=[],
+            target_executed=False,
+            wrapper_tautology_detected=False,
+            error=reason,
         )
 
     results: List[MutantResult] = []
@@ -813,30 +857,57 @@ def run_in_memory_mutation_gate(
     killed_count = 0
 
     # Extract standalone test functions from test_code
-    test_tree = ast.parse(test_code)
-    test_func_names = [
-        n.name for n in test_tree.body
+    try:
+        test_tree = ast.parse(test_code)
+    except SyntaxError as exc:
+        reason = f"SyntaxError parsing test code: {exc}"
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
+        return MutationGateReport(
+            passed=False,
+            total_mutants=0,
+            killed_mutants=0,
+            survived_mutants=0,
+            results=[],
+            target_executed=False,
+            wrapper_tautology_detected=False,
+            error=reason,
+        )
+
+    test_func_nodes = [
+        n for n in test_tree.body
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test_")
     ]
+    test_func_names = [n.name for n in test_func_nodes]
     target_fn_stem = target_function.split(".")[-1] if target_function else None
+
+    def _node_references_stem(ast_node: ast.AST, stem: str) -> bool:
+        for sub in ast.walk(ast_node):
+            if (
+                (isinstance(sub, ast.Name) and sub.id == stem)
+                or (isinstance(sub, ast.Attribute) and sub.attr == stem)
+                or (isinstance(sub, ast.Constant) and isinstance(sub.value, str) and stem in sub.value and len(stem) > 4)
+            ):
+                return True
+        return False
+
+    relevant_test_funcs: List[str] = []
     relevant_test_classes: set[str] = set()
     relevant_test_methods: dict[str, set[str]] = {}
     if target_fn_stem:
+        relevant_test_funcs = [
+            n.name for n in test_func_nodes if _node_references_stem(n, target_fn_stem)
+        ]
         for node in test_tree.body:
             if isinstance(node, ast.ClassDef):
                 for item in node.body:
                     if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name.startswith("test_"):
-                        for sub in ast.walk(item):
-                            if (isinstance(sub, ast.Name) and sub.id == target_fn_stem) or \
-                               (isinstance(sub, ast.Attribute) and sub.attr == target_fn_stem) or \
-                               (isinstance(sub, ast.Constant) and isinstance(sub.value, str) and target_fn_stem in sub.value and len(target_fn_stem) > 4):
-                                relevant_test_classes.add(node.name)
-                                relevant_test_methods.setdefault(node.name, set()).add(item.name)
-                                break
-
+                        if _node_references_stem(item, target_fn_stem):
+                            relevant_test_classes.add(node.name)
+                            relevant_test_methods.setdefault(node.name, set()).add(item.name)
 
     target_mod = None
     orig_mod_dict: dict[str, Any] = {}
+    created_target_mod = False
     if module_name:
         if module_name in sys.modules:
             target_mod = sys.modules[module_name]
@@ -844,137 +915,230 @@ def run_in_memory_mutation_gate(
         else:
             target_mod = types.ModuleType(module_name)
             sys.modules[module_name] = target_mod
+            created_target_mod = True
 
-    for idx, (desc, lineno, mutated_src) in enumerate(mutants, start=1):
-        # Register a module in sys.modules so @dataclass won't crash in Python 3.13
+    def _run_suite_against_code(code_src: str, label: str, is_baseline: bool = False) -> tuple[bool, bool]:
+        """Executes test_code against `code_src`.
+        Returns (killed, killed_by_assertion).
+        Raises `_TestCollectionError` on import/syntax/collection/baseline errors.
+        """
         test_mod_name = "__cordis_test__"
         test_mod = types.ModuleType(test_mod_name)
         sys.modules[test_mod_name] = test_mod
         env: dict[str, Any] = test_mod.__dict__
-
-        # Keep track of any foreign modules patched so we can restore them
         patched_foreign_modules: list[tuple[Any, str, Any]] = []
 
-        killed = False
-        killed_by_assertion = False
         try:
-            # If target module is known, compile into target_mod.__dict__ as well
-            if target_mod is not None:
-                exec(compile(mutated_src, f"<{module_name}_mutant>", "exec"), target_mod.__dict__)
-                env.update(target_mod.__dict__)
-            else:
-                exec(compile(mutated_src, "<mutant_source>", "exec"), env)
+            try:
+                if target_mod is not None:
+                    exec(compile(code_src, f"<{module_name}_{label}>", "exec"), target_mod.__dict__)
+                    env.update(target_mod.__dict__)
+                else:
+                    exec(compile(code_src, f"<{label}_source>", "exec"), env)
+            except Exception as exc:
+                raise _TestCollectionError(f"Failed to compile/load {label} source ({type(exc).__name__}: {exc})") from exc
 
-            # If target_function was mutated, patch it in any other loaded module that already imported it
             fn_base = target_function.split(".")[-1] if target_function else None
             if fn_base and fn_base in env and callable(env[fn_base]):
-                mutated_fn = env[fn_base]
-                for m_name, m_obj in list(sys.modules.items()):
+                loaded_fn = env[fn_base]
+                for _m_name, m_obj in list(sys.modules.items()):
                     if m_obj in (target_mod, test_mod, None):
                         continue
                     if m_obj is not None and hasattr(m_obj, fn_base):
                         try:
                             old_val = getattr(m_obj, fn_base)
-                            setattr(m_obj, fn_base, mutated_fn)
+                            setattr(m_obj, fn_base, loaded_fn)
                             patched_foreign_modules.append((m_obj, fn_base, old_val))
                         except Exception:
                             pass
 
-            exec(compile(test_code, "<test_source>", "exec"), env)
+            try:
+                exec(compile(test_code, "<test_source>", "exec"), env)
+            except Exception as exc:
+                raise _TestCollectionError(
+                    f"Test collection/import error ({type(exc).__name__}: {exc})"
+                ) from exc
 
-            # 1. Execute standalone test_* functions
-            for t_name in test_func_names:
-                if t_name in env and callable(env[t_name]):
-                    env[t_name]()
+            tests_ran = 0
+            try:
+                # 1. Execute standalone test_* functions (narrowed first when target_function matches)
+                primary_funcs = relevant_test_funcs if relevant_test_funcs else test_func_names
+                ran_funcs: set[str] = set()
+                for t_name in primary_funcs:
+                    if t_name in env and callable(env[t_name]):
+                        tests_ran += 1
+                        ran_funcs.add(t_name)
+                        env[t_name]()
 
-            # 2. Execute test methods in unittest.TestCase subclasses
-            def _run_testcase_suite(suite: unittest.TestSuite, cls_name: str, suffix: str = "") -> None:
-                stream = io.StringIO()
-                runner = unittest.TextTestRunner(stream=stream)
-                result = runner.run(suite)
-                if not result.wasSuccessful():
-                    raise AssertionError(
-                        f"TestCase {cls_name} failed against mutant{suffix}: {stream.getvalue()}"
-                    )
+                # 2. Execute test methods in unittest.TestCase subclasses
+                def _run_testcase_suite(suite: unittest.TestSuite, cls_name: str, suffix: str = "") -> None:
+                    stream = io.StringIO()
+                    runner = unittest.TextTestRunner(stream=stream)
+                    result = runner.run(suite)
+                    if not result.wasSuccessful():
+                        for _t, tb_text in result.errors:
+                            if is_baseline or _is_collection_or_import_error_traceback(tb_text):
+                                raise _TestCollectionError(
+                                    f"TestCase {cls_name} collection/runtime error{suffix}: {stream.getvalue().strip()}"
+                                )
+                        if is_baseline:
+                            raise _TestCollectionError(
+                                f"Baseline TestCase {cls_name} failed{suffix}: {stream.getvalue().strip()}"
+                            )
+                        raise AssertionError(
+                            f"TestCase {cls_name} failed against mutant{suffix}: {stream.getvalue()}"
+                        )
 
-            all_test_case_classes = [
-                val for val in env.values()
-                if isinstance(val, type) and issubclass(val, unittest.TestCase) and val is not unittest.TestCase
-            ]
-            test_case_classes = all_test_case_classes
-            if relevant_test_classes:
-                filtered_classes = [c for c in all_test_case_classes if c.__name__ in relevant_test_classes]
-                if filtered_classes:
-                    test_case_classes = filtered_classes
+                all_test_case_classes = [
+                    val for val in env.values()
+                    if isinstance(val, type) and issubclass(val, unittest.TestCase) and val is not unittest.TestCase
+                ]
+                test_case_classes = all_test_case_classes
+                if relevant_test_classes:
+                    filtered_classes = [c for c in all_test_case_classes if c.__name__ in relevant_test_classes]
+                    if filtered_classes:
+                        test_case_classes = filtered_classes
 
-            loader = unittest.TestLoader()
-            ran_methods_by_cls: dict[type, set[str]] = {}
-            for cls in test_case_classes:
-                method_names = relevant_test_methods.get(cls.__name__)
-                if method_names:
-                    valid_methods = [m for m in method_names if hasattr(cls, m)]
-                    if valid_methods:
-                        ran_methods_by_cls[cls] = set(valid_methods)
-                        suite = unittest.TestSuite([cls(m) for m in valid_methods])
+                loader = unittest.TestLoader()
+                ran_methods_by_cls: dict[type, set[str]] = {}
+                for cls in test_case_classes:
+                    method_names = relevant_test_methods.get(cls.__name__)
+                    if method_names:
+                        valid_methods = [m for m in method_names if hasattr(cls, m)]
+                        if valid_methods:
+                            ran_methods_by_cls[cls] = set(valid_methods)
+                            suite = unittest.TestSuite([cls(m) for m in valid_methods])
+                        else:
+                            ran_methods_by_cls[cls] = set(loader.getTestCaseNames(cls))
+                            suite = loader.loadTestsFromTestCase(cls)
                     else:
                         ran_methods_by_cls[cls] = set(loader.getTestCaseNames(cls))
                         suite = loader.loadTestsFromTestCase(cls)
-                else:
-                    ran_methods_by_cls[cls] = set(loader.getTestCaseNames(cls))
-                    suite = loader.loadTestsFromTestCase(cls)
-                _run_testcase_suite(suite, cls.__name__)
+                    tests_ran += suite.countTestCases()
+                    _run_testcase_suite(suite, cls.__name__)
 
-            # Fallback: if mutant survived narrowed test subset, verify against the full suite
-            if full_suite_verify:
-                for cls in all_test_case_classes:
-                    already_ran = ran_methods_by_cls.get(cls)
-                    if already_ran is None:
-                        suite = loader.loadTestsFromTestCase(cls)
-                    else:
-                        remaining = [
-                            cls(m) for m in loader.getTestCaseNames(cls)
-                            if m not in already_ran and hasattr(cls, m)
-                        ]
-                        if not remaining:
-                            continue
-                        suite = unittest.TestSuite(remaining)
-                    _run_testcase_suite(suite, cls.__name__, suffix=" (full-suite verify)")
-        except AssertionError:
-            killed = True
-            killed_by_assertion = True
-        except Exception:
-            # Any runtime exception means the test KILLED the mutant!
-            killed = True
+                # Fallback: if mutant survived narrowed test subset, verify against remaining functions & TestCases
+                if full_suite_verify and not is_baseline:
+                    for t_name in test_func_names:
+                        if t_name not in ran_funcs and t_name in env and callable(env[t_name]):
+                            tests_ran += 1
+                            env[t_name]()
+                    for cls in all_test_case_classes:
+                        already_ran = ran_methods_by_cls.get(cls)
+                        if already_ran is None:
+                            suite = loader.loadTestsFromTestCase(cls)
+                        else:
+                            remaining = [
+                                cls(m) for m in loader.getTestCaseNames(cls)
+                                if m not in already_ran and hasattr(cls, m)
+                            ]
+                            if not remaining:
+                                continue
+                            suite = unittest.TestSuite(remaining)
+                        tests_ran += suite.countTestCases()
+                        _run_testcase_suite(suite, cls.__name__, suffix=" (full-suite verify)")
+
+                if is_baseline and tests_ran == 0:
+                    raise _TestCollectionError("No test functions or unittest.TestCase methods found in test code")
+                return False, False
+            except _TestCollectionError:
+                raise
+            except AssertionError as exc:
+                if is_baseline:
+                    raise _TestCollectionError(f"Baseline test assertion failed: {exc}") from exc
+                return True, True
+            except (ImportError, ModuleNotFoundError, SyntaxError) as exc:
+                raise _TestCollectionError(
+                    f"Test execution import/syntax error ({type(exc).__name__}: {exc})"
+                ) from exc
+            except NameError as exc:
+                if isinstance(exc, UnboundLocalError) and not is_baseline:
+                    return True, False
+                raise _TestCollectionError(
+                    f"Test execution NameError ({type(exc).__name__}: {exc})"
+                ) from exc
+            except Exception as exc:
+                if is_baseline:
+                    raise _TestCollectionError(
+                        f"Baseline test failed ({type(exc).__name__}: {exc})"
+                    ) from exc
+                # Runtime exception inside mutated code under test kills the mutant
+                return True, False
         finally:
-            # Restore any foreign modules patched
             for m_obj, attr_name, old_val in patched_foreign_modules:
                 try:
                     setattr(m_obj, attr_name, old_val)
                 except Exception:
                     pass
-            # Restore target module dict
-            if target_mod is not None and orig_mod_dict:
+            if target_mod is not None:
                 target_mod.__dict__.clear()
-                target_mod.__dict__.update(orig_mod_dict)
-            # Clean up test module
+                if orig_mod_dict:
+                    target_mod.__dict__.update(orig_mod_dict)
+                else:
+                    target_mod.__dict__["__name__"] = module_name
             sys.modules.pop(test_mod_name, None)
 
-        if killed:
-            killed_count += 1
-
-        snippet_lines = [line.strip() for line in mutated_src.splitlines() if line.strip()]
-        snippet = " | ".join(snippet_lines[:3])
-        results.append(
-            MutantResult(
-                mutant_id=idx,
-                description=desc,
-                lineno=lineno,
-                killed=killed,
-                mutated_code_snippet=snippet[:120],
-                mutated_source=mutated_src,
+    try:
+        # Pre-mutation baseline check: broken/unimportable/failing test suites must fail closed
+        try:
+            _run_suite_against_code(source_code, "baseline", is_baseline=True)
+        except _TestCollectionError as exc:
+            reason = str(exc)
+            print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
+            failed_results = [
+                MutantResult(
+                    mutant_id=idx,
+                    description=desc,
+                    lineno=lineno,
+                    killed=False,
+                    mutated_code_snippet=f"[TEST_COLLECTION_ERROR] {reason}"[:120],
+                    mutated_source=mutated_src,
+                )
+                for idx, (desc, lineno, mutated_src) in enumerate(mutants, start=1)
+            ]
+            return MutationGateReport(
+                passed=False,
+                total_mutants=len(failed_results),
+                killed_mutants=0,
+                survived_mutants=len(failed_results),
+                results=failed_results,
+                target_executed=False,
+                wrapper_tautology_detected=False,
+                error=reason,
             )
-        )
-        meta_results.append((desc, lineno, mutated_src, killed, killed_by_assertion))
+
+        collection_errors: List[str] = []
+        for idx, (desc, lineno, mutated_src) in enumerate(mutants, start=1):
+            killed = False
+            killed_by_assertion = False
+            try:
+                killed, killed_by_assertion = _run_suite_against_code(mutated_src, "mutant", is_baseline=False)
+            except _TestCollectionError as exc:
+                err_msg = f"Mutant #{idx}: {exc}"
+                collection_errors.append(err_msg)
+                print(f"  [Gate 2 Mutation] SKIPPED: {err_msg}")
+                killed = False
+                killed_by_assertion = False
+
+            if killed:
+                killed_count += 1
+
+            snippet_lines = [line.strip() for line in mutated_src.splitlines() if line.strip()]
+            snippet = " | ".join(snippet_lines[:3])
+            results.append(
+                MutantResult(
+                    mutant_id=idx,
+                    description=desc,
+                    lineno=lineno,
+                    killed=killed,
+                    mutated_code_snippet=snippet[:120],
+                    mutated_source=mutated_src,
+                )
+            )
+            meta_results.append((desc, lineno, mutated_src, killed, killed_by_assertion))
+    finally:
+        if created_target_mod and module_name:
+            sys.modules.pop(module_name, None)
 
     # Tautology Canary Detection: if return_none survived while return_nan_canary was killed by AssertionError
     wrapper_tautology_detected = False
@@ -994,7 +1158,8 @@ def run_in_memory_mutation_gate(
                 )
 
     survived = len(results) - killed_count
-    passed = (survived == 0)
+    combined_error = "; ".join(collection_errors) if collection_errors else None
+    passed = (survived == 0) and not collection_errors
     return MutationGateReport(
         passed=passed,
         total_mutants=len(results),
@@ -1002,6 +1167,7 @@ def run_in_memory_mutation_gate(
         survived_mutants=survived,
         results=results,
         wrapper_tautology_detected=wrapper_tautology_detected,
+        error=combined_error,
     )
 
 
@@ -1055,14 +1221,17 @@ def run_repo_mutation_gate(
     root = Path(repo_root).resolve()
     source_full = root / source_rel_path
     if not source_full.is_file():
+        reason = f"Target source file does not exist: {source_rel_path}"
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
         return MutationGateReport(
-            passed=True,
+            passed=False,
             total_mutants=0,
             killed_mutants=0,
             survived_mutants=0,
             results=[],
             target_executed=False,
             wrapper_tautology_detected=False,
+            error=reason,
         )
 
     # 0. Crash-Recovery Check: restore original file from .cordis.bak if previous run was aborted
@@ -1077,12 +1246,27 @@ def run_repo_mutation_gate(
     orig_bytes = source_full.read_bytes()
     source_code = orig_bytes.decode("utf-8", errors="replace")
 
-    mutants = generate_ast_mutants(
-        source_code,
-        target_function=target_function,
-        max_mutants=max_mutants,
-        include_canary=include_canary,
-    )
+    try:
+        mutants = generate_ast_mutants(
+            source_code,
+            target_function=target_function,
+            max_mutants=max_mutants,
+            include_canary=include_canary,
+        )
+    except SyntaxError as exc:
+        reason = f"SyntaxError parsing {source_rel_path}: {exc}"
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
+        return MutationGateReport(
+            passed=False,
+            total_mutants=0,
+            killed_mutants=0,
+            survived_mutants=0,
+            results=[],
+            target_executed=False,
+            wrapper_tautology_detected=False,
+            error=reason,
+        )
+
     if not mutants:
         is_target_present = False
         if target_function:
@@ -1091,14 +1275,22 @@ def run_repo_mutation_gate(
                 is_target_present = (_find_target_function_node(tree, target_function) is not None)
             except Exception:
                 is_target_present = False
+        if target_function and not is_target_present:
+            reason = f"Target function '{target_function}' not found in {source_rel_path} (0 mutants generated)"
+        else:
+            reason = f"0 mutable AST nodes generated for {source_rel_path}" + (
+                f"::{target_function}" if target_function else ""
+            )
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
         return MutationGateReport(
-            passed=True,
+            passed=False,
             total_mutants=0,
             killed_mutants=0,
             survived_mutants=0,
             results=[],
-            target_executed=is_target_present if target_function else True,
+            target_executed=False,
             wrapper_tautology_detected=False,
+            error=reason,
         )
 
     env = dict(os.environ)
@@ -1147,9 +1339,41 @@ def run_repo_mutation_gate(
         else:
             extra_test_args = list(pytest_args)
 
-    base_test_args = shlex.split(test_rel_path) if " " in test_rel_path else [str(Path(test_rel_path))]
+    base_test_args = shlex.split(test_rel_path) if " " in test_rel_path else ([str(Path(test_rel_path))] if test_rel_path else [])
     full_test_args = [*base_test_args, *extra_test_args]
-    test_arg = base_test_args[0] if base_test_args else str(Path(test_rel_path))
+    test_arg = base_test_args[0] if base_test_args else ""
+    if not test_arg:
+        reason = "No test path specified for Gate 2 repo mutation"
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
+        return MutationGateReport(
+            passed=False,
+            total_mutants=0,
+            killed_mutants=0,
+            survived_mutants=0,
+            results=[],
+            target_executed=False,
+            wrapper_tautology_detected=False,
+            error=reason,
+        )
+
+    test_target_path = test_arg.split("::")[0]
+    if not test_arg.startswith("-") and (
+        ".py" in test_target_path or "/" in test_target_path or "\\" in test_target_path or "::" in test_arg
+    ):
+        if not (root / test_target_path).exists():
+            reason = f"Test path does not exist: {test_target_path}"
+            print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
+            return MutationGateReport(
+                passed=False,
+                total_mutants=0,
+                killed_mutants=0,
+                survived_mutants=0,
+                results=[],
+                target_executed=False,
+                wrapper_tautology_detected=False,
+                error=reason,
+            )
+
     cmd = [
         sys.executable,
         "-m",
@@ -1177,7 +1401,12 @@ def run_repo_mutation_gate(
         out = (proc.stdout or "") + (proc.stderr or "")
 
         if has_pytest:
-            if proc.returncode in (2, 3, 4, 5) or ("\nINTERNALERROR" in ("\n" + out)) or ("\nERROR collecting" in ("\n" + out)):
+            if (
+                proc.returncode in (2, 3, 4, 5)
+                or ("\nINTERNALERROR" in ("\n" + out))
+                or ("\nERROR collecting" in ("\n" + out))
+                or ("fixture " in out and " not found" in out)
+            ):
                 return False, proc.returncode, out
             return True, proc.returncode, out
 
@@ -1187,25 +1416,57 @@ def run_repo_mutation_gate(
                 f"p = pathlib.Path(r'{test_arg}')\n"
                 "dotted = '.'.join(p.with_suffix('').parts)\n"
                 "try:\n"
-                "    m = importlib.import_module(dotted)\n"
-                "except Exception:\n"
-                "    spec = importlib.util.spec_from_file_location('__test_target__', str(p))\n"
-                "    m = importlib.util.module_from_spec(spec)\n"
-                "    spec.loader.exec_module(m)\n"
+                "    try:\n"
+                "        m = importlib.import_module(dotted)\n"
+                "    except Exception:\n"
+                "        spec = importlib.util.spec_from_file_location('__test_target__', str(p))\n"
+                "        if spec is None or spec.loader is None:\n"
+                "            raise ImportError(f'Cannot load test module: {p}')\n"
+                "        m = importlib.util.module_from_spec(spec)\n"
+                "        spec.loader.exec_module(m)\n"
+                "except Exception as exc:\n"
+                "    sys.stderr.write(f'__CORDIS_COLLECTION_ERROR__: {type(exc).__name__}: {exc}\\n')\n"
+                "    sys.exit(2)\n"
                 "ran = 0\n"
                 "for name, fn in inspect.getmembers(m, inspect.isfunction):\n"
-                "    if name.startswith('test_'):\n"
-                "        ran += 1\n"
+                "    if not name.startswith('test_'):\n"
+                "        continue\n"
+                "    if getattr(fn, '_cordis_fixture', False) or getattr(fn, '__unittest_skip__', False):\n"
+                "        continue\n"
+                "    sig = inspect.signature(fn)\n"
+                "    required_params = [\n"
+                "        pname for pname, param in sig.parameters.items()\n"
+                "        if param.default is inspect.Parameter.empty\n"
+                "        and param.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)\n"
+                "    ]\n"
+                "    try:\n"
                 "        if hasattr(fn, '_cordis_parametrized'):\n"
                 "            argnames, argvalues = fn._cordis_parametrized\n"
                 "            names = [a.strip() for a in argnames.split(',')] if isinstance(argnames, str) else list(argnames)\n"
+                "            missing = [pname for pname in required_params if pname not in names]\n"
+                "            if missing:\n"
+                "                sys.stderr.write(f'__CORDIS_COLLECTION_ERROR__: Test {name} requires unresolvable fixture(s): {missing}\\n')\n"
+                "                sys.exit(2)\n"
+                "            ran += 1\n"
                 "            for val in argvalues:\n"
                 "                if len(names) == 1:\n"
                 "                    fn(val)\n"
                 "                else:\n"
                 "                    fn(*val)\n"
                 "        else:\n"
+                "            if required_params:\n"
+                "                sys.stderr.write(f'__CORDIS_COLLECTION_ERROR__: Test {name} requires unresolvable fixture(s): {required_params}\\n')\n"
+                "                sys.exit(2)\n"
+                "            ran += 1\n"
                 "            fn()\n"
+                "    except (ImportError, ModuleNotFoundError, SyntaxError) as exc:\n"
+                "        sys.stderr.write(f'__CORDIS_COLLECTION_ERROR__: {type(exc).__name__}: {exc}\\n')\n"
+                "        sys.exit(2)\n"
+                "    except NameError as exc:\n"
+                "        if not isinstance(exc, UnboundLocalError):\n"
+                "            sys.stderr.write(f'__CORDIS_COLLECTION_ERROR__: {type(exc).__name__}: {exc}\\n')\n"
+                "            sys.exit(2)\n"
+                "        raise\n"
                 "sys.exit(0 if ran > 0 else 2)\n"
             )
             fb = subprocess.run(
@@ -1219,7 +1480,12 @@ def run_repo_mutation_gate(
                 timeout=timeout,
             )
             fb_out = (fb.stdout or "") + (fb.stderr or "")
-            if fb.returncode == 2 or "ModuleNotFoundError" in fb_out or "ImportError" in fb_out:
+            if (
+                fb.returncode == 2
+                or "__CORDIS_COLLECTION_ERROR__" in fb_out
+                or "ModuleNotFoundError" in fb_out
+                or "ImportError" in fb_out
+            ):
                 return False, 2, fb_out
             return True, fb.returncode, fb_out
 
@@ -1231,6 +1497,7 @@ def run_repo_mutation_gate(
     # 2. Pre-Mutation Execution Coverage Probe:
     # Before running AST mutants on target_function, verify that test_rel_path actually executes target_function.
     target_executed = True
+    probe_error: Optional[str] = None
     if target_function:
         probe_src = inject_coverage_probe(source_code, target_function)
         if probe_src is not None:
@@ -1241,24 +1508,34 @@ def run_repo_mutation_gate(
                 # or if 0 tests ran, or if probe was never executed, target was NOT executed!
                 if (not executed) or (retcode == 0) or ("__CORDIS_COVERAGE_PROBE__" not in out):
                     target_executed = False
+                    if not executed:
+                        probe_error = (
+                            f"Coverage probe failed to collect/execute tests for '{target_function}' (exit_code={retcode})"
+                        )
+                    else:
+                        probe_error = f"Test suite did not execute target function '{target_function}'"
             except subprocess.TimeoutExpired:
-                target_executed = True
-            except Exception:
-                target_executed = True
+                target_executed = False
+                probe_error = f"Coverage probe timed out after {timeout}s for '{target_function}'"
+            except Exception as exc:
+                target_executed = False
+                probe_error = f"Coverage probe failed ({type(exc).__name__}: {exc})"
             finally:
                 source_full.write_bytes(orig_bytes)
         else:
             target_executed = False
+            probe_error = f"Failed to inject coverage probe for target function '{target_function}'"
 
     if not target_executed:
-        # Pre-mutation coverage probe failed: test suite never executes target_function!
+        reason = probe_error or f"Test suite does not call target function {target_function}"
+        print(f"  [Gate 2 Mutation] SKIPPED: {reason}")
         results = [
             MutantResult(
                 mutant_id=idx,
                 description=desc,
                 lineno=lineno,
                 killed=False,
-                mutated_code_snippet=f"[UNEXECUTED_TARGET] Test suite does not call target function {target_function}",
+                mutated_code_snippet=f"[UNEXECUTED_TARGET] {reason}"[:120],
                 mutated_source=mut_src,
             )
             for idx, (desc, lineno, mut_src) in enumerate(mutants, start=1)
@@ -1270,6 +1547,43 @@ def run_repo_mutation_gate(
             survived_mutants=len(results),
             results=results,
             target_executed=False,
+            error=reason,
+        )
+
+    # 3. Pre-Mutation Baseline Verification:
+    # Ensure the test suite runs and passes cleanly on the unmutated source before scoring mutants
+    # (catches missing fixtures when target_function=None, broken imports, and already-failing tests).
+    baseline_error: Optional[str] = None
+    try:
+        executed, retcode, out = _execute_test_cycle()
+        if not executed or retcode != 0:
+            baseline_error = f"Baseline test run failed before mutation (executed={executed}, exit_code={retcode})"
+    except subprocess.TimeoutExpired:
+        baseline_error = f"Baseline test run timed out after {timeout}s before mutation"
+    except Exception as exc:
+        baseline_error = f"Baseline test run failed ({type(exc).__name__}: {exc})"
+
+    if baseline_error is not None:
+        print(f"  [Gate 2 Mutation] SKIPPED: {baseline_error}")
+        results = [
+            MutantResult(
+                mutant_id=idx,
+                description=desc,
+                lineno=lineno,
+                killed=False,
+                mutated_code_snippet=f"[BASELINE_FAILED] {baseline_error}"[:120],
+                mutated_source=mut_src,
+            )
+            for idx, (desc, lineno, mut_src) in enumerate(mutants, start=1)
+        ]
+        return MutationGateReport(
+            passed=False,
+            total_mutants=len(results),
+            killed_mutants=0,
+            survived_mutants=len(results),
+            results=results,
+            target_executed=False,
+            error=baseline_error,
         )
 
     def _emergency_restore():
@@ -1289,6 +1603,7 @@ def run_repo_mutation_gate(
     results: List[MutantResult] = []
     meta_results: List[tuple[str, int, str, bool, bool]] = []
     killed_count = 0
+    execution_errors: List[str] = []
 
     try:
         for idx, (desc, lineno, mutated_src) in enumerate(mutants, start=1):
@@ -1297,14 +1612,22 @@ def run_repo_mutation_gate(
             try:
                 source_full.write_text(mutated_src, encoding="utf-8")
                 executed, retcode, out = _execute_test_cycle()
-                if executed and retcode not in (0, 2):
+                if not executed:
+                    err_msg = f"Mutant #{idx} test execution failed to run/collect (exit_code={retcode})"
+                    execution_errors.append(err_msg)
+                    print(f"  [Gate 2 Mutation] SKIPPED: {err_msg}")
+                elif retcode not in (0, 2):
                     killed = True
                     if "AssertionError" in out:
                         killed_by_assertion = True
             except subprocess.TimeoutExpired:
-                killed = True
-            except Exception:
-                killed = True
+                err_msg = f"Mutant #{idx} test execution timed out after {timeout}s"
+                execution_errors.append(err_msg)
+                print(f"  [Gate 2 Mutation] SKIPPED: {err_msg}")
+            except Exception as exc:
+                err_msg = f"Mutant #{idx} test execution raised {type(exc).__name__}: {exc}"
+                execution_errors.append(err_msg)
+                print(f"  [Gate 2 Mutation] SKIPPED: {err_msg}")
             finally:
                 source_full.write_bytes(orig_bytes)
 
@@ -1355,13 +1678,15 @@ def run_repo_mutation_gate(
                 )
 
     survived = len(results) - killed_count
+    combined_error = "; ".join(execution_errors) if execution_errors else None
     return MutationGateReport(
-        passed=(survived == 0),
+        passed=(survived == 0) and not execution_errors,
         total_mutants=len(results),
         killed_mutants=killed_count,
         survived_mutants=survived,
         results=results,
         target_executed=True,
         wrapper_tautology_detected=wrapper_tautology_detected,
+        error=combined_error,
     )
 

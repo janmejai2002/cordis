@@ -1578,7 +1578,7 @@ class TestChallengerMutatorDeepStress(unittest.TestCase):
 
     def test_run_in_memory_mutation_gate(self):
         src = "def add(a, b):\n    return a + b\n"
-        test = "from add import add\ndef test_add():\n    assert add(1, 2) == 3\n"
+        test = "def test_add():\n    assert add(1, 2) == 3\n"
         rep = run_in_memory_mutation_gate(src, test, target_function="add", max_mutants=2)
         self.assertIsInstance(rep, MutationGateReport)
         self.assertTrue(rep.total_mutants > 0)
@@ -1587,15 +1587,22 @@ class TestChallengerMutatorDeepStress(unittest.TestCase):
         self.assertEqual(rep.survived_mutants, 0)
         self.assertAlmostEqual(rep.kill_rate, 1.0)
 
+        # Broken import in test must fail closed (not score killed=True)
+        test_broken_import = "from add import add\ndef test_add():\n    assert add(1, 2) == 3\n"
+        rep_broken = run_in_memory_mutation_gate(src, test_broken_import, target_function="add", max_mutants=2)
+        self.assertFalse(rep_broken.passed)
+        self.assertEqual(rep_broken.killed_mutants, 0)
+        self.assertFalse(rep_broken.target_executed)
+
         # Hollow test that survives
         test_hollow = "def test_add(): pass\n"
         rep_hollow = run_in_memory_mutation_gate(src, test_hollow, target_function="add", max_mutants=2)
         self.assertFalse(rep_hollow.passed)
         self.assertEqual(rep_hollow.survived_mutants, rep_hollow.total_mutants)
 
-        # Empty mutants
+        # Empty mutants must fail closed (0 mutants != green pass)
         rep_empty = run_in_memory_mutation_gate("x = 1", "pass", max_mutants=0)
-        self.assertTrue(rep_empty.passed)
+        self.assertFalse(rep_empty.passed)
         self.assertEqual(rep_empty.total_mutants, 0)
 
         # Wrapper tautology detection
@@ -1649,13 +1656,13 @@ class TestChallengerMutatorDeepStress(unittest.TestCase):
             self.assertEqual(rep.survived_mutants, 0)
             self.assertTrue(rep.target_executed)
 
-            # 2. Non-existent source file returns empty report
+            # 2. Non-existent source file fails closed
             rep_none = run_repo_mutation_gate(
                 repo_root=root,
                 source_rel_path="missing.py",
                 test_rel_path="test_math.py",
             )
-            self.assertTrue(rep_none.passed)
+            self.assertFalse(rep_none.passed)
             self.assertEqual(rep_none.total_mutants, 0)
             self.assertFalse(rep_none.target_executed)
 
