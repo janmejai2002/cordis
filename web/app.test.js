@@ -167,7 +167,7 @@ test("static website has zero external CDN dependencies, required sections, and 
   // Verified technical claims & required B2B sections present
   assert.match(INDEX_HTML, /anthropic-sdk-python#2053/);
   assert.match(INDEX_HTML, /instructor#2878/);
-  assert.match(INDEX_HTML, /372 tests/);
+  assert.match(INDEX_HTML, /373 tests/);
   assert.match(INDEX_HTML, /id="simulator"/);
   assert.match(INDEX_HTML, /id="security"/);
   assert.match(INDEX_HTML, /id="pricing"/);
@@ -307,7 +307,7 @@ test("SEO metadata, JSON-LD, CNAME, robots.txt, and sitemap.xml are configured f
       .replace(/&ndash;/g, "–")
       .replace(/&amp;/g, "&");
   const onPageFaqQuestions = [
-    ...INDEX_HTML.matchAll(/<button class="faq-trigger"[^>]*>\s*<span>([\s\S]*?)<\/span>/g)
+    ...INDEX_HTML.matchAll(/<(?:button|summary) class="faq-trigger"[^>]*>\s*<span>([\s\S]*?)<\/span>/g)
   ].map((m) => decodeBasicEntities(m[1].trim()));
   assert.equal(onPageFaqQuestions.length, 5);
   assert.equal(faqPage.mainEntity.length, onPageFaqQuestions.length);
