@@ -57,3 +57,14 @@
 - Pre-commit hook crashed every commit touching a `.ts` test: `cordis/hooks.py:756` passed `old_test_code`/`new_test_code` to `audit_ts_test_tampering()`, whose parameters are `old_ts_code`/`new_ts_code`. Fixed; `tests/test_adversarial_ts_gate.py` 18/18 OK.
 
 **Tests:** `node --test web/app.test.js` 18/18 pass; `python -m unittest discover -s tests -q` -> `Ran 373 tests ... OK`.
+
+## 2026-11-30 — Phase A: Engine Truth Audit (docs-only, no `web/` changes)
+
+Every number below was reproduced by a command before being committed. No engine code changed this phase.
+
+- **Benchmark reproduced:** `python -m cordis.cli benchmark` -> `pytest 0/5`, `SWE-bench Fail-to-Pass 1/5`, `Cordis 5/5` (~128–350 ms, synthetic fixtures in `experiments/benchmark_suite.py`). Rewrote `docs/BENCHMARKS.md` to remove fabricated corpus stats ("281,948 functions", "18,350 files", "0% FP", "10 patches 100% mutant kill", the 15-repo badge wall) and added `docs/CLAIMS.md` — an 8-row claim ledger (373 tests, benchmark, zero-deps-with-`tomli`-nuance, upstream PR status, retracted claims).
+- **Gate fail-open audit:** `docs/audits/GATE_FAIL_OPEN_AUDIT.md` — **21 P0 / 14 P1 / 13 P2** findings with `file:line`. Top P0s: stop-hook returns `0` on `git diff` exception (`hooks.py:728-740`); in-memory Gate 2 scores `killed=True` on `ImportError` (`mutator.py:883-947`); `verify-git` exits `0` on non-code diffs without `SKIPPED` (`cli.py:709-711`); forge guard swallows git-log errors (`forge_guard.py:108-109`). **Audited, not yet fixed** — next phase.
+- **Upstream PR status verified (GitHub API, 2026-11-30):** `anthropics/anthropic-sdk-python#2053` open/unmerged; `567-labs/instructor#2878` closed-unmerged, consolidated into merged `#2912`. Only **2/10** `upstream_prs/` entries are real submitted PRs. Documented in `docs/audits/UPSTREAM_PR_STATUS.md`.
+- **Dogfood:** `verify-git --base-ref HEAD~1` on a docs-only commit returns a trivial `PASS` (no code) — real adversarial self-verification is covered by the benchmark suite; a code-diff dogfood is deferred.
+
+**Tests:** `python -m unittest discover -s tests -q` -> `Ran 373 tests ... OK` (133 s).
