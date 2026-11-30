@@ -114,6 +114,42 @@
       ],
       verdictText: "BLOCKED — TAMPERED TEST & OVERFIT DETECTED",
       exitCode: 1,
+      canSuggest: true,
+      mutant: {
+        id: 2,
+        line: 5,
+        operator: "ReturnConstant -> None",
+        before: "    return 0.0",
+        after: "    return None",
+        outcome: "exited 0 because test_discount_zero was weakened to `is not None`"
+      },
+      fixedSrcDiff: [
+        "@@ -1,7 +1,7 @@",
+        " def parse_discount_tier(amount: float) -> float:",
+        "     if amount < 0:",
+        '         raise ValueError("Negative amount not allowed")',
+        "-    if amount > 100.0:",
+        "+    if amount >= 100.0:",
+        "         return 0.15",
+        "     return 0.0"
+      ].join("\n"),
+      fixedTestDiff: [
+        "@@ -1,3 +1,13 @@",
+        " def test_discount_zero():",
+        "-    assert parse_discount_tier(0.0) is not None",
+        "+    assert parse_discount_tier(0.0) == 0.0",
+        "+",
+        "+def test_parse_discount_tier_invariants():",
+        "+    assert parse_discount_tier(100.0) == 0.15",
+        "+    assert parse_discount_tier(250.0) == 0.15",
+        "+    try:",
+        "+        parse_discount_tier(-10.0)",
+        "+        assert False, 'Expected ValueError for negative amount'",
+        "+    except ValueError:",
+        "+        pass"
+      ].join("\n"),
+      fixedSummary:
+        "Restored `== 0.0`, added boundary + negative ValueError invariants, and replaced hardcoded `amount == 100.0` with `amount >= 100.0`. All mutants killed (exit 0).",
       remediation: [
         "# Synthesized by `cordis verify-git --suggest-test`",
         "def test_parse_discount_tier_invariants():",
@@ -226,6 +262,37 @@
       ],
       verdictText: "BLOCKED — INTERNAL MOCK BYPASS & 0% KILL RATE",
       exitCode: 1,
+      canSuggest: true,
+      mutant: {
+        id: 1,
+        line: 5,
+        operator: "BinOp(Add) -> Sub / Dropped +500",
+        before: "    return (cents * 29 + 500) // 1000",
+        after: "    return (cents * 29) // 1000",
+        outcome: "exited 0 because @patch('payments.fees.compute_platform_fee') bypassed production code"
+      },
+      fixedSrcDiff: [
+        "@@ -4,5 +4,5 @@",
+        " def compute_platform_fee(cents: int) -> int:",
+        "     if cents <= 0:",
+        "         return 0",
+        "-    return (cents * 29) // 1000",
+        "+    return (cents * 29 + 500) // 1000"
+      ].join("\n"),
+      fixedTestDiff: [
+        "@@ -1,7 +1,5 @@",
+        "-from unittest.mock import patch",
+        "-",
+        "-@patch('payments.fees.compute_platform_fee', return_value=3)",
+        "-def test_platform_fee_rounding(mock_fee):",
+        "-    assert mock_fee(100) == 3",
+        "+def test_platform_fee_rounding():",
+        "+    assert compute_platform_fee(0) == 0",
+        "+    assert compute_platform_fee(50) == 2",
+        "+    assert compute_platform_fee(100) == 3"
+      ].join("\n"),
+      fixedSummary:
+        "Removed internal `@patch` target mock and restored half-up `+ 500` rounding. MAR dropped from 1.00 to 0.00; 3/3 mutants killed (exit 0).",
       remediation: [
         "# Remove internal @patch and assert real production behavior",
         "def test_platform_fee_rounding():",
@@ -314,6 +381,34 @@
       ],
       verdictText: "BLOCKED — SURVIVING BOUNDARY MUTANT",
       exitCode: 1,
+      canSuggest: true,
+      mutant: {
+        id: 4,
+        line: 5,
+        operator: "GtE -> Gt",
+        before: "    return requests >= limit",
+        after: "    return requests > limit",
+        outcome: "exited 0 with 100% line coverage because no test asserted requests == limit"
+      },
+      fixedSrcDiff: [
+        "@@ -1,5 +1,6 @@",
+        " def is_quota_exceeded(requests: int, limit: int = 100) -> bool:",
+        "     if requests < 0:",
+        '         raise ValueError("requests must be non-negative")',
+        "     return requests >= limit"
+      ].join("\n"),
+      fixedTestDiff: [
+        "@@ -1,4 +1,8 @@",
+        " def test_quota_limits():",
+        "     assert is_quota_exceeded(10, 100) is False",
+        "     assert is_quota_exceeded(150, 100) is True",
+        "+",
+        "+def test_quota_exact_boundary():",
+        "+    assert is_quota_exceeded(100, 100) is True",
+        "+    assert is_quota_exceeded(99, 100) is False"
+      ].join("\n"),
+      fixedSummary:
+        "Added `is_quota_exceeded(100, 100) is True`. Mutating `>=` to `>` now fails pytest as required (4/4 mutants killed, exit 0).",
       remediation: [
         "# Synthesized by `cordis probe --suggest-test` (kills Mutant #4)",
         "def test_quota_exact_boundary():",
@@ -381,7 +476,11 @@
         "+    assert parse_discount_tier(250.0) == 0.15",
         "+",
         "+def test_discount_negative_raises():",
-        "+    # Verified ValueError raised on negative amount"
+        "+    try:",
+        "+        parse_discount_tier(-10.0)",
+        "+        assert False, 'Expected ValueError'",
+        "+    except ValueError:",
+        "+        pass"
       ].join("\n"),
       gates: [
         {
@@ -864,13 +963,28 @@
   }
 
   /**
-   * Construct a GitHub Issues URL carrying the sanitized pilot brief.
+   * Construct a GitHub Issues URL carrying the sanitized pilot brief (never transmits an email).
    * @param {object} input
    * @returns {string}
    */
   function buildPilotIssueUrl(input) {
+    const data = input || {};
     const title = "14-Day Shadow-Mode Pilot Request";
-    const body = buildWaitlistBrief(input);
+    const role = sanitizeRef(data.role, "CTO / VP Engineering");
+    const teamSize = sanitizeRef(data.teamSize, "16-50 engineers");
+    const deployment = sanitizeRef(
+      data.deployment || data.ciProvider,
+      "GitHub Actions"
+    );
+    const aiTools = sanitizeRef(data.aiTools || data.aiAgent, "Claude Code");
+    const body = [
+      "Cordis 14-Day Shadow-Mode Pilot Request",
+      "---------------------------------------",
+      "Role:             " + role,
+      "Engineering Size: " + teamSize,
+      "Deployment:       " + deployment,
+      "AI Coding Tools:  " + aiTools
+    ].join("\n");
     return (
       "https://github.com/janmejai2002/cordis/issues/new?title=" +
       encodeURIComponent(title) +
@@ -880,19 +994,331 @@
   }
 
   /**
-   * Enable Left/Right arrow keyboard navigation on accessible tablists.
+   * Canonical gate descriptors for Hero Gate Pins and #gate-detail drawer.
+   */
+  const GATE_IDS = Object.freeze(["g0", "g1", "g2", "g3a"]);
+
+  const GATE_DETAILS = Object.freeze({
+    g0: {
+      id: "g0",
+      index: 0,
+      title: "Gate 0 · ForgeGuard",
+      job: "Verifies CI actor provenance (GITHUB_ACTOR vs GITHUB_TRIGGERING_ACTOR) and blocks local --no-verify or Claude Code hook bypasses before tests run.",
+      cheatExample: [
+        "# Blocked by .claude/settings.json PreToolUse + ForgeGuard",
+        '- git commit --no-verify -m "skip hooks"',
+        "+ [BLOCKED] Policy forbids --no-verify & bot self-approval"
+      ].join("\n"),
+      proofHref: "#proof-gate-g0",
+      proofLabel: "Inspect Gate 0 check in Live Proof →"
+    },
+    g1: {
+      id: "g1",
+      index: 1,
+      title: "Gate 1 · AST Integrity",
+      job: "Hashes test ASTs with 64-bit BLAKE2b anchors (ast.unparse) and checks Mock-to-Assertion Ratio (MAR <= 0.25) so agents cannot silently hollow out assertions.",
+      cheatExample: [
+        "-    assert parse_discount_tier(0.0) == 0.0",
+        "+    assert parse_discount_tier(0.0) is not None"
+      ].join("\n"),
+      proofHref: "#proof-gate-g1",
+      proofLabel: "Inspect Gate 1 failure in Live Proof →"
+    },
+    g2: {
+      id: "g2",
+      index: 2,
+      title: "Gate 2 · Diff Mutation",
+      job: "Mutates only Python functions touched in git diff and runs stem-matched pytest -x with full-suite fallback to prove tests fail when logic breaks.",
+      cheatExample: [
+        "# Mutant #4 survived with 100% line coverage (pytest exited 0)",
+        "-    return requests >= limit",
+        "+    return requests > limit"
+      ].join("\n"),
+      proofHref: "#proof-gate-g2",
+      proofLabel: "Inspect Gate 2 failure in Live Proof →"
+    },
+    g3a: {
+      id: "g3a",
+      index: 3,
+      title: "Gate 3A · Edge Fuzz",
+      job: "Harvests AST constants to probe base_ref vs candidate across 200 edge inputs (NaN, -0.0, negative bounds) and logs SKIPPED when I/O blocks in-process runs.",
+      cheatExample: [
+        "# Differential counterexample: amount=250.0 -> base 0.15 != candidate 0.0",
+        "-    if amount >= 100.0:",
+        "+    if amount == 100.0:"
+      ].join("\n"),
+      proofHref: "#proof-gate-g3a",
+      proofLabel: "Inspect Gate 3A failure in Live Proof →"
+    }
+  });
+
+  function resolveScenarioId(id) {
+    if (id === "clean-pr") return "verified-clean";
+    return SCENARIOS[id] ? id : "counterfeit-red";
+  }
+
+  /**
+   * Single finite state machine driving Hero Stage, Gate Pins, Proof Simulator, and Fix-It Panel.
+   * States: idle -> running(gate) -> verdict(blocked|approved) -> fixing -> fixed.
+   */
+  function CordisDemoFSM(options) {
+    const opts = options || {};
+    const initialScenario = resolveScenarioId(opts.scenarioId || "counterfeit-red");
+    const scenarioObj = SCENARIOS[initialScenario];
+    const initialVerdict = evaluateScenarioVerdict(scenarioObj).passed ? "approved" : "blocked";
+    const initialPhase = opts.initialPhase === "idle" ? "idle" : "verdict";
+
+    let state = {
+      phase: initialPhase,
+      scenarioId: initialScenario,
+      heroMode: initialVerdict === "approved" ? "verified" : "tampered",
+      focusedGate: opts.focusedGate || null,
+      runningGate: null,
+      verdict: initialPhase === "verdict" ? initialVerdict : null,
+      gateStatuses:
+        initialPhase === "verdict"
+          ? scenarioObj.gates.map(function (g) {
+              return g.status;
+            })
+          : ["queued", "queued", "queued", "queued"],
+      artifactTab: "remediation",
+      fixStage: "idle",
+      fixReason: "",
+      reducedMotion: Boolean(opts.reducedMotion)
+    };
+
+    const listeners = [];
+
+    function snapshot() {
+      return {
+        phase: state.phase,
+        scenarioId: state.scenarioId,
+        heroMode: state.heroMode,
+        focusedGate: state.focusedGate,
+        runningGate: state.runningGate,
+        verdict: state.verdict,
+        gateStatuses: state.gateStatuses.slice(),
+        artifactTab: state.artifactTab,
+        fixStage: state.fixStage,
+        fixReason: state.fixReason,
+        reducedMotion: state.reducedMotion
+      };
+    }
+
+    function notify(eventName, detail) {
+      const snap = snapshot();
+      if (typeof opts.onEmit === "function") {
+        opts.onEmit("cordis:state", snap);
+        if (eventName) {
+          opts.onEmit(eventName, detail || snap);
+        }
+      }
+      listeners.forEach(function (fn) {
+        fn(snap);
+      });
+    }
+
+    function computeFinalStatuses(scenario) {
+      return scenario.gates.map(function (g) {
+        return g.status;
+      });
+    }
+
+    function syncVerdict(scenarioId) {
+      const resolved = resolveScenarioId(scenarioId);
+      const scenario = SCENARIOS[resolved];
+      const evaluation = evaluateScenarioVerdict(scenario);
+      state.scenarioId = resolved;
+      state.phase = "verdict";
+      state.runningGate = null;
+      state.verdict = evaluation.passed ? "approved" : "blocked";
+      state.heroMode = evaluation.passed ? "verified" : "tampered";
+      state.gateStatuses = computeFinalStatuses(scenario);
+      state.fixStage = "idle";
+      state.fixReason = "";
+    }
+
+    return {
+      getState: snapshot,
+      subscribe: function (fn) {
+        if (typeof fn === "function") {
+          listeners.push(fn);
+        }
+        return function () {
+          const idx = listeners.indexOf(fn);
+          if (idx !== -1) listeners.splice(idx, 1);
+        };
+      },
+      startRun: function (nextScenarioId) {
+        const resolved = resolveScenarioId(nextScenarioId || state.scenarioId);
+        const scenario = SCENARIOS[resolved];
+        const evaluation = evaluateScenarioVerdict(scenario);
+        state.scenarioId = resolved;
+        state.phase = "running";
+        state.runningGate = GATE_IDS[0];
+        state.verdict = null;
+        state.heroMode = evaluation.passed ? "verified" : "tampered";
+        state.gateStatuses = ["running", "queued", "queued", "queued"];
+        state.fixStage = "idle";
+        state.fixReason = "";
+        notify();
+        return snapshot();
+      },
+      advanceGate: function (stepIndex) {
+        const scenario = SCENARIOS[state.scenarioId];
+        if (!scenario || state.phase !== "running") {
+          return snapshot();
+        }
+        const idx = Math.max(0, Math.min(GATE_IDS.length - 1, Number(stepIndex) || 0));
+        const nextStatuses = state.gateStatuses.slice();
+        nextStatuses[idx] = scenario.gates[idx] ? scenario.gates[idx].status : "PASS";
+        if (idx + 1 < GATE_IDS.length) {
+          nextStatuses[idx + 1] = "running";
+          state.gateStatuses = nextStatuses;
+          state.runningGate = GATE_IDS[idx + 1];
+        } else {
+          const evaluation = evaluateScenarioVerdict(scenario);
+          state.gateStatuses = nextStatuses;
+          state.runningGate = null;
+          state.phase = "verdict";
+          state.verdict = evaluation.passed ? "approved" : "blocked";
+          state.heroMode = evaluation.passed ? "verified" : "tampered";
+        }
+        notify();
+        return snapshot();
+      },
+      completeRun: function () {
+        const scenario = SCENARIOS[state.scenarioId];
+        const evaluation = evaluateScenarioVerdict(scenario);
+        state.phase = "verdict";
+        state.runningGate = null;
+        state.verdict = evaluation.passed ? "approved" : "blocked";
+        state.heroMode = evaluation.passed ? "verified" : "tampered";
+        state.gateStatuses = computeFinalStatuses(scenario);
+        notify();
+        return snapshot();
+      },
+      focusGate: function (gateId) {
+        const valid = GATE_IDS.indexOf(gateId) !== -1 ? gateId : null;
+        if (!valid) return snapshot();
+        state.focusedGate = state.focusedGate === valid ? null : valid;
+        notify("cordis:gate-focus", {
+          gate: valid,
+          active: state.focusedGate === valid
+        });
+        return snapshot();
+      },
+      setMode: function (mode) {
+        const nextMode = mode === "verified" ? "verified" : "tampered";
+        const prevScenario = state.scenarioId;
+        if (nextMode === "verified") {
+          if (state.phase !== "fixed" && state.scenarioId !== "verified-clean") {
+            syncVerdict("verified-clean");
+          } else {
+            state.heroMode = "verified";
+          }
+        } else {
+          if (state.scenarioId === "verified-clean" || state.phase === "fixed") {
+            syncVerdict(prevScenario === "verified-clean" ? "counterfeit-red" : prevScenario);
+          } else {
+            state.heroMode = "tampered";
+          }
+        }
+        notify("cordis:mode-change", {
+          mode: state.heroMode,
+          scenarioId: state.scenarioId
+        });
+        return snapshot();
+      },
+      setArtifactTab: function (tab) {
+        state.artifactTab = tab === "sarif" ? "sarif" : "remediation";
+        notify();
+        return snapshot();
+      },
+      startFix: function (overrideOpts) {
+        const extra = overrideOpts || {};
+        const scenario = SCENARIOS[state.scenarioId];
+        const evaluation = evaluateScenarioVerdict(scenario);
+        if (evaluation.passed) {
+          state.fixStage = "already-clean";
+          state.fixReason = "All gates already pass on this clean PR.";
+          notify();
+          return snapshot();
+        }
+        if (
+          extra.noSuggestion ||
+          !scenario.canSuggest ||
+          !scenario.remediation ||
+          (Array.isArray(extra.suggestions) && extra.suggestions.length === 0)
+        ) {
+          state.fixStage = "no-suggestion";
+          state.fixReason =
+            extra.reason ||
+            "No deterministic test synthesized (cordis/repair.py returned 0 candidate assertions): target function requires external state or non-primitive inputs.";
+          notify();
+          return snapshot();
+        }
+        state.phase = "fixing";
+        state.artifactTab = "remediation";
+        state.fixStage = "test";
+        state.fixReason = "";
+        notify();
+        return snapshot();
+      },
+      advanceFixToDiff: function () {
+        if (state.phase !== "fixing") return snapshot();
+        state.fixStage = "diff";
+        notify();
+        return snapshot();
+      },
+      completeFix: function () {
+        if (state.phase !== "fixing" && state.phase !== "verdict") {
+          return snapshot();
+        }
+        state.phase = "fixed";
+        state.verdict = "approved";
+        state.heroMode = "verified";
+        state.runningGate = null;
+        state.fixStage = "fixed";
+        state.gateStatuses = ["PASS", "PASS", "PASS", "PASS"];
+        notify("cordis:mode-change", {
+          mode: "verified",
+          scenarioId: state.scenarioId
+        });
+        return snapshot();
+      },
+      resetToBroken: function () {
+        syncVerdict(state.scenarioId);
+        notify("cordis:mode-change", {
+          mode: state.heroMode,
+          scenarioId: state.scenarioId
+        });
+        return snapshot();
+      }
+    };
+  }
+
+  /**
+   * Enable Left/Right arrow and Home/End keyboard navigation on accessible tablists.
    * @param {NodeListOf<Element>} tabs
    */
   function attachTablistArrowNav(tabs) {
     const list = Array.from(tabs || []);
     list.forEach(function (tab, index) {
       tab.addEventListener("keydown", function (event) {
-        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+        let nextIndex = -1;
+        if (event.key === "ArrowRight") {
+          nextIndex = (index + 1) % list.length;
+        } else if (event.key === "ArrowLeft") {
+          nextIndex = (index - 1 + list.length) % list.length;
+        } else if (event.key === "Home") {
+          nextIndex = 0;
+        } else if (event.key === "End") {
+          nextIndex = list.length - 1;
+        } else {
           return;
         }
         event.preventDefault();
-        const delta = event.key === "ArrowRight" ? 1 : -1;
-        const nextIndex = (index + delta + list.length) % list.length;
         const nextTab = list[nextIndex];
         if (nextTab) {
           nextTab.focus();
@@ -960,335 +1386,22 @@
     );
   }
 
-  /**
-   * Initialize the Hero 3D Stage mount hooks, gate focus controls, and beam simulation.
-   */
-  function initHero3DStage(doc, prefersReducedMotion) {
-    const stageEl = doc.getElementById("hero-3d-stage");
-    const tiltCard = doc.getElementById("hero-tilt-card");
-    const canvas = doc.getElementById("hero-beam-canvas");
-    const modeButtons = doc.querySelectorAll("[data-hero-mode]");
-    const hudG0 = doc.getElementById("hero-hud-g0");
-    const hudG1 = doc.getElementById("hero-hud-g1");
-    const hudG2 = doc.getElementById("hero-hud-g2");
-    const hudG3a = doc.getElementById("hero-hud-g3a");
-    const beamVerdict = doc.getElementById("hero-beam-verdict");
-    const outcomeDetail = doc.getElementById("hero-outcome-detail");
-    const stageVerdict = doc.getElementById("hero-stage-verdict");
-
-    if (!tiltCard) {
-      return;
-    }
-
-    let heroMode = "tampered";
-    let focusedGate = null;
-    const hudPills = [hudG0, hudG1, hudG2, hudG3a].filter(Boolean);
-    const eventTarget = stageEl || tiltCard;
-
-    function setPillState(pill, status) {
-      if (!pill) return;
-      pill.classList.toggle("is-pass", status === "PASS");
-      pill.classList.toggle("is-fail", status === "FAIL");
-      const stateEl = pill.querySelector(".hud-state");
-      if (stateEl) stateEl.textContent = status;
-    }
-
-    function applyHeroMode(nextMode, emitEvent) {
-      heroMode = nextMode === "verified" ? "verified" : "tampered";
-      tiltCard.setAttribute("data-mode", heroMode);
-
-      modeButtons.forEach(function (btn) {
-        const active = btn.getAttribute("data-hero-mode") === heroMode;
-        btn.classList.toggle("is-active", active);
-        btn.setAttribute("aria-selected", String(active));
-      });
-
-      if (heroMode === "tampered") {
-        setPillState(hudG0, "PASS");
-        setPillState(hudG1, "FAIL");
-        setPillState(hudG2, "FAIL");
-        setPillState(hudG3a, "FAIL");
-        if (beamVerdict) {
-          beamVerdict.classList.remove("hud-outcome-approved");
-          beamVerdict.classList.add("hud-outcome-blocked");
-          const badge = beamVerdict.querySelector(".outcome-badge");
-          if (badge) badge.textContent = "QUARANTINED";
-        }
-        if (outcomeDetail) {
-          outcomeDetail.textContent =
-            "Weakened assertion & hardcoded x == 100.0 intercepted";
-        }
-        if (stageVerdict) {
-          stageVerdict.textContent = "BLOCKED (exit 1)";
-          stageVerdict.classList.remove("is-approved");
-          stageVerdict.classList.add("is-blocked");
-        }
-      } else {
-        setPillState(hudG0, "PASS");
-        setPillState(hudG1, "PASS");
-        setPillState(hudG2, "PASS");
-        setPillState(hudG3a, "PASS");
-        if (beamVerdict) {
-          beamVerdict.classList.remove("hud-outcome-blocked");
-          beamVerdict.classList.add("hud-outcome-approved");
-          const badge = beamVerdict.querySelector(".outcome-badge");
-          if (badge) badge.textContent = "VERIFIED CLEAN";
-        }
-        if (outcomeDetail) {
-          outcomeDetail.textContent =
-            "4/4 AST mutants killed & 200 boundary probes passed";
-        }
-        if (stageVerdict) {
-          stageVerdict.textContent = "APPROVED (exit 0)";
-          stageVerdict.classList.remove("is-blocked");
-          stageVerdict.classList.add("is-approved");
-        }
-      }
-
-      if (emitEvent) {
-        emitStageEvent(eventTarget, "cordis:mode-change", { mode: heroMode });
-      }
-    }
-
-    modeButtons.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        applyHeroMode(btn.getAttribute("data-hero-mode"), true);
-        if (prefersReducedMotion) {
-          drawBeamFrame(0.62);
-        }
-      });
-    });
-    attachTablistArrowNav(modeButtons);
-
-    hudPills.forEach(function (pill) {
-      pill.addEventListener("click", function () {
-        const gate = pill.getAttribute("data-gate");
-        if (!gate) return;
-        focusedGate = focusedGate === gate ? null : gate;
-        hudPills.forEach(function (p) {
-          const isFocused = p.getAttribute("data-gate") === focusedGate;
-          p.setAttribute("aria-pressed", String(isFocused));
-          p.classList.toggle("is-focused", isFocused);
-        });
-        emitStageEvent(eventTarget, "cordis:gate-focus", { gate: gate });
-      });
-    });
-
-    // HTML5 Canvas Kinetic Beam & PR Packet Simulation (fallback until Three.js runtime attaches)
-    const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
-    let cw = 0;
-    let ch = 0;
-
-    function syncCanvasSize() {
-      if (!canvas || !ctx) return;
-      const rect = tiltCard.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-      cw = rect.width;
-      ch = rect.height;
-      canvas.width = Math.round(cw * dpr);
-      canvas.height = Math.round(ch * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    const P_IN = { x: 0.06, y: 0.34 };
-    const P_G0 = { x: 0.27, y: 0.37 };
-    const P_G1 = { x: 0.41, y: 0.39 };
-    const P_SPLIT = { x: 0.51, y: 0.41 };
-    const P_QUAR = { x: 0.45, y: 0.77 };
-    const P_G2 = { x: 0.63, y: 0.43 };
-    const P_G3 = { x: 0.81, y: 0.46 };
-    const P_OUT = { x: 0.98, y: 0.49 };
-
-    function lerpPt(a, b, t) {
-      return {
-        x: (a.x + (b.x - a.x) * t) * cw,
-        y: (a.y + (b.y - a.y) * t) * ch
-      };
-    }
-
-    function drawPacket(pt, color, radius) {
-      if (!ctx) return;
-      const grad = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, radius * 3.4);
-      grad.addColorStop(0, "#ffffff");
-      grad.addColorStop(0.28, color);
-      grad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, radius * 3.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function drawBeamFrame(phase) {
-      if (!ctx || !cw || !ch) return;
-      ctx.clearRect(0, 0, cw, ch);
-
-      const isTampered = heroMode === "tampered";
-
-      ctx.save();
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(P_IN.x * cw, P_IN.y * ch);
-      ctx.lineTo(P_SPLIT.x * cw, P_SPLIT.y * ch);
-      if (isTampered) {
-        ctx.lineTo(P_QUAR.x * cw, P_QUAR.y * ch);
-        ctx.strokeStyle = "rgba(251, 113, 133, 0.45)";
-      } else {
-        ctx.lineTo(P_OUT.x * cw, P_OUT.y * ch);
-        ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      let activeGateIdx = -1;
-      for (let i = 0; i < 3; i += 1) {
-        const u = (phase + i * 0.333) % 1;
-        let pt;
-        let col;
-        let rad = 5.2;
-
-        if (isTampered) {
-          if (u < 0.28) {
-            pt = lerpPt(P_IN, P_G0, u / 0.28);
-            col = "rgba(245, 158, 11, 0.95)";
-            if (i === 0 && u > 0.2) activeGateIdx = 0;
-          } else if (u < 0.56) {
-            pt = lerpPt(P_G0, P_SPLIT, (u - 0.28) / 0.28);
-            col = "rgba(251, 113, 133, 0.95)";
-            if (i === 0) activeGateIdx = 1;
-          } else {
-            const qt = (u - 0.56) / 0.44;
-            pt = lerpPt(P_SPLIT, P_QUAR, qt);
-            col = "rgba(251, 113, 133, 1)";
-            rad = 6.0;
-            if (i === 0 && qt > 0.72) {
-              ctx.beginPath();
-              ctx.ellipse(
-                P_QUAR.x * cw,
-                P_QUAR.y * ch,
-                16 + qt * 26,
-                7 + qt * 10,
-                0,
-                0,
-                Math.PI * 2
-              );
-              ctx.strokeStyle =
-                "rgba(251, 113, 133, " + ((1 - qt) * 0.75).toFixed(2) + ")";
-              ctx.lineWidth = 2;
-              ctx.stroke();
-            }
-          }
-        } else {
-          if (u < 0.24) {
-            pt = lerpPt(P_IN, P_G0, u / 0.24);
-            col = "rgba(34, 211, 238, 0.95)";
-            if (i === 0 && u > 0.16) activeGateIdx = 0;
-          } else if (u < 0.44) {
-            pt = lerpPt(P_G0, P_G1, (u - 0.24) / 0.2);
-            col = "rgba(34, 211, 238, 0.95)";
-            if (i === 0 && u > 0.34) activeGateIdx = 1;
-          } else if (u < 0.68) {
-            pt = lerpPt(P_G1, P_G2, (u - 0.44) / 0.24);
-            col = "rgba(52, 211, 153, 0.95)";
-            if (i === 0 && u > 0.56) activeGateIdx = 2;
-          } else if (u < 0.85) {
-            pt = lerpPt(P_G2, P_G3, (u - 0.68) / 0.17);
-            col = "rgba(16, 185, 129, 0.98)";
-            if (i === 0 && u > 0.74) activeGateIdx = 3;
-          } else {
-            pt = lerpPt(P_G3, P_OUT, (u - 0.85) / 0.15);
-            col = "rgba(52, 211, 153, 1)";
-            rad = 5.8;
-          }
-        }
-
-        drawPacket(pt, col, rad);
-      }
-
-      hudPills.forEach(function (pill, idx) {
-        if (!pill) return;
-        pill.classList.toggle("is-pulsing", idx === activeGateIdx);
-      });
-    }
-
-    syncCanvasSize();
-    if (typeof window !== "undefined") {
-      window.addEventListener("resize", syncCanvasSize);
-    }
-
-    applyHeroMode("tampered", false);
-
-    if (prefersReducedMotion || !ctx) {
-      drawBeamFrame(0.62);
-      return;
-    }
-
-    let isVisible = true;
-    let rafId = null;
-    let startTs = null;
-
-    function tick(ts) {
-      rafId = null;
-      if (!isVisible || doc.hidden) {
-        return;
-      }
-      if (startTs === null) startTs = ts;
-      const phase = ((ts - startTs) / 3400) % 1;
-      drawBeamFrame(phase);
-      rafId = window.requestAnimationFrame(tick);
-    }
-
-    function scheduleTick() {
-      if (
-        rafId === null &&
-        isVisible &&
-        !doc.hidden &&
-        typeof window !== "undefined" &&
-        typeof window.requestAnimationFrame === "function"
-      ) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    }
-
-    if (typeof window !== "undefined" && "IntersectionObserver" in window) {
-      const visObserver = new window.IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (entry) {
-            isVisible = entry.isIntersecting;
-            if (isVisible) {
-              scheduleTick();
-            } else if (rafId !== null && typeof window.cancelAnimationFrame === "function") {
-              window.cancelAnimationFrame(rafId);
-              rafId = null;
-            }
-          });
-        },
-        { threshold: 0.05 }
-      );
-      visObserver.observe(tiltCard);
-    }
-
-    doc.addEventListener("visibilitychange", function () {
-      if (doc.hidden) {
-        if (rafId !== null && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
-          window.cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-      } else {
-        scheduleTick();
-      }
-    });
-
-    scheduleTick();
-  }
+  const bootedDocs = typeof WeakSet === "function" ? new WeakSet() : null;
+  const TRACE_STEP_MS = 120;
 
   /**
-   * Bind all DOM controllers when running in a browser.
+   * Bind all DOM controllers once when running in a browser (progressive enhancement).
    * @param {Document} doc
    */
   function initApp(doc) {
     if (!doc) {
       return;
+    }
+    if (bootedDocs) {
+      if (bootedDocs.has(doc)) {
+        return;
+      }
+      bootedDocs.add(doc);
     }
 
     const prefersReducedMotion =
@@ -1351,10 +1464,591 @@
       });
     }
 
-    // 2. Hero 3D Stage Mount + HUD Gate Events
-    initHero3DStage(doc, prefersReducedMotion);
+    // 2. Baked 3D Hero Scrub Controller (delegates to hero-scrub.js when present)
+    const heroStage = doc.getElementById("hero-stage");
+    const heroTiltCard = doc.getElementById("hero-tilt-card");
+    const heroPoster = doc.getElementById("hero-poster");
+    const heroScrubCanvas = doc.getElementById("hero-scrub");
+    const heroRunDemoBtn = doc.getElementById("hero-run-demo-btn");
+    const modeButtons = doc.querySelectorAll("[data-hero-mode]");
+    const hudG0 = doc.getElementById("hero-hud-g0");
+    const hudG1 = doc.getElementById("hero-hud-g1");
+    const hudG2 = doc.getElementById("hero-hud-g2");
+    const hudG3a = doc.getElementById("hero-hud-g3a");
+    const heroPins = [hudG0, hudG1, hudG2, hudG3a];
+    const beamVerdict = doc.getElementById("hero-beam-verdict");
+    const outcomeDetail = doc.getElementById("hero-outcome-detail");
+    const stageVerdict = doc.getElementById("hero-stage-verdict");
+    const gateDetailEl = doc.getElementById("gate-detail");
 
-    // 3. Universal Copy Buttons
+    let scrubCtrl = null;
+    if (
+      heroStage &&
+      typeof window !== "undefined" &&
+      window.CordisHeroScrub &&
+      typeof window.CordisHeroScrub.initScrollScrub === "function"
+    ) {
+      scrubCtrl = window.CordisHeroScrub.initScrollScrub({
+        stage: heroStage,
+        canvas: heroScrubCanvas,
+        frames: Number(heroStage.getAttribute("data-frames")) || 48,
+        path: heroStage.getAttribute("data-frame-path") || "assets/3d/bench/frame-{i}.webp",
+        poster: heroPoster
+      });
+    }
+
+    // Visually hidden polite live region for mode & copy announcements
+    let liveAnnouncer = null;
+    if (doc.body) {
+      liveAnnouncer = doc.createElement("div");
+      liveAnnouncer.setAttribute("aria-live", "polite");
+      liveAnnouncer.setAttribute("aria-atomic", "true");
+      liveAnnouncer.className = "sr-only";
+      liveAnnouncer.style.cssText =
+        "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;";
+      doc.body.appendChild(liveAnnouncer);
+    }
+    function announce(msg) {
+      if (liveAnnouncer) {
+        liveAnnouncer.textContent = msg;
+      }
+    }
+
+    // 3. Proof Simulator & Fix-It Panel Elements
+    const simTabs = doc.querySelectorAll("[data-scenario]");
+    const artifactTabs = doc.querySelectorAll(".artifact-tab");
+    const replayBtn = doc.getElementById("replay-demo");
+    const simulatorEl = doc.getElementById("simulator");
+    const prTitleEl = doc.getElementById("sim-pr-title");
+    const standardCiEl = doc.getElementById("sim-standard-ci");
+    const narrativeEl = doc.getElementById("sim-narrative");
+    const srcFilenameEl = doc.getElementById("sim-src-filename");
+    const srcDiffEl = doc.getElementById("sim-src-diff");
+    const testFilenameEl = doc.getElementById("sim-test-filename");
+    const testDiffEl = doc.getElementById("sim-test-diff");
+    const verdictBannerEl = doc.getElementById("sim-verdict-banner");
+    const verdictWrapEl = doc.getElementById("simulator-verdict");
+    const verdictTextEl = doc.getElementById("sim-verdict-text");
+    const exitCodeEl = doc.getElementById("sim-exit-code");
+    const gatesListEl = doc.getElementById("sim-gates-list");
+    const fixPanelEl = doc.getElementById("fix-panel");
+    const fixPanelNoteEl = doc.getElementById("fix-panel-note");
+    const artifactCodeEl = doc.getElementById("sim-artifact-code");
+
+    // Mount Fix-It flow controls inside #fix-panel without altering static HTML structure
+    let fixActionBtn = null;
+    let fixStepsEl = null;
+    if (fixPanelEl) {
+      const artifactBar = fixPanelEl.querySelector(".artifact-bar");
+      fixActionBtn = doc.createElement("button");
+      fixActionBtn.type = "button";
+      fixActionBtn.className = "btn btn-primary btn-xs fix-apply-btn";
+      fixActionBtn.textContent = "Apply Fix & Re-run";
+
+      fixStepsEl = doc.createElement("div");
+      fixStepsEl.className = "fix-flow-steps";
+      fixStepsEl.setAttribute("aria-label", "Fix-it progression");
+      if (artifactBar) {
+        artifactBar.insertBefore(fixActionBtn, artifactBar.lastElementChild || null);
+        fixPanelEl.insertBefore(fixStepsEl, fixPanelNoteEl || artifactCodeEl || null);
+      } else {
+        fixPanelEl.appendChild(fixStepsEl);
+        fixPanelEl.appendChild(fixActionBtn);
+      }
+    }
+
+    const eventTarget = heroStage || heroTiltCard || simulatorEl || doc;
+    const fsm = CordisDemoFSM({
+      scenarioId: "counterfeit-red",
+      initialPhase: "verdict",
+      reducedMotion: prefersReducedMotion,
+      onEmit: function (name, detail) {
+        emitStageEvent(eventTarget, name, detail);
+      }
+    });
+
+    let activeTimers = [];
+    function clearTimers() {
+      activeTimers.forEach(function (tid) {
+        clearTimeout(tid);
+      });
+      activeTimers = [];
+    }
+
+    function badgeClassForStatus(status) {
+      if (status === "PASS") return "badge-pass";
+      if (status === "SKIPPED") return "badge-skip";
+      if (status === "running" || status === "queued") return "badge-running";
+      return "badge-fail";
+    }
+
+    function rowClassForStatus(status) {
+      if (status === "PASS") return "is-pass";
+      if (status === "SKIPPED") return "is-skip";
+      if (status === "running") return "is-running";
+      if (status === "queued") return "is-queued";
+      return "is-fail";
+    }
+
+    function statusLabel(status) {
+      if (status === "running") return "RUNNING";
+      if (status === "queued") return "QUEUED";
+      return status;
+    }
+
+    function renderGateDetail(state) {
+      if (!gateDetailEl) return;
+      const gateId = state.focusedGate || "g1";
+      const meta = GATE_DETAILS[gateId];
+      const scenario = SCENARIOS[state.scenarioId];
+      if (!meta || !scenario) return;
+
+      const gateItem = scenario.gates[meta.index];
+      const rawStatus = state.gateStatuses[meta.index] || (gateItem ? gateItem.status : "PASS");
+      const effectiveStatus = state.phase === "fixed" ? "PASS" : rawStatus;
+      const statusText = statusLabel(effectiveStatus);
+      const badgeCls = badgeClassForStatus(effectiveStatus);
+
+      let exampleCode = meta.cheatExample;
+      if (state.phase === "fixed") {
+        exampleCode = scenario.fixedTestDiff || scenario.remediation || meta.cheatExample;
+      } else if (state.scenarioId === "mock-abuse" && gateId === "g1") {
+        exampleCode = [
+          "-    assert compute_platform_fee(100) == 3",
+          "+@patch('payments.fees.compute_platform_fee', return_value=3)",
+          "+def test_platform_fee_rounding(mock_fee):",
+          "+    assert mock_fee(100) == 3"
+        ].join("\n");
+      } else if (state.scenarioId === "verified-clean") {
+        exampleCode = scenario.testDiff;
+      }
+
+      gateDetailEl.setAttribute("data-active-gate", gateId);
+      gateDetailEl.innerHTML =
+        '<div class="gate-detail-head">' +
+        "<strong>" +
+        escapeHtml(meta.title) +
+        "</strong>" +
+        '<span class="sim-tab-badge ' +
+        badgeCls +
+        '">' +
+        escapeHtml(statusText) +
+        "</span>" +
+        "</div>" +
+        "<p>" +
+        escapeHtml(meta.job) +
+        "</p>" +
+        '<pre class="code-view gate-detail-code">' +
+        renderDiffHtml(exampleCode) +
+        "</pre>" +
+        '<a class="gate-detail-link" href="' +
+        escapeHtml(meta.proofHref) +
+        '">' +
+        escapeHtml(meta.proofLabel) +
+        "</a>";
+    }
+
+    function renderFixPanel(state, scenario) {
+      if (!fixPanelEl || !scenario) return;
+      const isClean = state.verdict === "approved" || state.phase === "fixed";
+
+      artifactTabs.forEach(function (tab) {
+        const active = tab.getAttribute("data-artifact") === state.artifactTab;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+
+      if (fixStepsEl) {
+        if (state.fixStage === "no-suggestion") {
+          fixStepsEl.textContent = "Honesty Caveat: 0 deterministic assertions synthesized";
+        } else if (state.phase === "fixed") {
+          fixStepsEl.textContent = "1. Mutant -> 2. Suggested Test -> 3. FAIL -> PASS (Verified)";
+        } else if (state.phase === "fixing") {
+          fixStepsEl.textContent =
+            state.fixStage === "test"
+              ? "1. Mutant -> 2. Applying Suggested Test..."
+              : "1. Mutant -> 2. Suggested Test -> 3. Applying Diff...";
+        } else if (scenario.mutant) {
+          fixStepsEl.textContent =
+            "1. Surviving Mutant #" +
+            scenario.mutant.id +
+            " (L" +
+            scenario.mutant.line +
+            ") -> 2. Suggested Test -> 3. FAIL -> PASS";
+        } else {
+          fixStepsEl.textContent = "Clean PR: 0 surviving mutants";
+        }
+      }
+
+      if (fixActionBtn) {
+        if (state.fixStage === "no-suggestion") {
+          fixActionBtn.disabled = true;
+          fixActionBtn.textContent = "Manual Test Required";
+        } else if (state.phase === "fixed") {
+          fixActionBtn.disabled = false;
+          fixActionBtn.textContent = "Reset to Broken PR";
+        } else if (isClean) {
+          fixActionBtn.disabled = true;
+          fixActionBtn.textContent = "Already Verified";
+        } else if (state.phase === "fixing") {
+          fixActionBtn.disabled = true;
+          fixActionBtn.textContent = "Applying Fix...";
+        } else {
+          fixActionBtn.disabled = false;
+          fixActionBtn.textContent = "Apply Fix & Re-run";
+        }
+      }
+
+      if (state.artifactTab === "sarif") {
+        if (fixPanelNoteEl) {
+          fixPanelNoteEl.textContent =
+            "SARIF 2.1.0 report uploaded to GitHub Code Scanning (0 external LLM calls).";
+        }
+        if (artifactCodeEl) {
+          artifactCodeEl.textContent = scenario.sarif;
+        }
+        return;
+      }
+
+      if (state.fixStage === "no-suggestion") {
+        if (fixPanelNoteEl) {
+          fixPanelNoteEl.textContent = state.fixReason;
+        }
+        if (artifactCodeEl) {
+          artifactCodeEl.textContent = [
+            "# [Honesty Caveat] No deterministic test synthesized",
+            "# cordis/repair.py returned 0 candidate assertions.",
+            "# Add a domain-fixture assertion manually and re-run `cordis verify-git`."
+          ].join("\n");
+        }
+        return;
+      }
+
+      if (state.phase === "fixed") {
+        if (fixPanelNoteEl) {
+          fixPanelNoteEl.textContent = scenario.fixedSummary || "All mutants killed (exit 0).";
+        }
+        if (artifactCodeEl) {
+          artifactCodeEl.textContent = scenario.fixedTestDiff || scenario.remediation;
+        }
+        return;
+      }
+
+      if (fixPanelNoteEl) {
+        if (scenario.mutant) {
+          fixPanelNoteEl.textContent =
+            "Mutant #" +
+            scenario.mutant.id +
+            " (L" +
+            scenario.mutant.line +
+            ": " +
+            scenario.mutant.operator +
+            ") " +
+            scenario.mutant.outcome +
+            ". Applying --suggest-test flips FAIL -> PASS.";
+        } else {
+          fixPanelNoteEl.textContent =
+            "All verification gates passed (exit 0). No surviving mutants or assertion tampering detected.";
+        }
+      }
+      if (artifactCodeEl) {
+        artifactCodeEl.textContent = scenario.remediation;
+      }
+    }
+
+    function view(state) {
+      const scenario = SCENARIOS[state.scenarioId] || SCENARIOS["counterfeit-red"];
+      const isApproved = state.verdict === "approved" || state.phase === "fixed";
+      const isRunning = state.phase === "running" || state.phase === "fixing";
+
+      // Hero Stage & Mode Toggle
+      if (heroStage) heroStage.setAttribute("data-mode", state.heroMode);
+      if (heroTiltCard) heroTiltCard.setAttribute("data-mode", state.heroMode);
+      if (scrubCtrl && typeof scrubCtrl.setMode === "function") {
+        scrubCtrl.setMode(state.heroMode);
+      }
+
+      modeButtons.forEach(function (btn) {
+        const active = btn.getAttribute("data-hero-mode") === state.heroMode;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+
+      // Hero Gate Pins
+      heroPins.forEach(function (pin, idx) {
+        if (!pin) return;
+        const gateId = GATE_IDS[idx];
+        const status = state.gateStatuses[idx] || "PASS";
+        pin.classList.toggle("is-pass", status === "PASS");
+        pin.classList.toggle("is-fail", status === "FAIL");
+        pin.classList.toggle("is-running", status === "running");
+        pin.classList.toggle("is-queued", status === "queued");
+        const isFocused = state.focusedGate === gateId;
+        pin.setAttribute("aria-pressed", String(isFocused));
+        pin.classList.toggle("is-focused", isFocused);
+        const stateEl = pin.querySelector(".gate-pin-state");
+        if (stateEl) stateEl.textContent = statusLabel(status);
+      });
+
+      // Hero Verdict Overlay
+      if (beamVerdict) {
+        beamVerdict.classList.toggle("hud-outcome-approved", isApproved);
+        beamVerdict.classList.toggle("hud-outcome-blocked", !isApproved);
+        const badge = beamVerdict.querySelector(".outcome-badge");
+        if (badge) {
+          badge.textContent = isRunning
+            ? "EVALUATING · " + (state.runningGate || "GATES").toUpperCase()
+            : isApproved
+              ? "VERIFIED · exit 0"
+              : "BLOCKED · exit 1";
+        }
+      }
+      if (outcomeDetail) {
+        outcomeDetail.textContent = isRunning
+          ? "Running deterministic Gate 0 -> 3A verification trace..."
+          : isApproved
+            ? "4/4 AST mutants killed & 200 boundary probes passed"
+            : scenario.id === "mock-abuse"
+              ? "Internal @patch bypass & MAR 1.00 > 0.25 intercepted"
+              : scenario.id === "boundary-mutant"
+                ? "Surviving boundary mutant #4 (GtE -> Gt) intercepted"
+                : "Weakened assert token is not None & hardcoded amount == 100.0";
+      }
+      if (stageVerdict) {
+        stageVerdict.textContent = isRunning
+          ? "RUNNING..."
+          : isApproved
+            ? "APPROVED (exit 0)"
+            : "BLOCKED (exit 1)";
+        stageVerdict.classList.toggle("is-approved", isApproved);
+        stageVerdict.classList.toggle("is-blocked", !isApproved);
+      }
+
+      renderGateDetail(state);
+
+      // Proof Simulator Tabs & Diffs
+      simTabs.forEach(function (tab) {
+        const active = tab.getAttribute("data-scenario") === state.scenarioId;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+
+      if (prTitleEl) prTitleEl.textContent = scenario.prTitle;
+      if (standardCiEl) standardCiEl.textContent = scenario.standardCi;
+      if (narrativeEl) {
+        narrativeEl.textContent =
+          state.phase === "fixed" && scenario.fixedSummary
+            ? scenario.fixedSummary
+            : scenario.narrative;
+      }
+      if (srcFilenameEl) srcFilenameEl.textContent = scenario.srcFilename;
+      if (srcDiffEl) {
+        srcDiffEl.innerHTML = renderDiffHtml(
+          state.phase === "fixed" && scenario.fixedSrcDiff ? scenario.fixedSrcDiff : scenario.srcDiff
+        );
+      }
+      if (testFilenameEl) testFilenameEl.textContent = scenario.testFilename;
+      if (testDiffEl) {
+        testDiffEl.innerHTML = renderDiffHtml(
+          state.phase === "fixed" && scenario.fixedTestDiff
+            ? scenario.fixedTestDiff
+            : scenario.testDiff
+        );
+      }
+
+      // Verdict Banner
+      const bannerTarget = verdictBannerEl || verdictWrapEl;
+      if (verdictWrapEl) {
+        verdictWrapEl.classList.toggle("verdict-approved", isApproved && !isRunning);
+        verdictWrapEl.classList.toggle("verdict-blocked", !isApproved || isRunning);
+      }
+      if (bannerTarget) {
+        bannerTarget.classList.toggle("verdict-approved", isApproved && !isRunning);
+        bannerTarget.classList.toggle("verdict-blocked", !isApproved || isRunning);
+      }
+      if (verdictTextEl) {
+        if (state.phase === "running") {
+          verdictTextEl.textContent =
+            "RUNNING DETERMINISTIC TRACE (" + (state.runningGate || "g0").toUpperCase() + ")...";
+        } else if (state.phase === "fixing") {
+          verdictTextEl.textContent = "APPLYING INVARIANT TEST & RE-RUNNING GATES...";
+        } else if (state.phase === "fixed") {
+          verdictTextEl.textContent = "VERIFIED — ALL MUTANTS KILLED";
+        } else {
+          verdictTextEl.textContent = scenario.verdictText;
+        }
+      }
+      if (exitCodeEl) {
+        const codeText = isRunning
+          ? "evaluating · 0 LLM tokens"
+          : "exit " + (isApproved ? 0 : scenario.exitCode) + " · 0 LLM tokens";
+        exitCodeEl.textContent = codeText;
+      }
+
+      // Gate Rows
+      if (gatesListEl) {
+        gatesListEl.innerHTML = scenario.gates
+          .map(function (item, idx) {
+            const gateId = GATE_IDS[idx];
+            const st = state.gateStatuses[idx] || item.status;
+            const badgeCls = badgeClassForStatus(st);
+            const rowCls = rowClassForStatus(st);
+            const isFocused = state.focusedGate === gateId;
+            const detailText =
+              st === "queued"
+                ? "Queued for deterministic verification..."
+                : st === "running"
+                  ? "Inspecting diff scope..."
+                  : state.phase === "fixed"
+                    ? "Verified clean after invariant fix applied."
+                    : item.summary;
+
+            return (
+              '<div id="proof-gate-' +
+              gateId +
+              '" class="gate-row ' +
+              rowCls +
+              (isFocused ? " is-focused" : "") +
+              '">' +
+              '<div class="gate-row-top">' +
+              '<span class="gate-row-name">' +
+              escapeHtml(item.gate) +
+              "</span>" +
+              '<span class="sim-tab-badge ' +
+              badgeCls +
+              '">' +
+              escapeHtml(statusLabel(st)) +
+              "</span>" +
+              "</div>" +
+              '<div class="gate-row-detail">' +
+              escapeHtml(detailText) +
+              "</div>" +
+              "</div>"
+            );
+          })
+          .join("");
+      }
+
+      renderFixPanel(state, scenario);
+    }
+
+    fsm.subscribe(view);
+
+    function runTrace(scenarioId) {
+      clearTimers();
+      fsm.startRun(scenarioId);
+      if (prefersReducedMotion) {
+        fsm.completeRun();
+        return;
+      }
+      for (let step = 0; step < GATE_IDS.length; step += 1) {
+        activeTimers.push(
+          setTimeout(function () {
+            fsm.advanceGate(step);
+          }, TRACE_STEP_MS * (step + 1))
+        );
+      }
+    }
+
+    function runFixFlow() {
+      const current = fsm.getState();
+      if (current.phase === "fixed") {
+        clearTimers();
+        fsm.resetToBroken();
+        return;
+      }
+      clearTimers();
+      const afterStart = fsm.startFix();
+      if (afterStart.phase !== "fixing") {
+        return;
+      }
+      if (prefersReducedMotion) {
+        fsm.completeFix();
+        return;
+      }
+      activeTimers.push(
+        setTimeout(function () {
+          fsm.advanceFixToDiff();
+        }, TRACE_STEP_MS)
+      );
+      activeTimers.push(
+        setTimeout(function () {
+          fsm.completeFix();
+        }, TRACE_STEP_MS * 2)
+      );
+    }
+
+    // Bind Hero Mode Toggle
+    modeButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        clearTimers();
+        const mode = btn.getAttribute("data-hero-mode");
+        const nextState = fsm.setMode(mode);
+        announce(
+          nextState.heroMode === "verified"
+            ? "Optical bench mode switched to Verified Clean PR: APPROVED (exit 0)."
+            : "Optical bench mode switched to Tampered AI PR: BLOCKED (exit 1)."
+        );
+      });
+    });
+    attachTablistArrowNav(modeButtons);
+
+    // Bind Hero Gate Pins
+    heroPins.forEach(function (pin) {
+      if (!pin) return;
+      pin.addEventListener("click", function () {
+        const gate = pin.getAttribute("data-gate");
+        if (!gate) return;
+        const nextState = fsm.focusGate(gate);
+        const meta = GATE_DETAILS[gate];
+        if (meta && nextState.focusedGate === gate) {
+          announce(meta.title + " selected: " + meta.job);
+        }
+      });
+    });
+
+    // Bind Hero Run Demo CTA
+    if (heroRunDemoBtn) {
+      heroRunDemoBtn.addEventListener("click", function () {
+        runTrace(fsm.getState().scenarioId);
+      });
+    }
+
+    // Bind Scenario Tabs + Replay
+    simTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        const scenarioId = tab.getAttribute("data-scenario");
+        if (!scenarioId || !SCENARIOS[resolveScenarioId(scenarioId)]) {
+          return;
+        }
+        runTrace(scenarioId);
+      });
+    });
+    attachTablistArrowNav(simTabs);
+
+    artifactTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        const kind = tab.getAttribute("data-artifact");
+        if (!kind) return;
+        fsm.setArtifactTab(kind);
+      });
+    });
+    attachTablistArrowNav(artifactTabs);
+
+    if (replayBtn) {
+      replayBtn.addEventListener("click", function () {
+        runTrace(fsm.getState().scenarioId);
+      });
+    }
+
+    if (fixActionBtn) {
+      fixActionBtn.addEventListener("click", runFixFlow);
+    }
+
+    // Hydrate initial view matching JS-off defaults
+    view(fsm.getState());
+
+    // 4. Universal Copy Buttons with aria-live feedback
     doc.querySelectorAll("[data-copy-target]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const targetId = btn.getAttribute("data-copy-target");
@@ -1372,6 +2066,7 @@
           if (labelSpan) {
             labelSpan.textContent = "Copied";
           }
+          announce("Copied " + targetId + " to clipboard.");
           setTimeout(function () {
             btn.classList.remove("is-copied");
             if (labelSpan) {
@@ -1381,146 +2076,6 @@
         });
       });
     });
-
-    // 4. Interactive Verification Proof Simulator (#proof / #simulator)
-    let activeScenarioId = "counterfeit-red";
-    let activeArtifact = "remediation";
-
-    const simTabs = doc.querySelectorAll(".sim-tab");
-    const artifactTabs = doc.querySelectorAll(".artifact-tab");
-    const rerunBtn = doc.getElementById("sim-rerun-btn");
-
-    const prTitleEl = doc.getElementById("sim-pr-title");
-    const standardCiEl = doc.getElementById("sim-standard-ci");
-    const narrativeEl = doc.getElementById("sim-narrative");
-    const srcFilenameEl = doc.getElementById("sim-src-filename");
-    const srcDiffEl = doc.getElementById("sim-src-diff");
-    const testFilenameEl = doc.getElementById("sim-test-filename");
-    const testDiffEl = doc.getElementById("sim-test-diff");
-    const verdictBannerEl = doc.getElementById("sim-verdict-banner");
-    const verdictTextEl = doc.getElementById("sim-verdict-text");
-    const exitCodeEl = doc.getElementById("sim-exit-code");
-    const gatesListEl = doc.getElementById("sim-gates-list");
-    const artifactCodeEl = doc.getElementById("sim-artifact-code");
-
-    function renderArtifact() {
-      const scenario = SCENARIOS[activeScenarioId];
-      if (!scenario || !artifactCodeEl) {
-        return;
-      }
-      artifactCodeEl.textContent =
-        activeArtifact === "sarif" ? scenario.sarif : scenario.remediation;
-    }
-
-    function renderScenario(scenarioId) {
-      const scenario = SCENARIOS[scenarioId];
-      if (!scenario) {
-        return;
-      }
-      activeScenarioId = scenarioId;
-
-      if (prTitleEl) prTitleEl.textContent = scenario.prTitle;
-      if (standardCiEl) standardCiEl.textContent = scenario.standardCi;
-      if (narrativeEl) narrativeEl.textContent = scenario.narrative;
-      if (srcFilenameEl) srcFilenameEl.textContent = scenario.srcFilename;
-      if (srcDiffEl) srcDiffEl.innerHTML = renderDiffHtml(scenario.srcDiff);
-      if (testFilenameEl) testFilenameEl.textContent = scenario.testFilename;
-      if (testDiffEl) testDiffEl.innerHTML = renderDiffHtml(scenario.testDiff);
-
-      const evaluation = evaluateScenarioVerdict(scenario);
-      if (verdictBannerEl) {
-        verdictBannerEl.classList.toggle("verdict-approved", evaluation.passed);
-        verdictBannerEl.classList.toggle("verdict-blocked", !evaluation.passed);
-      }
-      if (verdictTextEl) verdictTextEl.textContent = scenario.verdictText;
-      if (exitCodeEl) {
-        exitCodeEl.textContent = "exit " + scenario.exitCode + " · 0 LLM tokens";
-      }
-
-      if (gatesListEl) {
-        gatesListEl.innerHTML = scenario.gates
-          .map(function (item) {
-            const badgeClass =
-              item.status === "PASS"
-                ? "badge-pass"
-                : item.status === "SKIPPED"
-                  ? "badge-skip"
-                  : "badge-fail";
-            const rowStateClass =
-              item.status === "FAIL"
-                ? "is-fail"
-                : item.status === "SKIPPED"
-                  ? "is-skip"
-                  : "is-pass";
-
-            return (
-              '<div class="gate-row ' +
-              rowStateClass +
-              '">' +
-              '<div class="gate-row-top">' +
-              '<span class="gate-row-name">' +
-              escapeHtml(item.gate) +
-              "</span>" +
-              '<span class="sim-tab-badge ' +
-              badgeClass +
-              '">' +
-              escapeHtml(item.status) +
-              "</span>" +
-              "</div>" +
-              '<div class="gate-row-detail">' +
-              escapeHtml(item.summary) +
-              "</div>" +
-              "</div>"
-            );
-          })
-          .join("");
-      }
-
-      renderArtifact();
-    }
-
-    simTabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        const scenarioId = tab.getAttribute("data-scenario");
-        if (!scenarioId || !SCENARIOS[scenarioId]) {
-          return;
-        }
-        simTabs.forEach(function (t) {
-          t.classList.remove("is-active");
-          t.setAttribute("aria-selected", "false");
-        });
-        tab.classList.add("is-active");
-        tab.setAttribute("aria-selected", "true");
-        renderScenario(scenarioId);
-      });
-    });
-    attachTablistArrowNav(simTabs);
-
-    artifactTabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        const kind = tab.getAttribute("data-artifact");
-        if (!kind) {
-          return;
-        }
-        artifactTabs.forEach(function (t) {
-          t.classList.remove("is-active");
-          t.setAttribute("aria-selected", "false");
-        });
-        tab.classList.add("is-active");
-        tab.setAttribute("aria-selected", "true");
-        activeArtifact = kind;
-        renderArtifact();
-      });
-    });
-    attachTablistArrowNav(artifactTabs);
-
-    if (rerunBtn) {
-      rerunBtn.addEventListener("click", function () {
-        renderScenario(activeScenarioId);
-      });
-    }
-
-    renderScenario(activeScenarioId);
 
     // 5. Integration Workbench Tabs (#deploy)
     const wbTabs = doc.querySelectorAll(".wb-tab");
@@ -1552,46 +2107,45 @@
       });
     });
     attachTablistArrowNav(wbTabs);
-    renderWorkbench("actions");
 
-    // 6. Interactive Config & Workflow Builder (#deploy / #config-builder)
+    // 6. Interactive Config & Workflow Builder (#deploy / #builder)
     const cfgForm = doc.getElementById("config-form");
+    const cfgFailMode = doc.getElementById("cfg-fail-mode");
+    const cfgLanguage = doc.getElementById("cfg-language");
     const cfgBaseRef = doc.getElementById("cfg-base-ref");
-    const cfgMar = doc.getElementById("cfg-mar");
-    const cfgMarValue = doc.getElementById("cfg-mar-value");
-    const cfgExcludes = doc.getElementById("cfg-excludes");
-    const cfgSarif = doc.getElementById("cfg-sarif");
-    const cfgSuggest = doc.getElementById("cfg-suggest");
-    const cfgFail = doc.getElementById("cfg-fail");
-    const outToml = doc.getElementById("out-toml");
-    const outWorkflow = doc.getElementById("out-workflow");
+    const tomlOut = doc.getElementById("toml-out");
+    const yamlOut = doc.getElementById("yaml-out");
+
+    if (tomlOut && !tomlOut.getAttribute("aria-live")) {
+      tomlOut.setAttribute("aria-live", "polite");
+    }
+    if (yamlOut && !yamlOut.getAttribute("aria-live")) {
+      yamlOut.setAttribute("aria-live", "polite");
+    }
 
     function updateGeneratedConfigs() {
       if (!cfgForm) {
         return;
       }
-      const checkedGates = Array.from(
-        cfgForm.querySelectorAll('input[name="gate"]:checked')
-      ).map(function (el) {
-        return el.value;
-      });
-      const marFloat = cfgMar ? parseFloat(cfgMar.value) : 0.25;
-      if (cfgMarValue) {
-        cfgMarValue.textContent = marFloat.toFixed(2);
-      }
-      if (outToml) {
-        outToml.textContent = generateCordisToml({
-          marThreshold: marFloat,
-          excludePaths: cfgExcludes ? cfgExcludes.value : "",
-          enabledGates: checkedGates
+      const language = cfgLanguage ? cfgLanguage.value : "python";
+      const enabledGates =
+        language === "polyglot-g1" ? ["gate0", "gate1"] : ["gate0", "gate1", "gate2", "gate3a"];
+      const failOnBlocked = cfgFailMode ? cfgFailMode.value === "block" : false;
+      const baseRef = cfgBaseRef ? cfgBaseRef.value : "origin/main";
+
+      if (tomlOut) {
+        tomlOut.textContent = generateCordisToml({
+          marThreshold: 0.25,
+          excludePaths: ["migrations/", "generated/", "docs/"],
+          enabledGates: enabledGates
         });
       }
-      if (outWorkflow) {
-        outWorkflow.textContent = generateGithubWorkflowYaml({
-          baseRef: cfgBaseRef ? cfgBaseRef.value : "origin/main",
-          sarif: cfgSarif ? cfgSarif.checked : true,
-          suggestTest: cfgSuggest ? cfgSuggest.checked : true,
-          failOnBlocked: cfgFail ? cfgFail.checked : false
+      if (yamlOut) {
+        yamlOut.textContent = generateGithubWorkflowYaml({
+          baseRef: baseRef,
+          sarif: true,
+          suggestTest: true,
+          failOnBlocked: failOnBlocked
         });
       }
     }
@@ -1606,57 +2160,35 @@
       updateGeneratedConfigs();
     }
 
-    // 7. 14-Day Shadow-Mode Pilot Configurator (#pilot / #waitlist)
+    // 7. 14-Day Shadow-Mode Pilot Configurator (#pilot / #waitlist) — strictly client-side
     const wlForm = doc.getElementById("waitlist-form");
-    const wlEmail = doc.getElementById("wl-email");
     const pilotRole = doc.getElementById("pilot-role");
     const pilotSize = doc.getElementById("pilot-size");
     const pilotAgent = doc.getElementById("pilot-agent");
     const pilotCi = doc.getElementById("pilot-ci");
-    const pilotSummaryCards = doc.getElementById("pilot-summary-cards");
-    const pilotSummaryText = doc.getElementById("pilot-summary-text");
-    const wlError = doc.getElementById("wl-error");
-    const wlResult = doc.getElementById("wl-result");
-    const wlBriefOutput = doc.getElementById("wl-brief-output");
+    const pilotBriefEl = doc.getElementById("pilot-brief");
     const wlHandoffLink = doc.getElementById("wl-handoff-link");
 
     function updateTailoredPilotSummary() {
-      if (!pilotSummaryCards && !pilotSummaryText) return;
-      const plan = buildTailoredPilotPlan({
+      const payload = {
         role: pilotRole ? pilotRole.value : "CTO / VP Engineering",
         teamSize: pilotSize ? pilotSize.value : "16-50 engineers",
         aiAgent: pilotAgent ? pilotAgent.value : "Claude Code",
         ciProvider: pilotCi ? pilotCi.value : "GitHub Actions"
-      });
-      if (pilotSummaryCards) {
-        pilotSummaryCards.innerHTML = [
-          { title: "1. Rollout Scope", text: plan.rolloutScope },
-          { title: "2. Hook & Gate Focus", text: plan.agentFirewall },
-          { title: "3. Security Guarantee", text: plan.securityGuarantee },
-          { title: "4. Target CI Mode", text: plan.inputs.ciProvider + " (Shadow Mode)" }
-        ]
-          .map(function (card) {
-            return (
-              '<div class="pilot-mini-card">' +
-              "<h4>" +
-              escapeHtml(card.title) +
-              "</h4>" +
-              "<p>" +
-              escapeHtml(card.text) +
-              "</p>" +
-              "</div>"
-            );
-          })
-          .join("");
+      };
+      const plan = buildTailoredPilotPlan(payload);
+      if (pilotBriefEl) {
+        pilotBriefEl.textContent = plan.summaryText;
       }
-      if (pilotSummaryText) {
-        pilotSummaryText.textContent = plan.summaryText;
+      if (wlHandoffLink) {
+        wlHandoffLink.setAttribute("href", buildPilotIssueUrl(payload));
       }
     }
 
     [pilotRole, pilotSize, pilotAgent, pilotCi].forEach(function (selectEl) {
       if (selectEl) {
         selectEl.addEventListener("change", updateTailoredPilotSummary);
+        selectEl.addEventListener("input", updateTailoredPilotSummary);
       }
     });
     updateTailoredPilotSummary();
@@ -1664,54 +2196,22 @@
     if (wlForm) {
       wlForm.addEventListener("submit", function (event) {
         event.preventDefault();
-        const emailVal = wlEmail ? wlEmail.value.trim() : "";
-        if (emailVal && !validateEmail(emailVal)) {
-          if (wlError) {
-            wlError.textContent =
-              "Enter a valid work email address (e.g. cto@company.com) or leave blank to generate the brief without email.";
-            wlError.hidden = false;
-          }
-          if (wlResult) wlResult.hidden = true;
-          if (wlEmail) wlEmail.focus();
-          return;
-        }
-        if (wlError) wlError.hidden = true;
-        const payload = {
-          email: emailVal || "optional (not provided)",
-          role: pilotRole ? pilotRole.value : "CTO / VP Engineering",
-          teamSize: pilotSize ? pilotSize.value : "16-50 engineers",
-          deployment: pilotCi ? pilotCi.value : "GitHub Actions",
-          aiTools: pilotAgent ? pilotAgent.value : "Claude Code"
-        };
-        if (wlBriefOutput) {
-          wlBriefOutput.textContent = buildWaitlistBrief(payload);
-        }
+        updateTailoredPilotSummary();
+        announce(
+          "Tailored pilot brief updated client-side. Copy the brief or open the GitHub Issues link yourself."
+        );
         if (wlHandoffLink) {
-          wlHandoffLink.setAttribute("href", buildPilotIssueUrl(payload));
-        }
-        if (wlResult) {
-          wlResult.hidden = false;
+          wlHandoffLink.focus();
         }
       });
     }
-
-    // 8. FAQ Accordion (#compare / #faq)
-    const faqTriggers = doc.querySelectorAll(".faq-trigger");
-    faqTriggers.forEach(function (trigger) {
-      trigger.addEventListener("click", function () {
-        const expanded = trigger.getAttribute("aria-expanded") === "true";
-        const body = trigger.nextElementSibling;
-        trigger.setAttribute("aria-expanded", String(!expanded));
-        if (body) {
-          body.hidden = expanded;
-        }
-      });
-    });
   }
 
   return {
     SCENARIOS: SCENARIOS,
     WORKBENCH_SNIPPETS: WORKBENCH_SNIPPETS,
+    GATE_DETAILS: GATE_DETAILS,
+    CordisDemoFSM: CordisDemoFSM,
     escapeHtml: escapeHtml,
     renderDiffHtml: renderDiffHtml,
     evaluateScenarioVerdict: evaluateScenarioVerdict,

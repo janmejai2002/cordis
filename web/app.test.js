@@ -10,6 +10,10 @@ const web = require("./app.js");
 const WEB_DIR = __dirname;
 const INDEX_HTML = fs.readFileSync(path.join(WEB_DIR, "index.html"), "utf8");
 const STYLES_CSS = fs.readFileSync(path.join(WEB_DIR, "styles.css"), "utf8");
+const APP_JS = fs.readFileSync(path.join(WEB_DIR, "app.js"), "utf8");
+
+// Single source of truth for measured core test count (`python -m unittest discover -s tests -q`)
+const MEASURED_TEST_COUNT = 373;
 
 test("escapeHtml neutralizes HTML special characters and handles nullish values", () => {
   assert.equal(
@@ -167,7 +171,7 @@ test("static website has zero external CDN dependencies, required sections, and 
   // Verified technical claims & required B2B sections present
   assert.match(INDEX_HTML, /anthropic-sdk-python#2053/);
   assert.match(INDEX_HTML, /instructor#2878/);
-  assert.match(INDEX_HTML, /373 tests/);
+  assert.match(INDEX_HTML, new RegExp(`${MEASURED_TEST_COUNT} tests`));
   assert.match(INDEX_HTML, /id="simulator"/);
   assert.match(INDEX_HTML, /id="security"/);
   assert.match(INDEX_HTML, /id="pricing"/);
@@ -397,4 +401,200 @@ test("GitHub Pages workflow stages an explicit allowlist into site/ and excludes
     }
     assert.ok(!stageStepText.includes(internalArtifact), `Staging step must not reference ${internalArtifact}`);
   }
+});
+
+test("DOM reference integrity: every getElementById literal in app.js exists in index.html", () => {
+  const idMatches = [...APP_JS.matchAll(/getElementById\(\s*["']([^"']+)["']\s*\)/g)].map(
+    (m) => m[1]
+  );
+  assert.ok(idMatches.length >= 20, "Expected at least 20 getElementById references in app.js");
+  const missing = [...new Set(idMatches)].filter(
+    (id) => !new RegExp(`\\bid="${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(INDEX_HTML)
+  );
+  assert.deepEqual(
+    missing,
+    [],
+    `Missing element id(s) in index.html referenced by app.js: ${missing.join(", ")}`
+  );
+});
+
+test("JS-off defaults: simulator diff, TOML/YAML outputs, pilot brief, and FAQ bodies are populated", () => {
+  const extractElementInner = (id, tag) => {
+    const re = new RegExp(`<${tag}[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i");
+    const m = INDEX_HTML.match(re);
+    assert.ok(m, `Expected <${tag} id="${id}"> in index.html`);
+    return m[1].replace(/<[^>]+>/g, " ").trim();
+  };
+
+  assert.ok(extractElementInner("simulator-diff", "div").length > 40, "#simulator-diff must be non-empty");
+  assert.ok(extractElementInner("toml-out", "pre").length > 20, "#toml-out must be non-empty");
+  assert.ok(extractElementInner("yaml-out", "pre").length > 40, "#yaml-out must be non-empty");
+  assert.ok(extractElementInner("pilot-brief", "pre").length > 40, "#pilot-brief must be non-empty");
+
+  const faqDetails = [...INDEX_HTML.matchAll(/<details\b[^>]*class="faq-item"[^>]*>([\s\S]*?)<\/details>/gi)];
+  assert.equal(faqDetails.length, 5, "Expected 5 FAQ <details> items");
+  for (const [, inner] of faqDetails) {
+    const bodyMatch = inner.match(/<div\b([^>]*)class="[^"]*faq-body[^"]*"([^>]*)>([\s\S]*?)<\/div>/i);
+    assert.ok(bodyMatch, "Each FAQ <details> must contain a .faq-body");
+    assert.doesNotMatch(bodyMatch[1] + bodyMatch[2], /\bhidden\b/i, "FAQ bodies must not have hidden attribute");
+    assert.ok(bodyMatch[3].replace(/<[^>]+>/g, "").trim().length > 20);
+  }
+});
+
+test("No dead interaction CSS: .gate-pin is never pointer-events:none or display:none", () => {
+  const ruleBlocks = [...STYLES_CSS.matchAll(/([^{}@]+)\{([^{}]*)\}/g)];
+  for (const [, selector, body] of ruleBlocks) {
+    const targetsGatePin = selector
+      .split(",")
+      .some((part) => /(?:^|\s)\.gate-pin(?:\b|[:.\s\[])/.test(part.trim()));
+    if (!targetsGatePin) continue;
+    assert.doesNotMatch(
+      body,
+      /pointer-events\s*:\s*none/i,
+      `Selector "${selector.trim()}" must not disable pointer-events on .gate-pin`
+    );
+    assert.doesNotMatch(
+      body,
+      /display\s*:\s*none/i,
+      `Selector "${selector.trim()}" must not hide .gate-pin with display:none`
+    );
+  }
+});
+
+test("Honesty guards: index.html has no $24 hosted price and no mailto:janmejai2002@gmail.com", () => {
+  assert.equal(INDEX_HTML.includes("$24"), false, "index.html must not contain $24 hosted price");
+  assert.equal(
+    INDEX_HTML.includes("mailto:janmejai2002@gmail.com"),
+    false,
+    "index.html must not contain mailto:janmejai2002@gmail.com"
+  );
+  assert.doesNotMatch(APP_JS, /\bfetch\s*\(/, "app.js must never call fetch()");
+
+  const issueUrl = web.buildPilotIssueUrl({
+    role: "CISO / AppSec Lead",
+    teamSize: "51-200 engineers",
+    ciProvider: "Air-Gapped / On-Prem",
+    aiAgent: "Claude Code"
+  });
+  assert.match(issueUrl, /^https:\/\/github\.com\/janmejai2002\/cordis\/issues\/new\?/);
+  assert.equal(decodeURIComponent(issueUrl).includes("@"), false, "Pilot issue URL must not include email");
+});
+
+test("Budget guards: app.js <= 120 KB and above-the-fold hero images <= 200 KB", () => {
+  const appBytes = fs.statSync(path.join(WEB_DIR, "app.js")).size;
+  assert.ok(appBytes <= 120 * 1024, `app.js (${appBytes} bytes) exceeds 120 KB limit`);
+
+  const heroMatch = INDEX_HTML.match(/<section\b[^>]*id="hero"[\s\S]*?<\/section>/i);
+  assert.ok(heroMatch, "Missing #hero section in index.html");
+  const heroHtml = heroMatch[0];
+
+  const heroImgs = [...heroHtml.matchAll(/<img\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].map((m) => m[1]);
+  assert.ok(heroImgs.length >= 1, "Expected at least one <img> in #hero");
+  for (const src of heroImgs) {
+    const filePath = path.join(WEB_DIR, src);
+    assert.ok(fs.existsSync(filePath), `Missing above-the-fold image: ${src}`);
+    const bytes = fs.statSync(filePath).size;
+    assert.ok(bytes <= 200 * 1024, `Above-the-fold image ${src} (${bytes} B) exceeds 200 KB`);
+  }
+
+  const heroSources = [...heroHtml.matchAll(/<source\b[^>]*\bsrcset="([^"]+)"[^>]*>/gi)].map((m) => m[1]);
+  for (const srcset of heroSources) {
+    const filePath = path.join(WEB_DIR, srcset);
+    if (fs.existsSync(filePath)) {
+      const bytes = fs.statSync(filePath).size;
+      assert.ok(bytes <= 200 * 1024, `Above-the-fold source ${srcset} (${bytes} B) exceeds 200 KB`);
+    }
+  }
+});
+
+test("Baked-3D contract: hero stage declares 48 frames with existing files and AVIF+WebP poster picture", () => {
+  const stageMatch = INDEX_HTML.match(/<figure\b[^>]*id="hero-stage"[^>]*>/i);
+  assert.ok(stageMatch, "Missing <figure id=\"hero-stage\">");
+  const stageTag = stageMatch[0];
+
+  assert.match(stageTag, /data-frames="48"/);
+  assert.match(stageTag, /data-frame-ext="webp"/);
+  const pathMatch = stageTag.match(/data-frame-path="([^"]+)"/);
+  assert.ok(pathMatch && pathMatch[1].includes("{i}"), "Stage must declare data-frame-path template with {i}");
+
+  for (let i = 0; i < 48; i += 1) {
+    const rel = pathMatch[1].replace("{i}", String(i).padStart(3, "0"));
+    assert.ok(fs.existsSync(path.join(WEB_DIR, rel)), `Missing baked 3D frame: ${rel}`);
+  }
+
+  const pictureMatch = INDEX_HTML.match(/<picture\b[^>]*id="hero-poster"[^>]*>([\s\S]*?)<\/picture>/i);
+  assert.ok(pictureMatch, "Missing <picture id=\"hero-poster\">");
+  assert.match(pictureMatch[1], /<source\b[^>]*type="image\/avif"[^>]*>/i);
+  assert.match(pictureMatch[1], /<source\b[^>]*type="image\/webp"[^>]*>/i);
+  assert.match(pictureMatch[1], /<img\b[^>]*>/i);
+});
+
+test("CordisDemoFSM manages idle -> running -> verdict -> fixing -> fixed, events, and honesty caveat", () => {
+  const emitted = [];
+  const fsm = web.CordisDemoFSM({
+    scenarioId: "boundary-mutant",
+    initialPhase: "idle",
+    onEmit: (name, detail) => emitted.push({ name, detail })
+  });
+
+  assert.equal(fsm.getState().phase, "idle");
+  assert.deepEqual(fsm.getState().gateStatuses, ["queued", "queued", "queued", "queued"]);
+
+  // Running trace Gate 0 -> Gate 3A
+  let s = fsm.startRun("boundary-mutant");
+  assert.equal(s.phase, "running");
+  assert.equal(s.runningGate, "g0");
+  assert.equal(s.gateStatuses[0], "running");
+
+  s = fsm.advanceGate(0);
+  assert.equal(s.gateStatuses[0], "PASS");
+  assert.equal(s.runningGate, "g1");
+  fsm.advanceGate(1);
+  fsm.advanceGate(2);
+  s = fsm.advanceGate(3);
+  assert.equal(s.phase, "verdict");
+  assert.equal(s.verdict, "blocked");
+  assert.deepEqual(s.gateStatuses, ["PASS", "PASS", "FAIL", "PASS"]);
+
+  // Gate focus & mode change events
+  s = fsm.focusGate("g2");
+  assert.equal(s.focusedGate, "g2");
+  assert.ok(emitted.some((e) => e.name === "cordis:gate-focus" && e.detail.gate === "g2"));
+
+  // Fix-it flow -> fixed
+  s = fsm.startFix();
+  assert.equal(s.phase, "fixing");
+  s = fsm.completeFix();
+  assert.equal(s.phase, "fixed");
+  assert.equal(s.verdict, "approved");
+  assert.equal(s.heroMode, "verified");
+  assert.deepEqual(s.gateStatuses, ["PASS", "PASS", "PASS", "PASS"]);
+  assert.ok(emitted.some((e) => e.name === "cordis:mode-change" && e.detail.mode === "verified"));
+  assert.ok(emitted.some((e) => e.name === "cordis:state"));
+
+  // Honesty caveat when no deterministic suggestion exists
+  fsm.resetToBroken();
+  s = fsm.startFix({ suggestions: [] });
+  assert.equal(s.fixStage, "no-suggestion");
+  assert.match(s.fixReason, /0 candidate assertions/);
+});
+
+test("initApp safely no-ops on partial DOM and boots only once per Document", () => {
+  let listenerCount = 0;
+  const fakeDoc = {
+    documentElement: { classList: { add() {} } },
+    body: null,
+    getElementById() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+    addEventListener() {
+      listenerCount += 1;
+    }
+  };
+  assert.doesNotThrow(() => web.initApp(fakeDoc));
+  assert.doesNotThrow(() => web.initApp(fakeDoc));
+  assert.equal(listenerCount, 0);
 });
