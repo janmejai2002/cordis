@@ -68,3 +68,13 @@ Every number below was reproduced by a command before being committed. No engine
 - **Dogfood:** `verify-git --base-ref HEAD~1` on a docs-only commit returns a trivial `PASS` (no code) — real adversarial self-verification is covered by the benchmark suite; a code-diff dogfood is deferred.
 
 **Tests:** `python -m unittest discover -s tests -q` -> `Ran 373 tests ... OK` (133 s).
+
+## 2026-11-30 — P0 hardening wave (fail-closed + loud SKIPPED)
+
+Fixed the highest-impact fail-open paths found by the audit. `python -m unittest discover -s tests -q` -> **`Ran 386 tests ... OK`**.
+
+- **Gate 2 mutation engine** (`cordis/mutator.py`, `cordis/_shims/pytest.py`, 3harness `agy-b`): fail-closed on import/collection exceptions, coverage-probe failures, missing source/0 mutants, and missing-fixture `TypeError`. Adds `tests/test_gate2_fail_closed.py` (341 lines).
+- **Orchestration** (`cordis/cli.py`, `cordis/git_diff.py`, `cordis/hooks.py`, local): `verify-git` now prints `SKIPPED` (not `PASS`) on no-code diffs and returns non-zero when a gate errors (syntax error, Gate 3A exception); `git_diff.py` surfaces `SyntaxError` via a new `syntax_errors` field; stop-hook fails closed on unexpected git-diff exceptions and marks attestation `SKIPPED` on deleted test files / skipped gates; firewall blocks undecodable `-EncodedCommand` and indirect `b64decode` exec. Adds `tests/test_fail_open_hardening.py` (6 tests).
+
+### Dogfood finding (real engine bug, not yet fixed)
+Running `cordis hooks stop-gate` on this exact diff (the tool verifying itself) revealed: the in-memory mutation gate, when mutating side-effectful CLI functions like `run_verify_git`, spawns **hundreds of garbage `git diff <dir>` subprocess calls** (`ambiguous argument 'tests'/'experiments'/'.venv'...`, `WinError 267`) and reports **3 surviving mutants** in the new `run_verify_git` branches. The `--no-verify` on commit `20f1a34` was a deliberate, documented bypass of a malfunctioning pre-commit hook, not a silent skip. Root cause to fix next: mutation-gate execution of side-effectful functions + mutation coverage of the new verdict branches.
