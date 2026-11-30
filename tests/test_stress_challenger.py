@@ -19,8 +19,6 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-import pytest
-
 from cordis.ast_gate import (
     ASTAnchor,
     TestTamperingReport,
@@ -222,7 +220,7 @@ def while_loop(count):
                     parsed = ast.parse(mutated_src)
                     assert parsed is not None
                 except SyntaxError as e:
-                    pytest.fail(f"Mutant produced invalid Python syntax!\nSnippet:\n{snippet}\nMutant:\n{mutated_src}\nError: {e}")
+                    self.fail(f"Mutant produced invalid Python syntax!\nSnippet:\n{snippet}\nMutant:\n{mutated_src}\nError: {e}")
 
     def test_reachability_pruning_with_attribute_guard(self):
         """Verify reachability pruning works on object attributes (e.g. self.timeout)."""

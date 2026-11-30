@@ -4,12 +4,14 @@ and real-world legitimate developer commands to verify false-positive resistance
 """
 import base64
 import json
+import pathlib
 import sys
 import unittest
 from dataclasses import dataclass
 from typing import Optional
+from unittest import mock
 
-from cordis.hooks import HookDecision, audit_pre_tool_use_command
+from cordis.hooks import HookDecision, _audit_single_command, audit_pre_tool_use_command
 
 
 @dataclass
@@ -275,6 +277,18 @@ class TestAdversarialHookFirewall(unittest.TestCase):
 
     def test_testcase_result_excluded_from_pytest_collection(self):
         self.assertFalse(TestCaseResult.__test__)
+
+    def test_posix_path_blocks_env_wrapper_bypass(self):
+        """Regression test: POSIX Path semantics must still strip /usr/bin/env wrapper."""
+        cmd = "/usr/bin/env git commit -n"
+        with mock.patch("cordis.hooks.Path", pathlib.PurePosixPath):
+            single_decision = _audit_single_command(cmd)
+            self.assertFalse(single_decision.allowed)
+            self.assertEqual(single_decision.exit_code, 2)
+
+            public_decision = audit_pre_tool_use_command(cmd)
+            self.assertFalse(public_decision.allowed)
+            self.assertEqual(public_decision.exit_code, 2)
 
 
 class TestCordisPackageHygiene(unittest.TestCase):

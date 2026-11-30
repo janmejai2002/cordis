@@ -299,7 +299,7 @@ def _audit_single_command(cmd_segment: str) -> HookDecision:
 
     # Strip common command prefixes (sudo, nohup, time, builtin, command, exec, env)
     while start_idx < len(tokens):
-        raw_prefix = _strip_outer_quotes(tokens[start_idx]).replace("/", "\\").strip("\"' ")
+        raw_prefix = _strip_outer_quotes(tokens[start_idx]).replace("\\", "/").strip("\"' ")
         prefix_name = Path(raw_prefix).name.lower().strip("\"'")
         for ext in (".exe", ".cmd", ".bat"):
             if prefix_name.endswith(ext):
@@ -313,7 +313,7 @@ def _audit_single_command(cmd_segment: str) -> HookDecision:
     if not effective_tokens:
         return HookDecision(allowed=True, exit_code=0, command=cmd_segment)
 
-    prog_raw = _strip_outer_quotes(effective_tokens[0]).replace("/", "\\").strip("\"' ")
+    prog_raw = _strip_outer_quotes(effective_tokens[0]).replace("\\", "/").strip("\"' ")
     prog_name = Path(prog_raw).name.lower().strip("\"'")
     for ext in (".exe", ".cmd", ".bat"):
         if prog_name.endswith(ext):
@@ -638,7 +638,7 @@ def audit_pre_tool_use_command(command: str) -> HookDecision:
             right_part = pipe_parts[p_idx + 1].strip()
             right_tokens = _tokenize_command(right_part)
             if right_tokens:
-                right_raw = _strip_outer_quotes(right_tokens[0]).replace("/", "\\").strip("\"' ")
+                right_raw = _strip_outer_quotes(right_tokens[0]).replace("\\", "/").strip("\"' ")
                 right_prog = Path(right_raw).name.lower().strip("\"'")
                 for ext in (".exe", ".cmd", ".bat"):
                     if right_prog.endswith(ext):
@@ -646,7 +646,7 @@ def audit_pre_tool_use_command(command: str) -> HookDecision:
                 if right_prog in ("bash", "sh", "zsh", "dash", "powershell", "pwsh", "cmd", "python", "python3", "py", "node"):
                     left_tokens = _tokenize_command(left_part)
                     if left_tokens:
-                        left_raw = _strip_outer_quotes(left_tokens[0]).replace("/", "\\").strip("\"' ")
+                        left_raw = _strip_outer_quotes(left_tokens[0]).replace("\\", "/").strip("\"' ")
                         left_prog = Path(left_raw).name.lower().strip("\"'")
                         for ext in (".exe", ".cmd", ".bat"):
                             if left_prog.endswith(ext):
