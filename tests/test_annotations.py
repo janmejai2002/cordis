@@ -10,6 +10,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 
+from cordis import __version__
 from cordis.annotations import (
     DEFAULT_RULE_ID,
     SARIF_SCHEMA_URL,
@@ -135,7 +136,7 @@ class TestSarifReport(unittest.TestCase):
 
         driver = report["runs"][0]["tool"]["driver"]
         self.assertEqual(driver["name"], "Cordis")
-        self.assertEqual(driver["version"], "0.4.0")
+        self.assertEqual(driver["version"], __version__)
         self.assertEqual(driver["rules"], [])
         self.assertEqual(report["runs"][0]["results"], [])
 

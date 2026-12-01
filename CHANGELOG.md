@@ -2,6 +2,25 @@
 
 All notable changes to Cordis (`cordis-verify`) are documented here.
 
+## [0.4.1] — 2026-12-01
+
+### Fixed
+
+- **`cordis demo` from PyPI:** the six demo fixtures now ship as `cordis/demo_fixtures.py`, and
+  `_import_experiment` falls back to the bundled copy when `experiments/` is absent. The 0.4.0
+  wheel excluded `experiments/`, so `cordis demo` exited `1`.
+- **Forge guard in CI:** ambient `GITHUB_ACTOR` is no longer treated as an independent reviewer,
+  so `SINGLE_TOKEN_AUTO_MERGE` is reported correctly inside GitHub Actions. Added
+  `tests/test_forge_guard_ci_env.py`.
+- **Portable fail-closed test:** the unreadable `.git/config` simulation resolves symlinks and
+  normalizes path case, so it passes on macOS and Windows.
+- **Mobile site:** the poster-only hero canvas is hidden, mobile `.gate-pin` stays `position: relative`
+  so `.gate-pin::before` backdrops no longer cover `#hero-poster`, and wide comparison tables get a visible swipe hint.
+
+### Tests
+
+- `python -m unittest discover -s tests -q` -> `Ran 440 tests ... OK`.
+
 ## [0.4.0] — 2026-11-30
 
 ### Security & correctness: fail-closed hardening
