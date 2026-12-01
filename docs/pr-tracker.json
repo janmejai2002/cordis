@@ -1,0 +1,55 @@
+{
+  "author": "janmejai2002",
+  "updated_at": null,
+  "prs": [
+    {
+      "repo": "simonw/sqlite-utils",
+      "number": 983,
+      "url": "https://github.com/simonw/sqlite-utils/pull/983",
+      "title": "",
+      "state": "UNCHECKED"
+    },
+    {
+      "repo": "theskumar/python-dotenv",
+      "number": 763,
+      "url": "https://github.com/theskumar/python-dotenv/pull/763",
+      "title": "",
+      "state": "UNCHECKED"
+    },
+    {
+      "repo": "marshmallow-code/marshmallow",
+      "number": 3105,
+      "url": "https://github.com/marshmallow-code/marshmallow/pull/3105",
+      "title": "",
+      "state": "UNCHECKED"
+    },
+    {
+      "repo": "urllib3/urllib3",
+      "number": 5356,
+      "url": "https://github.com/urllib3/urllib3/pull/5356",
+      "title": "",
+      "state": "UNCHECKED"
+    },
+    {
+      "repo": "stanfordnlp/dspy",
+      "number": 10791,
+      "url": "https://github.com/stanfordnlp/dspy/pull/10791",
+      "title": "",
+      "state": "UNCHECKED"
+    },
+    {
+      "repo": "pydantic/pydantic-ai",
+      "number": 12331,
+      "url": "https://github.com/pydantic/pydantic-ai/pull/12331",
+      "title": "",
+      "state": "UNCHECKED"
+    },
+    {
+      "repo": "anthropics/anthropic-sdk-python",
+      "number": 2053,
+      "url": "https://github.com/anthropics/anthropic-sdk-python/pull/2053",
+      "title": "",
+      "state": "UNCHECKED"
+    }
+  ]
+}
