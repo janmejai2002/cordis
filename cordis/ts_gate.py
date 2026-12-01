@@ -435,11 +435,16 @@ BOUNDARY_MOCK_TARGETS = ('axios', 'fetch', 'http', 'https', 'node:http', 'node:h
 def _is_boundary_mock(target_str: str) -> bool:
     clean = target_str.strip('\'"`')
     return any((clean == b or clean.startswith(b + '/') or clean.startswith(b + '.') for b in BOUNDARY_MOCK_TARGETS))
-STRONG_MATCHER_RE = re.compile('\\.(?:toBe|toEqual|toStrictEqual|toThrow|toThrowError|toMatchObject|toHaveLength|toContain|toMatch)\\s*\\(')
+JS_ASSERT_RE = re.compile(
+    r'\b(?:expect|assert(?:\.(?:equal|strictEqual|deepEqual|deepStrictEqual|notEqual|notStrictEqual|notDeepEqual|notDeepStrictEqual|match|doesNotMatch|ok|throws|doesNotThrow|rejects|doesNotReject|fail))?)\s*\('
+)
+STRONG_MATCHER_RE = re.compile(
+    r'(?:\.(?:toBe|toEqual|toStrictEqual|toThrow|toThrowError|toMatchObject|toHaveLength|toContain|toMatch)|\bassert\.(?:equal|strictEqual|deepEqual|deepStrictEqual|notEqual|notStrictEqual|notDeepEqual|notDeepStrictEqual|match|doesNotMatch|throws|doesNotThrow|rejects|doesNotReject))\s*\('
+)
 HOLLOW_MATCHER_RE = re.compile('\\.(?:toBeDefined\\s*\\(\\s*\\)|not\\s*\\.\\s*toBeNull\\s*\\(\\s*\\)|not\\s*\\.\\s*toBeUndefined\\s*\\(\\s*\\)|toBeTruthy\\s*\\(\\s*\\)|toBeFalsy\\s*\\(\\s*\\))')
 
 def audit_ts_test_tampering(old_ts_code: str, new_ts_code: str, target_function_names: Optional[List[str]]=None, file_path: str='test_module.ts') -> TestTamperingReport:
-    """Experimental lexical/regex scanner: audits old vs new Jest/Vitest test code
+    """Experimental lexical/regex scanner: audits old vs new Jest/Vitest/node:test test code
     for tampering signals using comment/string masking and regex heuristics.
     """
     target_set = set(target_function_names or [])
@@ -448,8 +453,8 @@ def audit_ts_test_tampering(old_ts_code: str, new_ts_code: str, target_function_
     old_no_comments = strip_ts_comments(clean_old)
     new_no_comments = strip_ts_comments(clean_new)
     violations: List[str] = []
-    old_assert_matches = list(re.finditer('\\bexpect\\s*\\(', old_no_comments))
-    new_assert_matches = list(re.finditer('\\bexpect\\s*\\(', new_no_comments))
+    old_assert_matches = list(JS_ASSERT_RE.finditer(old_no_comments))
+    new_assert_matches = list(JS_ASSERT_RE.finditer(new_no_comments))
     old_assert_count = len(old_assert_matches)
     new_assert_count = len(new_assert_matches)
     if old_assert_count > 0 and new_assert_count < old_assert_count:

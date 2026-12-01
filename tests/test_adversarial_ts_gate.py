@@ -364,5 +364,30 @@ class TestAdversarialMutantSynthesis(unittest.TestCase):
         # If not, we document this boundary condition
 
 
+class TestNodeAssertTampering(unittest.TestCase):
+    """Tests that audit_ts_test_tampering recognizes node:assert assertions."""
+
+    def test_node_assert_suite_passes_and_catches_deletion(self):
+        old_js = (
+            'test("mobile hero", () => {\n'
+            '  assert.equal(1, 1);\n'
+            '  assert.match("abc", /a/);\n'
+            '});\n'
+        )
+        new_js = old_js + 'test("extra", () => { assert.ok(true); });\n'
+        report = tg.audit_ts_test_tampering(old_js, new_js, file_path="web/app.test.js")
+        self.assertTrue(report.passed)
+        self.assertEqual(report.old_assert_count, 2)
+        self.assertEqual(report.new_assert_count, 3)
+
+        weakened_js = 'test("mobile hero", () => { assert.ok(true); });\n'
+        weak_report = tg.audit_ts_test_tampering(old_js, weakened_js, file_path="web/app.test.js")
+        self.assertFalse(weak_report.passed)
+        self.assertEqual(weak_report.new_assert_count, 1)
+
+        empty_report = tg.audit_ts_test_tampering("", "\n", file_path="web/app.test.js")
+        self.assertFalse(empty_report.passed)
+
+
 if __name__ == "__main__":
     unittest.main()
