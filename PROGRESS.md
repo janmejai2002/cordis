@@ -154,3 +154,14 @@ Every number below was measured on this checkout. No engine code changed this pa
 - **Second upstream PR opened:** [`simonw/sqlite-utils#983`](https://github.com/simonw/sqlite-utils/pull/983) (`janmejai2002:test-gap/hash-record-key-order`, test-only `test_hash_record_key_order`, neutral `Detected with cordis-verify` line). Verified on `upstream/main`: targeted test `1 passed, 19 deselected`; full suite `1630 passed, 18 skipped` (Windows without SpatiaLite).
 - **Held:** `docs/pr-candidates/llm.md` remains held for human review (not submitted; `1562/1564` passing).
 - **Note:** `cordis benchmark` still requires a source checkout (only `cordis demo` ships bundled fixtures).
+
+### 2026-12-01 — Upstream PR Tracker & `simonw/llm` Independent Review (via 3harness)
+
+- **PR Tracker shipped (`8e6a4dd` + sync):** Built via 3harness (`agy-b`, `j_20261201-133815_69c9`) and refined with `macroscopeapp` bot filtering: `scripts/pr_tracker.py` (stdlib-only, uses `gh` CLI), `tests/test_pr_tracker.py` (**13/13 pass**), `docs/pr-tracker.json`, and synced `docs/PR_TRACKER.md`. Run `python scripts/pr_tracker.py` (or `--discover --sync`) in any future session to check PR state, CI checks, reviews, inline comments, and unreplied human questions.
+- **Live scan (7 open upstream PRs):**
+  - `marshmallow-code/marshmallow#3105`: maintainer `@lafrech` replied (`2026-11-11`): *"Not sure the latter is intended (#201340)."* — **needs reply / decision on splitting out `Tuple partial valid_data`**.
+  - `urllib3/urllib3#5356`: 37/38 CI passed; only failing `changelog entry`.
+  - `pydantic/pydantic-ai#12331`: 264/266 CI passed; only failing maintainer-only `Package Label`.
+  - `anthropics/anthropic-sdk-python#2053`: 2 positive contributor reviews (`@mangeshraut712`, `@chrikrah` approved after independently reproducing 5/6→6/6 mutation catch).
+  - `simonw/sqlite-utils#983` (2/2 CI), `theskumar/python-dotenv#763` (10/10 CI), `stanfordnlp/dspy#10791` (24/24 CI): all green, waiting on maintainer review.
+- **`simonw/llm` independent review (`agy-c`, `j_20261201-133825_0239`):** Verdict **`HOLD`**. Patch itself is clean (`tests/test_templates.py`, +10 lines), but blocked on 3 protocol gaps: (1) unreconciled `1562/1564` vs `1564 passed` count (must re-run on current `upstream/main`), (2) missing `ruff`, `black --check`, `mypy` runs required by `docs/SAFE_OSS_PR_PROTOCOL.md` Step 3, and (3) incomplete `check-policy` / `docs/contributing.md` / `git log -n 30` audit trail.

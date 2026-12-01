@@ -1,55 +1,111 @@
 {
   "author": "janmejai2002",
-  "updated_at": null,
+  "updated_at": "2026-12-01T08:18:33Z",
   "prs": [
     {
       "repo": "simonw/sqlite-utils",
       "number": 983,
       "url": "https://github.com/simonw/sqlite-utils/pull/983",
-      "title": "",
-      "state": "UNCHECKED"
+      "title": "test: verify hash_record key-order independence",
+      "state": "OPEN",
+      "priority": "WAITING",
+      "needs_reply": false,
+      "ci_status": "passing",
+      "ci_summary": "2/2 passed",
+      "review_decision": "",
+      "mergeable": "MERGEABLE",
+      "updated_at": "2026-12-01T07:17:16Z",
+      "last_checked_at": "2026-12-01T08:18:33Z"
     },
     {
       "repo": "theskumar/python-dotenv",
       "number": 763,
       "url": "https://github.com/theskumar/python-dotenv/pull/763",
-      "title": "",
-      "state": "UNCHECKED"
+      "title": "test(variables): cover Literal equality and NotImplemented semantics",
+      "state": "OPEN",
+      "priority": "WAITING",
+      "needs_reply": false,
+      "ci_status": "passing",
+      "ci_summary": "10/10 passed",
+      "review_decision": "",
+      "mergeable": "MERGEABLE",
+      "updated_at": "2026-12-01T06:23:48Z",
+      "last_checked_at": "2026-12-01T08:18:33Z"
     },
     {
       "repo": "marshmallow-code/marshmallow",
       "number": 3105,
       "url": "https://github.com/marshmallow-code/marshmallow/pull/3105",
-      "title": "",
-      "state": "UNCHECKED"
+      "title": "test: assert Field.make_error kwargs interpolation and Tuple partial valid_data",
+      "state": "OPEN",
+      "priority": "ACTION NEEDED",
+      "needs_reply": true,
+      "ci_status": "passing",
+      "ci_summary": "2/2 passed",
+      "review_decision": "",
+      "mergeable": "MERGEABLE",
+      "updated_at": "2026-11-11T21:08:15Z",
+      "last_checked_at": "2026-12-01T08:18:33Z"
     },
     {
       "repo": "urllib3/urllib3",
       "number": 5356,
       "url": "https://github.com/urllib3/urllib3/pull/5356",
-      "title": "",
-      "state": "UNCHECKED"
+      "title": "test: add type and value invariant tests for Retry.is_retry and Retry.get_retry_after",
+      "state": "OPEN",
+      "priority": "ACTION NEEDED",
+      "needs_reply": false,
+      "ci_status": "failing",
+      "ci_summary": "37/38 passed; failing: changelog entry",
+      "review_decision": "REVIEW_REQUIRED",
+      "mergeable": "MERGEABLE",
+      "updated_at": "2026-11-03T09:13:01Z",
+      "last_checked_at": "2026-12-01T08:18:33Z"
     },
     {
       "repo": "stanfordnlp/dspy",
       "number": 10791,
       "url": "https://github.com/stanfordnlp/dspy/pull/10791",
-      "title": "",
-      "state": "UNCHECKED"
+      "title": "test: add semantic invariant tests for LabeledFewShot empty trainset and deterministic non-sampled compilation",
+      "state": "OPEN",
+      "priority": "WAITING",
+      "needs_reply": false,
+      "ci_status": "passing",
+      "ci_summary": "24/24 passed",
+      "review_decision": "",
+      "mergeable": "MERGEABLE",
+      "updated_at": "2026-11-03T07:51:42Z",
+      "last_checked_at": "2026-12-01T08:18:33Z"
     },
     {
       "repo": "pydantic/pydantic-ai",
       "number": 12331,
       "url": "https://github.com/pydantic/pydantic-ai/pull/12331",
-      "title": "",
-      "state": "UNCHECKED"
+      "title": "Test `uuid7` timestamp preservation within a millisecond and at the maximum counter",
+      "state": "OPEN",
+      "priority": "ACTION NEEDED",
+      "needs_reply": false,
+      "ci_status": "failing",
+      "ci_summary": "264/266 passed; failing: Package Label, Package Label",
+      "review_decision": "APPROVED",
+      "mergeable": "MERGEABLE",
+      "updated_at": "2026-11-03T14:58:00Z",
+      "last_checked_at": "2026-12-01T08:18:33Z"
     },
     {
       "repo": "anthropics/anthropic-sdk-python",
       "number": 2053,
       "url": "https://github.com/anthropics/anthropic-sdk-python/pull/2053",
-      "title": "",
-      "state": "UNCHECKED"
+      "title": "test(environments): cover non-dict valid JSON secrets in _sessions_token_from_secret",
+      "state": "OPEN",
+      "priority": "ACTION NEEDED",
+      "needs_reply": true,
+      "ci_status": "none",
+      "ci_summary": "no checks",
+      "review_decision": "REVIEW_REQUIRED",
+      "mergeable": "MERGEABLE",
+      "updated_at": "2026-11-10T00:12:37Z",
+      "last_checked_at": "2026-12-01T08:18:33Z"
     }
   ]
 }

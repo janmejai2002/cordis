@@ -55,6 +55,7 @@ KNOWN_BOTS: frozenset[str] = frozenset(
         "greptile-apps",
         "ellipsis-dev",
         "cursor",
+        "macroscopeapp",
     }
 )
 
