@@ -289,7 +289,12 @@ class TestFinding15PolicyGuardFailClosed(unittest.TestCase):
             orig_read_text = Path.read_text
 
             def _deny_git_config(self_path: Path, *args, **kwargs):
-                if self_path == cfg:
+                # Resolve symlinks and normalize case: macOS /var -> /private/var and
+                # Windows 8.3/case differences would otherwise bypass this simulation.
+                same_file = os.path.normcase(os.path.realpath(str(self_path))) == os.path.normcase(
+                    os.path.realpath(str(cfg))
+                )
+                if same_file:
                     raise PermissionError("Cannot read .git/config")
                 return orig_read_text(self_path, *args, **kwargs)
 
