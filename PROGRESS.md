@@ -116,7 +116,7 @@ Every number below was measured on this checkout. No engine code changed this pa
   - `simonw/llm` `Template.interpolate` — 1 survivor; `return text -> None` survives `1562 passed, 3 skipped, 6 xfailed, 27 xpassed`.
 - **1 equivalent mutant:** `pypa/packaging` `_fast_match` — full suite `64206 passed, 1 skipped, 446 deselected`, but `None` falls back to `matches_bounds_only`, so it is a performance-path survivor, not a behavioural gap.
 - **3 honest negatives:** `tox-dev/platformdirs` (27 Windows registry baseline failures), `pydantic/pydantic-settings` (12 symlink-privilege baseline failures), `pydantic/pydantic-ai` (`ISSUE_REQUIRED` + baseline `2 failed, 8 errors`).
-- Index: `docs/caught/INDEX.md`; per-repo commands and verbatim output live in `docs/caught/*.md`.
+- Index: `docs/caught/INDEX.md`; per-repo commands and verbatim output live in `docs/caught/*.md`. Cross-account review of `docs/caught/llm.md`: **APPROVE**.
 
 **Track 2 — PR candidates (draft only, 0 submitted):**
 - `docs/pr-candidates/python-dotenv.md` + `.patch` and `docs/pr-candidates/sqlite-utils.md` + `.patch`: test-only diffs, policy `PERMITTED`, dedupe evidence, kill-rate evidence, Go/No-Go table. Both cross-account reviewed **APPROVE**.
@@ -130,5 +130,6 @@ Every number below was measured on this checkout. No engine code changed this pa
 - Added `docs/LAUNCH.md` (one Show HN draft, one r/programming draft, posting checklist), `docs/PRODUCT_HUNT.md`, `scripts/demo_asciinema.sh`.
 - Review found a real defect: on a clean PyPI install of `cordis-verify==0.4.0`, `cordis demo` exits **1** (`requires 'experiments/demo_fixtures.py'`) because the wheel excludes `experiments/`. Fixed every public CTA to `uvx cordis-verify verify-git --base-ref HEAD~1` (verified working from the same PyPI wheel: `BLOCKED`, exit 1 on a tampered diff) and documented that demo/benchmark need a source checkout.
 - End-to-end tampered-repo demo: Gate 1 `3 violations`, Gate 2 `0/4 killed`, Gate 3A `5 counterexamples`, verdict `BLOCKED`, exit 1. `demo --output-html` exits 0 and writes the HTML scorecard.
+- Re-review of the CTA fix: **APPROVE**, `node --test web/app.test.js` 25/25, `bash -n` clean, no engine or `pyproject.toml` changes.
 
 **Known limitation / next release:** v0.4.0's wheel excludes `experiments/`, so `demo` and `benchmark` only run from a source checkout. A v0.4.1 packaging fix (ship demo fixtures in the package or add a graceful fallback) is needed before advertising `uvx cordis-verify demo` again.
