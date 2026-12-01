@@ -1121,3 +1121,42 @@ test("Mobile hero & table CSS: hides .stage-beam-canvas in poster-only mode and 
     ".table-wrap must set max-width: 100% and -webkit-overflow-scrolling: touch"
   );
 });
+
+test("mobile hero keeps .gate-pin as containing block so ::before never obscures #hero-poster", () => {
+  const css = fs.readFileSync(path.join(WEB_DIR, "styles.css"), "utf8");
+  const extractBlock = (re) => {
+    const m = css.match(re);
+    assert.ok(m, `Missing media query matching ${re}`);
+    let depth = 1;
+    let i = m.index + m[0].length;
+    while (i < css.length && depth > 0) {
+      if (css[i] === "{") depth += 1;
+      else if (css[i] === "}") depth -= 1;
+      i += 1;
+    }
+    return css.slice(m.index + m[0].length, i - 1);
+  };
+  const media900 = extractBlock(/@media\s*\(\s*max-width\s*:\s*900px\s*\)\s*\{/);
+  const media600 = extractBlock(/@media\s*\(\s*max-width\s*:\s*600px\s*\)\s*\{/);
+
+  assert.match(
+    media600,
+    /\.gate-pin\s*\{[^}]*position\s*:\s*relative\s*;[^}]*\}/,
+    "Mobile .gate-pin must use position: relative so .gate-pin::before stays scoped to the pin"
+  );
+  assert.doesNotMatch(
+    media600,
+    /\.gate-pin\s*\{[^}]*position\s*:\s*static\s*;[^}]*\}/,
+    "Mobile .gate-pin must not use position: static (causes ::before to cover .stage-viewport)"
+  );
+  assert.match(
+    media600,
+    /\.gate-pin\s*\{[^}]*left\s*:\s*auto\s*;[^}]*top\s*:\s*auto\s*;[^}]*\}/,
+    "Mobile .gate-pin must reset left: auto and top: auto"
+  );
+  assert.doesNotMatch(
+    media900 + "\n" + media600,
+    /#hero-poster\s*\{[^}]*display\s*:\s*none\s*;?[^}]*\}/,
+    "Mobile media queries must not hide #hero-poster"
+  );
+});
