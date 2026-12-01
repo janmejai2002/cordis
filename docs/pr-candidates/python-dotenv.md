@@ -24,7 +24,7 @@ Verbatim output:
 ================================================================================
                  CORDIS PRE-FLIGHT REPOSITORY POLICY AUDIT                      
 ================================================================================
-Target Repository : C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv
+Target Repository : C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv
 Scanned Files     : 4 files found
   • CONTRIBUTING.md
   • README.md
@@ -112,9 +112,9 @@ Push-Location "$env:TEMP\cordis-pr\python-dotenv"
 Verbatim output:
 ```text
 ============================= test session starts =============================
-platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv\.venv\Scripts\python.exe
+platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv\.venv\Scripts\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv
+rootdir: C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv
 configfile: pyproject.toml
 plugins: cov-7.1.0
 collecting ... collected 7 items / 6 deselected / 1 selected
@@ -144,9 +144,9 @@ Diff applied temporarily and reverted with `git checkout -- src/dotenv/variables
 Verbatim output:
 ```text
 ============================= test session starts =============================
-platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv\.venv\Scripts\python.exe
+platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv\.venv\Scripts\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv
+rootdir: C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv
 configfile: pyproject.toml
 plugins: cov-7.1.0
 collecting ... collected 7 items / 6 deselected / 1 selected
@@ -188,9 +188,9 @@ Diff applied temporarily and reverted with `git checkout -- src/dotenv/variables
 Verbatim output:
 ```text
 ============================= test session starts =============================
-platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv\.venv\Scripts\python.exe
+platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv\.venv\Scripts\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv
+rootdir: C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv
 configfile: pyproject.toml
 plugins: cov-7.1.0
 collecting ... collected 7 items / 6 deselected / 1 selected
@@ -230,7 +230,7 @@ Verbatim output:
 ```text
 ============================= test session starts =============================
 platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0
-rootdir: C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv
+rootdir: C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv
 configfile: pyproject.toml
 testpaths: tests
 plugins: cov-7.1.0
@@ -251,7 +251,7 @@ tests\test_zip_imports.py ..                                             [100%]
 
 ============================== warnings summary ===============================
 tests/test_cli.py: 31 warnings
-  C:\Users\agy-b\AppData\Local\Temp\cordis-pr\python-dotenv\tests\conftest.py:8: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+  C:\Users\<user>\AppData\Local\Temp\cordis-pr\python-dotenv\tests\conftest.py:8: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
     with runner.isolated_filesystem():
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
@@ -368,3 +368,7 @@ Detected with cordis-verify
 - **Low complexity / small scope:** `Literal.__eq__` and `Literal.__hash__` are 7 lines of straightforward boilerplate; a maintainer may consider explicit tests for `__eq__`/`NotImplemented` unnecessary if they prefer testing `variables.py` behaviorally through `parse_variables`.
 - **Direct `__eq__` dunder call:** Testing `Literal("a").__eq__(object()) is NotImplemented` calls a dunder method directly; a maintainer might prefer keeping only public operator assertions (`!=`), though without the direct check a `return None` bug in `__eq__` still passes `Literal("a") != "a"` via `Atom.__ne__`.
 - **Sibling class `Variable`:** `Variable.__eq__` and `Variable.__hash__` in `src/dotenv/variables.py` have the same uncovered lines (`58`, `62`) and are left untouched here to keep this candidate strictly scoped to `Literal`.
+
+---
+
+_Reproduction note: local user-profile names are shown as `<user>`; command output is otherwise verbatim._

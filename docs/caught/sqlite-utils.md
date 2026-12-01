@@ -25,7 +25,7 @@ Command run from the Cordis repository root:
 Verbatim CLI output excerpt:
 
 ```text
-Repository      : C:\Users\agy-c\AppData\Local\Temp\cordis-wild\sqlite-utils
+Repository      : C:\Users\<user>\AppData\Local\Temp\cordis-wild\sqlite-utils
 Target Source   : sqlite_utils/utils.py
 Test Suite      : tests/test_utils.py
 Target Function : hash_record
@@ -107,3 +107,7 @@ $r = "$env:TEMP\cordis-wild\sqlite-utils-repro"; if (-not (Test-Path $r)) { git 
 - Synthetic AST mutant injected by `cordis probe` (not a claim of an active upstream bug).
 - On Windows without the SpatiaLite extension and some optional CLI/file environment prerequisites, 18 tests in the baseline suite are skipped (`1628 passed, 18 skipped`).
 - No upstream PR or issue has been submitted.
+
+---
+
+_Reproduction note: local user-profile names are shown as `<user>`; command output is otherwise verbatim._

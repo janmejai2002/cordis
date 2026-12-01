@@ -24,7 +24,7 @@ Command run from the Cordis repository root:
 Verbatim CLI output excerpt:
 
 ```text
-Repository      : C:\Users\agy-b\AppData\Local\Temp\cordis-wild\python-dotenv
+Repository      : C:\Users\<user>\AppData\Local\Temp\cordis-wild\python-dotenv
 Target Source   : src/dotenv/variables.py
 Test Suite      : tests/test_variables.py
 Target Function : __eq__
@@ -185,3 +185,7 @@ $r = "$env:TEMP\cordis-wild\python-dotenv-repro"; if (-not (Test-Path $r)) { git
 - On Windows without POSIX utilities or `ipython`, 50 tests in the baseline suite are skipped (`239 passed, 50 skipped`), and `C:\Program Files\Git\usr\bin` is added to `PATH` so `tests/test_cli.py` can execute `printenv`.
 - `%TEMP%` must not live under a directory that contains a `.env` file; otherwise two unrelated `find_dotenv` tests fail on an unmodified checkout. See "Reproduction precondition" above.
 - No upstream PR or issue has been submitted.
+
+---
+
+_Reproduction note: local user-profile names are shown as `<user>`; command output is otherwise verbatim._

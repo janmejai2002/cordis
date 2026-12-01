@@ -28,7 +28,7 @@ Verbatim output:
 ================================================================================
                  CORDIS PRE-FLIGHT REPOSITORY POLICY AUDIT                      
 ================================================================================
-Target Repository : C:\Users\agy-b\AppData\Local\Temp\cordis-pr\sqlite-utils
+Target Repository : C:\Users\<user>\AppData\Local\Temp\cordis-pr\sqlite-utils
 Scanned Files     : 2 files found
   • README.md
   • docs/contributing.rst
@@ -151,10 +151,10 @@ Verbatim output:
 
 ```text
 ============================= test session starts =============================
-platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\agy-b\AppData\Local\Temp\cordis-pr\sqlite-utils\.venv\Scripts\python.exe
+platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\<user>\AppData\Local\Temp\cordis-pr\sqlite-utils\.venv\Scripts\python.exe
 cachedir: .pytest_cache
 hypothesis profile 'default'
-rootdir: C:\Users\agy-b\AppData\Local\Temp\cordis-pr\sqlite-utils
+rootdir: C:\Users\<user>\AppData\Local\Temp\cordis-pr\sqlite-utils
 configfile: pyproject.toml
 plugins: hypothesis-6.170.27, platformdirs-4.14.9
 collecting ... collected 20 items / 19 deselected / 1 selected
@@ -177,10 +177,10 @@ Verbatim output:
 
 ```text
 ============================= test session starts =============================
-platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\agy-b\AppData\Local\Temp\cordis-pr\sqlite-utils\.venv\Scripts\python.exe
+platform win32 -- Python 3.13.4, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\<user>\AppData\Local\Temp\cordis-pr\sqlite-utils\.venv\Scripts\python.exe
 cachedir: .pytest_cache
 hypothesis profile 'default'
-rootdir: C:\Users\agy-b\AppData\Local\Temp\cordis-pr\sqlite-utils
+rootdir: C:\Users\<user>\AppData\Local\Temp\cordis-pr\sqlite-utils
 configfile: pyproject.toml
 plugins: hypothesis-6.170.27, platformdirs-4.14.9
 collecting ... collected 20 items / 19 deselected / 1 selected
@@ -244,7 +244,7 @@ Verbatim output:
 ================================================================================
              CORDIS HEADLESS PROBE: ZERO-TOKEN MUTATION GATE                    
 ================================================================================
-Repository      : C:\Users\agy-b\AppData\Local\Temp\cordis-pr\sqlite-utils
+Repository      : C:\Users\<user>\AppData\Local\Temp\cordis-pr\sqlite-utils
 Target Source   : sqlite_utils/utils.py
 Test Suite      : tests/test_utils.py
 Target Function : hash_record
@@ -266,7 +266,7 @@ Kill Rate       : 100.0%
 
 ✅ [Probe Verdict]: PASSED — 100% Mutation Kill Rate (No counterfeit/hollow tests).
 
-Saved probe findings JSON: C:\Users\agy-b\AppData\Local\Temp\probe_sqlite-utils_pr.json
+Saved probe findings JSON: C:\Users\<user>\AppData\Local\Temp\probe_sqlite-utils_pr.json
 ```
 
 Exact kill count: **5 / 5 killed (100.0% kill rate, 0 survived)**.
@@ -343,3 +343,7 @@ Detected with cordis-verify
 - **Low / Governance:** `docs/contributing.rst` recommends starting improvements with an issue; submitting directly without an issue risks maintainer preference friction unless an issue is opened first.
 - **Low / Technical:** The new test covers top-level key ordering for `hash_record(record)` without `keys=` and uses standard `str` keys/values; nested dict key ordering (if `record` contains nested `dict` values, which `json.dumps(..., sort_keys=True)` also sorts recursively) is not separately asserted, though `sort_keys=True` is now exercised against out-of-order keys.
 - **Environment:** On Windows without SpatiaLite/loadable test extension, 18 optional tests in the baseline suite are skipped (`1629 passed, 18 skipped`).
+
+---
+
+_Reproduction note: local user-profile names are shown as `<user>`; command output is otherwise verbatim._

@@ -192,3 +192,7 @@ Detected with cordis-verify
 - This is a small edge case. A maintainer could reasonably reply that an empty system prompt and `None` are equivalent for their callers. The tests only assert the current, documented-by-code behaviour (`return text`), so they are safe to keep, but the PR should be dropped if a maintainer says the distinction is not meaningful.
 - The full suite takes about 7 minutes on this host; CI may split it differently.
 - No upstream PR, issue, or comment has been created.
+
+---
+
+_Reproduction note: local user-profile names are shown as `<user>`; command output is otherwise verbatim._

@@ -41,7 +41,7 @@ Verbatim CLI output:
 ================================================================================
              CORDIS HEADLESS PROBE: ZERO-TOKEN MUTATION GATE                    
 ================================================================================
-Repository      : C:\Users\agy-c\AppData\Local\Temp\cordis-wild\llm
+Repository      : C:\Users\<user>\AppData\Local\Temp\cordis-wild\llm
 Target Source   : llm/templates.py
 Test Suite      : tests/test_templates.py
 Target Function : interpolate
@@ -73,7 +73,7 @@ def test_interpolate_cordis_invariants():
 
 🛑 [Probe Verdict]: FAILED — 1 mutant(s) survived! Test suite is hollow.
 
-Saved probe findings JSON: C:\Users\agy-c\AppData\Local\Temp\probe_llm_interpolate.json
+Saved probe findings JSON: C:\Users\<user>\AppData\Local\Temp\probe_llm_interpolate.json
 ```
 
 Verbatim JSON telemetry excerpt (`$env:TEMP\probe_llm_interpolate.json`):
@@ -147,3 +147,7 @@ $r = "$env:TEMP\cordis-wild\llm-repro"; if (-not (Test-Path $r)) { git clone htt
 - `tests/test_templates.py` takes ~33.6s on this machine, so `cordis.cli probe` was invoked with `--timeout 90`.
 - Baseline and mutant full-suite runs on Windows both reported `1562 passed, 3 skipped, 6 xfailed, 27 xpassed` (exit `0`).
 - No upstream PR or issue has been submitted.
+
+---
+
+_Reproduction note: local user-profile names are shown as `<user>`; command output is otherwise verbatim._

@@ -91,3 +91,7 @@ git clone --depth 1 https://github.com/pypa/packaging.git "$env:TEMP\cordis-wild
 - Independently reproduced on 2026-12-01: probe reported `Survived Mutants: 1`, and the full suite with the mutant applied reported `64206 passed, 1 skipped, 446 deselected`, exit code `0`.
 - The 446 `property`-marked tests are deselected by default in `pyproject.toml` (`-m "not property"`), so the full-suite run reflects the default suite (`64206 passed, 1 skipped, 446 deselected`).
 - No upstream PR or issue was submitted.
+
+---
+
+_Reproduction note: local user-profile names are shown as `<user>`; command output is otherwise verbatim._
