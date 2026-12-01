@@ -1049,3 +1049,75 @@ test("CTA regression guard: zero-install demo command replaced with verify-git a
   assert.match(llmsTxt, /source checkout/i, "web/llms.txt must state the source-checkout caveat for demo");
   assert.match(llmsTxt, /python -m cordis\.cli demo/, "web/llms.txt must document python -m cordis.cli demo");
 });
+
+test("Mobile table affordance: exactly 2 .table-scroll-hint elements immediately precede .table-wrap", () => {
+  const html = fs.readFileSync(path.join(WEB_DIR, "index.html"), "utf8");
+  const hintMatches = [
+    ...html.matchAll(/<p\b[^>]*class="[^"]*\btable-scroll-hint\b[^"]*"[^>]*>[\s\S]*?<\/p>/gi)
+  ];
+  assert.equal(hintMatches.length, 2, "Expected exactly 2 .table-scroll-hint elements in web/index.html");
+
+  const tableWrapMatches = [
+    ...html.matchAll(/<div\b[^>]*class="[^"]*\btable-wrap\b[^"]*"[^>]*>/gi)
+  ];
+  assert.equal(tableWrapMatches.length, 2, "Expected exactly 2 .table-wrap elements in web/index.html");
+
+  const pairedMatches = [
+    ...html.matchAll(
+      /<p\b[^>]*class="[^"]*\btable-scroll-hint\b[^"]*"[^>]*>[\s\S]*?<\/p>\s*<div\b[^>]*class="[^"]*\btable-wrap\b[^"]*"[^>]*>/gi
+    )
+  ];
+  assert.equal(
+    pairedMatches.length,
+    2,
+    "Each .table-scroll-hint element must immediately precede a .table-wrap"
+  );
+});
+
+test("Mobile hero & table CSS: hides .stage-beam-canvas in poster-only mode and <=900px, enables table scroll hints", () => {
+  const css = fs.readFileSync(path.join(WEB_DIR, "styles.css"), "utf8");
+
+  assert.match(
+    css,
+    /\.stage-shell\.is-poster-only\s+\.stage-beam-canvas\s*\{[^}]*display\s*:\s*none\s*;?[^}]*\}/,
+    "Poster-only mode must hide .stage-beam-canvas with display: none"
+  );
+
+  const extractMediaBlock = (queryPattern) => {
+    const m = css.match(queryPattern);
+    assert.ok(m, `Missing media query matching ${queryPattern}`);
+    let depth = 1;
+    let i = m.index + m[0].length;
+    while (i < css.length && depth > 0) {
+      if (css[i] === "{") depth += 1;
+      else if (css[i] === "}") depth -= 1;
+      i += 1;
+    }
+    return css.slice(m.index + m[0].length, i - 1);
+  };
+
+  const media900 = extractMediaBlock(/@media\s*\(\s*max-width\s*:\s*900px\s*\)\s*\{/);
+  assert.match(
+    media900,
+    /\.stage-beam-canvas\s*\{[^}]*display\s*:\s*none\s*;?[^}]*\}/,
+    "@media (max-width: 900px) must hide .stage-beam-canvas with display: none"
+  );
+
+  const media600 = extractMediaBlock(/@media\s*\(\s*max-width\s*:\s*600px\s*\)\s*\{/);
+  assert.match(
+    media600,
+    /\.table-scroll-hint\s*\{[^}]*display\s*:\s*block\s*;?[^}]*\}/,
+    "@media (max-width: 600px) must display .table-scroll-hint as block"
+  );
+
+  assert.match(
+    css,
+    /\.table-scroll-hint\s*\{[^}]*display\s*:\s*none\s*;?[^}]*\}/,
+    ".table-scroll-hint must default to display: none"
+  );
+  assert.match(
+    css,
+    /\.table-wrap\s*\{[^}]*max-width\s*:\s*100%\s*;[^}]*-webkit-overflow-scrolling\s*:\s*touch\s*;?[^}]*\}/,
+    ".table-wrap must set max-width: 100% and -webkit-overflow-scrolling: touch"
+  );
+});

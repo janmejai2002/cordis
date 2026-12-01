@@ -953,7 +953,7 @@ img {
 }
 
 .stage-shell.is-poster-only .stage-beam-canvas {
-  opacity: 0.96;
+  display: none;
 }
 
 /* Interactive Gate Pins: numbered ink marks with 1px leader, >=44px hit box */
@@ -2155,8 +2155,14 @@ img {
    11. Section 4 — Dense Ledger Tables & FAQ (#compare)
    ========================================================================== */
 
+.table-scroll-hint {
+  display: none;
+}
+
 .table-wrap {
   overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--ink);
   border-radius: var(--radius);
   background: var(--sheet);
@@ -2901,6 +2907,10 @@ img {
   .proof-item:nth-child(2) {
     border-bottom: 1px solid var(--hairline);
   }
+
+  .stage-beam-canvas {
+    display: none;
+  }
 }
 
 @media (max-width: 600px) {
@@ -3003,6 +3013,14 @@ img {
   .pilot-qualifier-card,
   .pilot-final-cta {
     padding: var(--space-16);
+  }
+
+  .table-scroll-hint {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    color: var(--muted);
+    margin: 0 0 var(--space-8);
   }
 }
 
