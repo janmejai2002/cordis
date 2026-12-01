@@ -41,20 +41,30 @@ from cordis.repair import synthesize_mutant_killing_test
 
 
 def _import_experiment(module_name: str, feature: str) -> Any | None:
-    """Lazily import an optional module from `experiments/` when running from source."""
+    """Import fixtures from `experiments/`, falling back to the bundled package copy.
+
+    Source checkouts keep their fixtures in `experiments/`. Published wheels do not
+    ship that directory, so a small copy lives in `cordis/<module_name>.py` and is
+    used when `experiments/` is unavailable.
+    """
     import importlib
 
     try:
         return importlib.import_module(f"experiments.{module_name}")
     except ModuleNotFoundError as exc:
-        if exc.name in ("experiments", f"experiments.{module_name}"):
+        if exc.name not in ("experiments", f"experiments.{module_name}"):
+            raise
+        try:
+            return importlib.import_module(f"cordis.{module_name}")
+        except ModuleNotFoundError as fallback_exc:
+            if fallback_exc.name != f"cordis.{module_name}":
+                raise
             print(
-                f"🛑 [Cordis]: '{feature}' requires 'experiments/{module_name}.py', "
-                "which is not included in the core package.",
+                f"🛑 [Cordis]: '{feature}' requires 'experiments/{module_name}.py' or "
+                f"'cordis/{module_name}.py', neither of which is available in this install.",
                 file=sys.stderr,
             )
             return None
-        raise
 
 
 def format_github_prosecutor_comment(

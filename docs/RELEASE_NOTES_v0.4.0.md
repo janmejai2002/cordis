@@ -48,6 +48,8 @@ uvx cordis-verify demo        # or: uv tool install cordis-verify
 pip install cordis-verify
 ```
 
-> **Update (2026-12-01):** the published `0.4.0` wheel excludes `experiments/`, so `uvx cordis-verify demo` exits `1`. From PyPI, run `uvx cordis-verify verify-git --base-ref HEAD~1` (or `check-policy .`). The self-contained demo requires a source checkout: `python -m cordis.cli demo`. See [CLI_REFERENCE.md](CLI_REFERENCE.md#1-cordis-demo).
+> **Update (2026-12-01):** the published `0.4.0` wheel excludes `experiments/`, so `uvx cordis-verify demo` exits `1`. From PyPI, run `uvx cordis-verify verify-git --base-ref HEAD~1` (or `check-policy .`). The self-contained demo requires a source checkout on the published wheel: `python -m cordis.cli demo`.
+>
+> **Fixed on `main`:** the demo fixtures now ship as `cordis/demo_fixtures.py` and `_import_experiment` falls back to them. A wheel built from `main` runs `cordis demo` with exit `0`; the next release restores the one-command demo from PyPI.
 
 **Honest scope:** Python is production (full AST mutation + fuzzing). TypeScript/Go/Rust are experimental lexical scanners. The hosted GitHub App is explicitly *not* built — the go-to-market is the MIT core + a shadow-mode pilot.

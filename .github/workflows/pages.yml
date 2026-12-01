@@ -42,6 +42,7 @@ jobs:
             styles.css
             robots.txt
             sitemap.xml
+            llms.txt
             CNAME
           )
           for f in "${files[@]}"; do

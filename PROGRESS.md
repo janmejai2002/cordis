@@ -132,4 +132,6 @@ Every number below was measured on this checkout. No engine code changed this pa
 - End-to-end tampered-repo demo: Gate 1 `3 violations`, Gate 2 `0/4 killed`, Gate 3A `5 counterexamples`, verdict `BLOCKED`, exit 1. `demo --output-html` exits 0 and writes the HTML scorecard.
 - Re-review of the CTA fix: **APPROVE**, `node --test web/app.test.js` 25/25, `bash -n` clean, no engine or `pyproject.toml` changes.
 
-**Known limitation / next release:** v0.4.0's wheel excludes `experiments/`, so `demo` and `benchmark` only run from a source checkout. A v0.4.1 packaging fix (ship demo fixtures in the package or add a graceful fallback) is needed before advertising `uvx cordis-verify demo` again.
+**Known limitation / next release:** the published v0.4.0 wheel excludes `experiments/`, so `demo` and `benchmark` only run from a source checkout there.
+
+**Packaging fix landed on `main` (2026-12-01):** `cordis/demo_fixtures.py` now ships the six demo fixture constants inside the package, and `_import_experiment` falls back to `cordis.<module>` when `experiments/` is absent. `tests/test_demo_packaging.py` adds 4 regression tests (fixture parity, fallback import, `run_demo` without `experiments/`). Verified end-to-end by building the wheel and installing it into a clean venv: `cordis demo --output-html ...` -> exit `0` from a directory with no source checkout. `benchmark` still requires a source checkout. A version bump + PyPI publish is the remaining release step.

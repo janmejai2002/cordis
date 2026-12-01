@@ -20,7 +20,7 @@ Cordis runs deterministic AST anti-tampering checks, diff-scoped AST mutation te
 uvx cordis-verify verify-git --base-ref HEAD~1
 ```
 
-Run it inside a git repository with at least two commits; the self-contained demo requires a source checkout (`python -m cordis.cli demo`) because `v0.4.0`'s PyPI wheel does not ship `experiments/`.
+Run it inside a git repository with at least two commits. The published `v0.4.0` wheel does not ship the demo fixtures, so the self-contained demo needs a source checkout (`python -m cordis.cli demo`) until the next release; wheels built from `main` now bundle those fixtures.
 
 From a local source checkout:
 

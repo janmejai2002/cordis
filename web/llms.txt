@@ -29,7 +29,7 @@
 
 - `uvx cordis-verify verify-git --base-ref HEAD~1` — Prosecute local working-tree or branch changes against `HEAD~1` (requires a git repo with at least two commits).
 - `uvx cordis-verify check-policy .` — Audit repository policy checks in any directory.
-- `python -m cordis.cli demo` — Run the self-contained counterfactual PR comparison and generate `cordis_report.html` (requires a source checkout because `v0.4.0`'s PyPI wheel does not include `experiments/`).
+- `python -m cordis.cli demo` - Run the self-contained counterfactual PR comparison and generate `cordis_report.html` (published `v0.4.0` wheel: requires a source checkout; `main` bundles the fixtures for the next release).
 - `python -m cordis.cli benchmark` — Run the 5-archetype synthetic benchmark (`experiments/benchmark_suite.py`; requires a source checkout).
 - `cordis init --dry-run` / `cordis init` — Inspect or install optional `cordis.toml`, git `pre-commit`, and Claude Code hooks.
 - `python -m cordis.cli verify-git --base-ref HEAD~1` — Prosecute local working-tree or branch changes against a base ref.
