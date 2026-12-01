@@ -120,7 +120,7 @@ Every number below was measured on this checkout. No engine code changed this pa
 
 **Track 2 — PR candidates (draft only, 0 submitted):**
 - `docs/pr-candidates/python-dotenv.md` + `.patch` and `docs/pr-candidates/sqlite-utils.md` + `.patch`: test-only diffs, policy `PERMITTED`, dedupe evidence, kill-rate evidence, Go/No-Go table. Both cross-account reviewed **APPROVE**.
-- The llm draft is queued behind pool capacity; it is not required for the two approved drafts.
+- A third draft, `docs/pr-candidates/llm.md` + `.patch`, was added from the same verified catch (2 new tests, `1564 passed` with them, both fail on the mutant). It has not yet had a second cross-account review.
 
 **Track 3 — AEO/GEO:**
 - Added `web/llms.txt`; expanded `web/robots.txt` (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot, Bingbot); added a `WebSite` node to the JSON-LD `@graph`; synced `373 -> 432` across README, site, `docs/CLAIMS.md`, `docs/BENCHMARKS.md`, `docs/PILOT_OFFER.md`, `docs/WEBSITE_DEPLOY.md`; marked the old design brief as superseded.

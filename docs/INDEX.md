@@ -31,6 +31,7 @@ Index of every document in `docs/`.
 - [caught/packaging.md](caught/packaging.md) - Full-suite survivor that is explicitly labelled an equivalent fast-path mutant, not a test gap.
 - [pr-candidates/python-dotenv.md](pr-candidates/python-dotenv.md) - Draft test-only PR for `Literal` equality, with policy, dedupe, and kill-rate evidence. Not submitted.
 - [pr-candidates/sqlite-utils.md](pr-candidates/sqlite-utils.md) - Draft test-only PR for `hash_record` key-order invariance. Not submitted.
+- [pr-candidates/llm.md](pr-candidates/llm.md) - Draft test-only PR for empty-string preservation in `Template.interpolate`. Not submitted.
 - [LAUNCH.md](LAUNCH.md) - One Show HN draft, one r/programming draft, and a human posting checklist.
 - [PRODUCT_HUNT.md](PRODUCT_HUNT.md) - Draft Product Hunt listing and launch-day checklist.
 
