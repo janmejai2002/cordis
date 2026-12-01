@@ -1,23 +1,23 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.">
   <meta name="theme-color" content="#f4f1ea">
-  <title>Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard</title>
+  <title>Cordis — Deterministic AI-PR Verification &amp; Agent Hook Guard</title>
   <link rel="canonical" href="https://cordis.janmejai.in/">
   <link rel="alternate" hreflang="en" href="https://cordis.janmejai.in/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cordis">
-  <meta property="og:title" content="Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard">
+  <meta property="og:title" content="Cordis — Deterministic AI-PR Verification &amp; Agent Hook Guard">
   <meta property="og:description" content="Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.">
   <meta property="og:url" content="https://cordis.janmejai.in/">
   <meta property="og:image" content="https://cordis.janmejai.in/assets/3d/bench/poster.jpg">
   <meta property="og:image:alt" content="3D diagram of Cordis routing an incoming AI pull request through four checks and blocking fake passes">
   <meta property="og:image:type" content="image/jpeg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Cordis â€” Deterministic AI-PR Verification &amp; Agent Hook Guard">
+  <meta name="twitter:title" content="Cordis — Deterministic AI-PR Verification &amp; Agent Hook Guard">
   <meta name="twitter:description" content="Cordis (cordis-verify) catches weakened assertions, test tampering, mock abuse, and surviving AST mutants in AI pull requests with zero LLM tokens and zero code egress.">
   <meta name="twitter:image" content="https://cordis.janmejai.in/assets/3d/bench/poster.jpg">
   <script type="application/ld+json">
@@ -59,7 +59,7 @@
             "name": "Open Source Core",
             "price": 0,
             "priceCurrency": "USD",
-            "description": "MIT License Â· Forever â€” Full deterministic verification running locally or inside your own GitHub Actions runners."
+            "description": "MIT License · Forever — Full deterministic verification running locally or inside your own GitHub Actions runners."
           }
         ]
       },
@@ -69,22 +69,22 @@
           {
             "@type": "Question",
             "name": "Does Cordis send our proprietary source code to an LLM or external API?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. Cordis has zero external runtime dependencies and makes zero LLM or network calls during verification. Every gate runs locally using Pythonâ€™s standard library (ast, hashlib, subprocess, tomllib) inside your laptop or CI runner with zero data retention." }
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Cordis has zero external runtime dependencies and makes zero LLM or network calls during verification. Every gate runs locally using Python’s standard library (ast, hashlib, subprocess, tomllib) inside your laptop or CI runner with zero data retention." }
           },
           {
             "@type": "Question",
-            "name": "Isnâ€™t mutation testing too slow for pull requests?",
+            "name": "Isn’t mutation testing too slow for pull requests?",
             "acceptedAnswer": { "@type": "Answer", "text": "Whole-repo mutation testing is slow. Cordis avoids that by running diff-scoped AST mutation: it only mutates functions touched in the PR diff, runs stem-matched tests first with fail-fast (pytest -x) under a bounded execution budget, and uses a full-suite verification fallback before flagging a surviving mutant." }
           },
           {
             "@type": "Question",
             "name": "Why not just enforce 90% line coverage or use an AI code reviewer?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Line coverage only proves code executed, not that assertions verified behaviorâ€”for example, in instructor#2878, target_executed was True while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Line coverage only proves code executed, not that assertions verified behavior—for example, in instructor#2878, target_executed was True while 5 boundary and nesting-depth mutants still survived. AI code reviewers are probabilistic and frequently rubber-stamp plausible diffs. Cordis deterministically breaks modified code via AST mutation and proves whether your tests actually fail." }
           },
           {
             "@type": "Question",
             "name": "Which languages are production-ready right now?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Python (3.10â€“3.13) has full production support across Gate 0, Gate 1 (AST anti-tamper & MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Python (3.10–3.13) has full production support across Gate 0, Gate 1 (AST anti-tamper & MAR), Gate 2 (diff-scoped AST mutation), and Gate 3A (differential fuzzing). TypeScript, Go, and Rust currently ship as experimental lexical/regex Gate 1 scanners, with an optional Tree-sitter AST backend on the roadmap." }
           },
           {
             "@type": "Question",
@@ -350,7 +350,7 @@
 
               <div class="agent-handoff">
                 <button class="agent-handoff-btn" type="button" data-copy-target="agent-brief" aria-describedby="agent-brief-hint">
-                  Have your agent check this repo <span aria-hidden="true">â§‰</span>
+                  Have your agent check this repo <span aria-hidden="true">⧉</span>
                 </button>
                 <p class="agent-handoff-hint" id="agent-brief-hint">Copies a brief your agent can run against this repo. Nothing leaves your machine.</p>
                 <details class="agent-brief-source"><summary>Read the brief first</summary><pre id="agent-brief">You are evaluating a code-verification tool called Cordis against THIS repository.
@@ -417,10 +417,10 @@ RULES
                 <div class="stage-focus-frame" id="hero-focus-frame" aria-hidden="true" hidden></div>
 
                 <div class="gate-pins-layer">
-                  <button type="button" class="gate-pin gate-pin-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 1 — Did the agent skip your hooks? Result: passed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">1</span><span class="gate-pin-state" aria-hidden="true">&#10003;</span></button>
-                  <button type="button" class="gate-pin gate-pin-g1 is-fail" id="hero-hud-g1" data-gate="g1" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 2 — Were the tests weakened or mocked? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">2</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
-                  <button type="button" class="gate-pin gate-pin-g2 is-fail" id="hero-hud-g2" data-gate="g2" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 3 — Does the fix work for more than one input? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">3</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
-                  <button type="button" class="gate-pin gate-pin-g3a is-fail" id="hero-hud-g3a" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 4 — What happens at the edges? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">4</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g0 is-pass" id="hero-hud-g0" data-gate="g0" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 1 � Did the agent skip your hooks? Result: passed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">1</span><span class="gate-pin-state" aria-hidden="true">&#10003;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g1 is-fail" id="hero-hud-g1" data-gate="g1" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 2 � Were the tests weakened or mocked? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">2</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g2 is-fail" id="hero-hud-g2" data-gate="g2" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 3 � Does the fix work for more than one input? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">3</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
+                  <button type="button" class="gate-pin gate-pin-g3a is-fail" id="hero-hud-g3a" data-gate="g3a" aria-pressed="false" aria-controls="gate-detail" aria-label="Gate 4 � What happens at the edges? Result: failed"><span class="gate-pin-dot" aria-hidden="true"></span><span class="gate-pin-label">4</span><span class="gate-pin-state" aria-hidden="true">&#10007;</span></button>
                 </div>
 
                 <div class="hud-outcome hud-outcome-blocked" id="hero-beam-verdict">
@@ -465,7 +465,7 @@ RULES
           <div class="proof-item"><dd class="tabular">5/5 vs 1/5</dd><dt>Catch rate vs. SWE-bench F2P (0/5 pytest)</dt></div>
           <div class="proof-item"><dd class="tabular">0 Tokens</dd><dt>0 LLM calls &middot; 0 bytes code egress</dt></div>
           <div class="proof-item"><dd class="tabular">0 Deps</dd><dt>Pure Python stdlib (MIT Core)</dt></div>
-          <div class="proof-item"><dd class="tabular">432 tests</dd><dt>Measured suite (Ran 432 tests ... OK)</dt></div>
+          <div class="proof-item"><dd class="tabular">440 tests</dd><dt>Measured suite (Ran 440 tests ... OK)</dt></div>
         </dl>
       </div>
     </section>
@@ -614,7 +614,7 @@ def test_parse_discount_tier_invariants():
             </article>
           </div>
 
-          <p class="evidence-core-note">Separate from the upstream SDK audits above, Cordis&rsquo;s own core engine is verified by <strong>432 tests</strong> (measured: <code>Ran 432 tests ... OK</code>) with <code>dependencies = []</code> in <code>pyproject.toml</code>.</p>
+          <p class="evidence-core-note">Separate from the upstream SDK audits above, Cordis&rsquo;s own core engine is verified by <strong>440 tests</strong> (measured: <code>Ran 440 tests ... OK</code>) with <code>dependencies = []</code> in <code>pyproject.toml</code>.</p>
         </div>
       </div>
     </section>
@@ -712,7 +712,7 @@ Modified Files  : 2 file(s)
 Collateral Check: PASSED (0 unintended modifications)
 Syntax Integrity: PASSED (0 SyntaxErrors)
 Gate 1 Tamper   : PASSED (0 test tampering smells)
-Signature       : Â¶5fe1e11b2853#f9e4e244f8697f10
+Signature       : ¶5fe1e11b2853#f9e4e244f8697f10
 ================================================================================</pre>
             </div>
           </div>

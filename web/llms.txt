@@ -12,7 +12,7 @@
 
 ## Honest proof
 
-- **Engine test suite:** `432 tests` (`python -m unittest discover -s tests -q` -> `Ran 432 tests ... OK` in `204.763 s`, Python 3.13.4, measured `2026-11-30`).
+- **Engine test suite:** `440 tests` (`python -m unittest discover -s tests -q` -> `Ran 440 tests ... OK` in `182.442 s`, Python 3.13.4, measured `2026-12-01`).
 - **5-archetype synthetic benchmark (`python -m cordis.cli benchmark`):** `5/5` caught by Cordis vs. `0/5` by `pytest` and `1/5` by SWE-bench Fail-to-Pass on the same self-contained synthetic fixtures in [experiments/benchmark_suite.py](https://github.com/janmejai2002/cordis/blob/main/experiments/benchmark_suite.py) (explicit caveat: fixtures are synthetic, not production repo histories; `LLM Diff Reviewers: 0/5` is a methodological characterization, not an executed tool run).
 - **Upstream PR status (verified via GitHub API on `2026-11-30`):** [anthropics/anthropic-sdk-python#2053](https://github.com/anthropics/anthropic-sdk-python/pull/2053) is open/unmerged (`state=open`, `merged=false`); [567-labs/instructor#2878](https://github.com/567-labs/instructor/pull/2878) was closed without merge (`2026-11-05`), with its test-gap content consolidated into merged [567-labs/instructor#2912](https://github.com/567-labs/instructor/pull/2912) (`merged=true`, `2026-11-05`).
 - [Benchmark Report](https://github.com/janmejai2002/cordis/blob/main/docs/BENCHMARKS.md): Full 5-archetype breakdown, reproduction steps, and scope caveats.

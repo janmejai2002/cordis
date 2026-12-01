@@ -135,3 +135,9 @@ Every number below was measured on this checkout. No engine code changed this pa
 **Known limitation / next release:** the published v0.4.0 wheel excludes `experiments/`, so `demo` and `benchmark` only run from a source checkout there.
 
 **Packaging fix landed on `main` (2026-12-01):** `cordis/demo_fixtures.py` now ships the six demo fixture constants inside the package, and `_import_experiment` falls back to `cordis.<module>` when `experiments/` is absent. `tests/test_demo_packaging.py` adds 4 regression tests (fixture parity, fallback import, `run_demo` without `experiments/`). Verified end-to-end by building the wheel and installing it into a clean venv: `cordis demo --output-html ...` -> exit `0` from a directory with no source checkout. `benchmark` still requires a source checkout. A version bump + PyPI publish is the remaining release step.
+
+**CI fix and final state (2026-12-01):**
+- GitHub Actions run `46582295019` failed on all 12 matrix jobs in ~70 s. Root cause: `audit_forge_guard` used ambient `GITHUB_ACTOR` as a fallback reviewer, so the human who pushed the commit was mistaken for an independent reviewer and `SINGLE_TOKEN_AUTO_MERGE` was suppressed only in CI. Fixed in `cordis/forge_guard.py` to require an explicit human `reviewer` plus `APPROVED` state; added `tests/test_forge_guard_ci_env.py` (4 tests).
+- Final verification: `Ran 440 tests in 182.442s` / `OK` under a simulated CI environment (`GITHUB_ACTIONS=true`, `GITHUB_ACTOR=janmejai2002`, `GITHUB_EVENT_NAME=push`); `node --test web/app.test.js` -> **25 passed, 0 failed**.
+- Public measured-suite claim synced `432 -> 440` across README, site, `web/llms.txt`, and `docs/CLAIMS.md`.
+- Deployed to `https://cordis.janmejai.in`: `/llms.txt` returns `200`, the robots bot allowlist is live, the hero CTA is `verify-git`, and no broken `uvx cordis-verify demo` CTA remains.

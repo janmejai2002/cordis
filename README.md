@@ -38,7 +38,7 @@ Every metric below is tracked with its exact reproduction command in [docs/CLAIM
   - Standard `pytest` / coverage: **`0/5`** caught
   - SWE-bench `Fail-to-Pass` (`git revert`): **`1/5`** caught
   - Cordis 4-Gate AST Prosecutor: **`5/5`** caught (`128.34 ms` on the recorded run; `LLM Diff Reviewers: 0/5` in the report is a methodological characterization, not an executed tool run)
-- **Engine test suite** (`python -m unittest discover -s tests -q`): **`Ran 432 tests ... OK`** on this checkout with Python 3.13.4 (earlier v0.3.0 baseline recorded in [docs/CLAIMS.md](docs/CLAIMS.md))
+- **Engine test suite** (`python -m unittest discover -s tests -q`): **`Ran 440 tests ... OK`** on this checkout with Python 3.13.4 (earlier v0.3.0 baseline recorded in [docs/CLAIMS.md](docs/CLAIMS.md))
 - **Upstream catches** (verified via GitHub API on `2026-11-30` in [docs/audits/UPSTREAM_PR_STATUS.md](docs/audits/UPSTREAM_PR_STATUS.md)):
   - `anthropics/anthropic-sdk-python#2053` — submitted PR, **open / unmerged** (`state=open`, `merged=false`)
   - `567-labs/instructor#2878` — closed without merge on `2026-11-05`, with its test-gap content **consolidated into merged `567-labs/instructor#2912`** (`merged=true`, `2026-11-05`)

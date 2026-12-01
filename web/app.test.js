@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -13,7 +13,7 @@ const STYLES_CSS = fs.readFileSync(path.join(WEB_DIR, "styles.css"), "utf8");
 const APP_JS = fs.readFileSync(path.join(WEB_DIR, "app.js"), "utf8");
 
 // Single source of truth for measured core test count (`python -m unittest discover -s tests -q`)
-const MEASURED_TEST_COUNT = 432;
+const MEASURED_TEST_COUNT = 440;
 
 test("escapeHtml neutralizes HTML special characters and handles nullish values", () => {
   assert.equal(
@@ -304,11 +304,11 @@ test("SEO metadata, JSON-LD, CNAME, robots.txt, and sitemap.xml are configured f
   assert.ok(faqPage, "JSON-LD must include FAQPage");
   const decodeBasicEntities = (s) =>
     s
-      .replace(/&rsquo;/g, "â€™")
-      .replace(/&ldquo;/g, "â€œ")
-      .replace(/&rdquo;/g, "â€")
-      .replace(/&mdash;/g, "â€”")
-      .replace(/&ndash;/g, "â€“")
+      .replace(/&rsquo;/g, "’")
+      .replace(/&ldquo;/g, "“")
+      .replace(/&rdquo;/g, "”")
+      .replace(/&mdash;/g, "—")
+      .replace(/&ndash;/g, "–")
       .replace(/&amp;/g, "&");
   const onPageFaqQuestions = [
     ...INDEX_HTML.matchAll(/<(?:button|summary) class="faq-trigger"[^>]*>\s*<span>([\s\S]*?)<\/span>/g)
@@ -620,7 +620,7 @@ test("Anti-slop regression guard: index.html has no banned jargon and uses plain
     { label: "deterministic prison", re: /\bdeterministic\s+prison\b/i },
     { label: "counterfeit red", re: /\bcounterfeit\s+red\b/i },
     { label: "harness", re: /\bharness\b/i },
-    { label: "Gate N Â· codename", re: /\bgate\s+(?:0|1|2|3a)\s*(?:Â·|&middot;)/i }
+    { label: "Gate N · codename", re: /\bgate\s+(?:0|1|2|3a)\s*(?:·|&middot;)/i }
   ];
 
   for (const { label, re } of bannedPatterns) {
@@ -970,12 +970,12 @@ test("AEO/GEO deliverables: JSON-LD WebSite + v0.4.0, llms.txt, sitemap.xml, rob
   assert.equal(website.inLanguage, "en");
   assert.deepEqual(website.publisher, { "@id": `${BASE_URL}#organization` });
 
-  // (ii) Assert llms.txt exists, starts with "# Cordis", contains "432 tests", and shares canonical one-liner
+  // (ii) Assert llms.txt exists, starts with "# Cordis", contains "440 tests", and shares canonical one-liner
   const llmsPath = path.join(WEB_DIR, "llms.txt");
   assert.equal(fs.existsSync(llmsPath), true, "web/llms.txt must exist");
   const llmsTxt = fs.readFileSync(llmsPath, "utf8").replace(/\r\n/g, "\n");
   assert.ok(llmsTxt.startsWith("# Cordis"), "web/llms.txt must start with '# Cordis'");
-  assert.ok(llmsTxt.includes("432 tests"), "web/llms.txt must contain '432 tests'");
+  assert.ok(llmsTxt.includes("440 tests"), "web/llms.txt must contain '440 tests'");
 
   const metaDescMatch = INDEX_HTML.match(/<meta\s+name="description"\s+content="([^"]+)"/i);
   assert.ok(metaDescMatch, "Missing <meta name=\"description\"> in web/index.html");
