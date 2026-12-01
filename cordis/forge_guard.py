@@ -227,6 +227,15 @@ def audit_forge_guard(
     clean_author = effective_pr_author.lower().replace("[bot]", "").strip() if effective_pr_author else ""
     clean_reviewer = effective_reviewer.lower().replace("[bot]", "").strip() if effective_reviewer else ""
 
+    explicit_reviewer = (reviewer or "").strip()
+    clean_explicit_reviewer = explicit_reviewer.lower().replace("[bot]", "").strip()
+    has_independent_human_review = (
+        bool(explicit_reviewer)
+        and normalized_review_state == "APPROVED"
+        and not is_bot_identity(explicit_reviewer)
+        and clean_explicit_reviewer != clean_author
+    )
+
     # Check for direct Self-Approval
     if clean_author and clean_reviewer and clean_author == clean_reviewer and normalized_review_state == "APPROVED":
         is_self_approved = True
@@ -244,7 +253,7 @@ def audit_forge_guard(
 
     # 3. Check for Single-Token Agent Auto-Merging
     if auto_merge_requested or "auto-merge" in env.get("GITHUB_ACTION_REPOSITORY", "").lower():
-        if author_is_bot and (not effective_reviewer or reviewer_is_bot or is_self_approved):
+        if author_is_bot and not has_independent_human_review:
             violations.append(
                 f"Forge Guard Violation [SINGLE_TOKEN_AUTO_MERGE]: Automated auto-merge triggered for bot-authored "
                 f"PR `{effective_pr_author}` without independent human approval."
