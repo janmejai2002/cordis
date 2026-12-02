@@ -1,6 +1,6 @@
 {
   "author": "janmejai2002",
-  "updated_at": "2026-12-01T08:18:33Z",
+  "updated_at": "2026-12-02T14:44:32Z",
   "prs": [
     {
       "repo": "simonw/sqlite-utils",
@@ -15,7 +15,7 @@
       "review_decision": "",
       "mergeable": "MERGEABLE",
       "updated_at": "2026-12-01T07:17:16Z",
-      "last_checked_at": "2026-12-01T08:18:33Z"
+      "last_checked_at": "2026-12-02T14:44:32Z"
     },
     {
       "repo": "theskumar/python-dotenv",
@@ -30,22 +30,22 @@
       "review_decision": "",
       "mergeable": "MERGEABLE",
       "updated_at": "2026-12-01T06:23:48Z",
-      "last_checked_at": "2026-12-01T08:18:33Z"
+      "last_checked_at": "2026-12-02T14:44:32Z"
     },
     {
       "repo": "marshmallow-code/marshmallow",
       "number": 3105,
       "url": "https://github.com/marshmallow-code/marshmallow/pull/3105",
-      "title": "test: assert Field.make_error kwargs interpolation and Tuple partial valid_data",
-      "state": "OPEN",
-      "priority": "ACTION NEEDED",
-      "needs_reply": true,
+      "title": "test: assert Field.make_error kwargs interpolation",
+      "state": "CLOSED",
+      "priority": "CLOSED / MERGED",
+      "needs_reply": false,
       "ci_status": "passing",
-      "ci_summary": "2/2 passed",
+      "ci_summary": "3/3 passed",
       "review_decision": "",
       "mergeable": "MERGEABLE",
-      "updated_at": "2026-11-11T21:08:15Z",
-      "last_checked_at": "2026-12-01T08:18:33Z"
+      "updated_at": "2026-12-01T08:28:18Z",
+      "last_checked_at": "2026-12-02T14:44:32Z"
     },
     {
       "repo": "urllib3/urllib3",
@@ -60,7 +60,7 @@
       "review_decision": "REVIEW_REQUIRED",
       "mergeable": "MERGEABLE",
       "updated_at": "2026-11-03T09:13:01Z",
-      "last_checked_at": "2026-12-01T08:18:33Z"
+      "last_checked_at": "2026-12-02T14:44:32Z"
     },
     {
       "repo": "stanfordnlp/dspy",
@@ -75,7 +75,7 @@
       "review_decision": "",
       "mergeable": "MERGEABLE",
       "updated_at": "2026-11-03T07:51:42Z",
-      "last_checked_at": "2026-12-01T08:18:33Z"
+      "last_checked_at": "2026-12-02T14:44:32Z"
     },
     {
       "repo": "pydantic/pydantic-ai",
@@ -90,7 +90,7 @@
       "review_decision": "APPROVED",
       "mergeable": "MERGEABLE",
       "updated_at": "2026-11-03T14:58:00Z",
-      "last_checked_at": "2026-12-01T08:18:33Z"
+      "last_checked_at": "2026-12-02T14:44:32Z"
     },
     {
       "repo": "anthropics/anthropic-sdk-python",
@@ -103,9 +103,24 @@
       "ci_status": "none",
       "ci_summary": "no checks",
       "review_decision": "REVIEW_REQUIRED",
-      "mergeable": "MERGEABLE",
+      "mergeable": "CONFLICTING",
       "updated_at": "2026-11-10T00:12:37Z",
-      "last_checked_at": "2026-12-01T08:18:33Z"
+      "last_checked_at": "2026-12-02T14:44:32Z"
+    },
+    {
+      "repo": "simonw/llm",
+      "number": 1969,
+      "url": "https://github.com/simonw/llm/pull/1969",
+      "title": "test(templates): cover empty-string preservation in Template.interpolate",
+      "state": "OPEN",
+      "priority": "WAITING",
+      "needs_reply": false,
+      "ci_status": "passing",
+      "ci_summary": "1/1 passed",
+      "review_decision": "",
+      "mergeable": "MERGEABLE",
+      "updated_at": "2026-12-02T14:43:18Z",
+      "last_checked_at": "2026-12-02T14:44:32Z"
     }
   ]
 }

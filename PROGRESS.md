@@ -165,3 +165,15 @@ Every number below was measured on this checkout. No engine code changed this pa
   - `anthropics/anthropic-sdk-python#2053`: 2 positive contributor reviews (`@mangeshraut712`, `@chrikrah` approved after independently reproducing 5/6→6/6 mutation catch).
   - `simonw/sqlite-utils#983` (2/2 CI), `theskumar/python-dotenv#763` (10/10 CI), `stanfordnlp/dspy#10791` (24/24 CI): all green, waiting on maintainer review.
 - **`simonw/llm` independent review (`agy-c`, `j_20261201-133825_0239`):** Verdict **`HOLD`**. Patch itself is clean (`tests/test_templates.py`, +10 lines), but blocked on 3 protocol gaps: (1) unreconciled `1562/1564` vs `1564 passed` count (must re-run on current `upstream/main`), (2) missing `ruff`, `black --check`, `mypy` runs required by `docs/SAFE_OSS_PR_PROTOCOL.md` Step 3, and (3) incomplete `check-policy` / `docs/contributing.md` / `git log -n 30` audit trail.
+
+### 2026-12-02 — `simonw/llm#1969` Submitted, `marshmallow#3105` & `urllib3#5356` Follow-ups, 8-PR Tracker Synced
+
+- **`simonw/llm#1969` opened (`https://github.com/simonw/llm/pull/1969`):** Cleared all 3 blockers on `main` (`46f0461d9b1ea9e898cac8a1d7333ab9bc6c8f7f`):
+  - Governance & policy: `docs/contributing.md` has no issue-first/anti-AI/CLA restriction; `cordis check-policy` scanned `README.md` + `docs/contributing.md` → `PERMITTED`.
+  - Targeted pytest: `2 passed, 51 deselected in 0.77s`.
+  - Full pytest (`uv run pytest -q`): `1564 passed, 3 skipped, 6 xfailed, 27 xpassed in 311.21s` (**0 failures**, resolving the earlier `1562/1564` handoff typo).
+  - Linters/types: `uv run black --check tests/test_templates.py`, `uv run ruff check tests/test_templates.py`, `uv run mypy llm/templates.py` all passed.
+  - Opened PR (`janmejai2002:test-gap/template-interpolate-empty-string`, neutral `Detected with cordis-verify` line only); upstream CI **1/1 passed**.
+- **`marshmallow-code/marshmallow#3105`:** Trimmed PR to `Field.make_error` kwargs interpolation (`ed4b0812`, `6 passed`), updated title, and replied to `@lafrech`. Maintainer subsequently closed `#3105` citing their `AI_POLICY.md` — recorded as `CLOSED` in `docs/PR_TRACKER.md`.
+- **`urllib3/urllib3#5356`:** Verified `changelog/README.rst` — `CHANGES.rst` is strictly user-facing; internal/test-only PRs use the maintainer-applied `Skip Changelog` label, so no fragment added.
+- **PR Tracker (`docs/PR_TRACKER.md` + `docs/pr-tracker.json`):** Synced all 8 tracked upstream PRs (4 green waiting: `sqlite-utils#983`, `python-dotenv#763`, `dspy#10791`, `llm#1969`; 3 action-needed/maintainer-gated: `urllib3#5356`, `pydantic-ai#12331`, `anthropic-sdk-python#2053` [now shows merge conflicts]; 1 closed: `marshmallow#3105`).
